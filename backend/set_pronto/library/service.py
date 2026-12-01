@@ -3,11 +3,14 @@ requesting vocal removal (with model-download consent), and models overview."""
 
 from __future__ import annotations
 
+import json
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ..audio.edits import EditList
+from ..audio.stretch import needs_stretch
 from ..core.db import Database
 from ..core.errors import AppError, Conflict, NotFound
 from ..core.paths import AppPaths
@@ -17,7 +20,7 @@ from ..jobs.scheduler import Scheduler
 from ..jobs.stems import stems_key
 from ..separation.registry import ModelSpec, Registry
 from ..separation.store import ModelStore
-from . import audio
+from . import audio, pipeline
 from . import repo as library_repo
 
 ACTIVE = ("queued", "running")
@@ -69,8 +72,42 @@ class Services:
             "model_installed": self.store.status(model).installed,
         }
 
+    def _plan(self, song: Any) -> pipeline.Plan:
+        return pipeline.make_plan(
+            self.paths, self.registry, self.db.conn(), pipeline.Settings.from_song(song)
+        )
+
+    def _render_state(self, song: Any, plan: pipeline.Plan, target: str) -> dict[str, Any]:
+        key = plan.stretched_key if target == "stretched" else plan.final_key
+        ready = (
+            pipeline.stretched_ready(plan) if target == "stretched" else pipeline.final_ready(plan)
+        )
+        if ready:
+            return {"status": "ready"}
+        conn = self.db.conn()
+        active = jobs_repo.find_jobs(conn, "render", ACTIVE, song_id=song["id"], key=key)
+        if active:
+            job = active[0]
+            return {
+                "status": job["status"],
+                "job_id": job["id"],
+                "progress": job["progress"],
+                "eta_s": job["eta_s"],
+            }
+        failed = jobs_repo.find_jobs(conn, "render", ("failed",), song_id=song["id"], key=key)
+        if failed:
+            return {
+                "status": "failed",
+                "job_id": failed[0]["id"],
+                "error_code": failed[0]["error_code"],
+            }
+        return {"status": "blocked" if plan.needs_separation else "none"}
+
     def song_view(self, song: Any) -> dict[str, Any]:
         model = self.registry.model_for(song["separation_mode"], song["quality"])
+        plan = self._plan(song)
+        settings = plan.settings
+        source_duration = float(song["duration_s"] or 0)
         return {
             "id": song["id"],
             "title": song["title"],
@@ -81,6 +118,16 @@ class Services:
             "quality": song["quality"],
             "created_at": song["created_at"],
             "separation": self._separation_state(song, model),
+            "pitch_semitones": settings.pitch_semitones,
+            "tempo_ratio": settings.tempo_ratio,
+            "preserve_formants": settings.preserve_formants,
+            "bpm": song["bpm"],
+            "edits": json.loads(settings.edits_json),
+            "output_duration_s": settings.edits.output_duration(
+                source_duration, settings.tempo_ratio
+            ),
+            "stretched": self._render_state(song, plan, "stretched"),
+            "final": self._render_state(song, plan, "final"),
         }
 
     def list_songs(self) -> list[dict[str, Any]]:
@@ -90,18 +137,38 @@ class Services:
         return self.song_view(library_repo.get_song(self.db.conn(), song_id))
 
     def update_song(self, song_id: str, fields: dict[str, Any]) -> dict[str, Any]:
+        fields = dict(fields)
+        if "edits" in fields:
+            edits = EditList.model_validate(fields.pop("edits"))
+            song = library_repo.get_song(self.db.conn(), song_id)
+            if (
+                song["duration_s"]
+                and edits.segments
+                and (edits.segments[-1].src_start >= float(song["duration_s"]))
+            ):
+                raise AppError("edits_out_of_range")
+            fields["edits_json"] = edits.model_dump_json()
+        if "preserve_formants" in fields and fields["preserve_formants"] is not None:
+            fields["preserve_formants"] = int(bool(fields["preserve_formants"]))
         library_repo.update_song(self.db.conn(), song_id, fields)
         return self.get_song(song_id)
 
     def delete_song(self, song_id: str) -> None:
         conn = self.db.conn()
-        for job in jobs_repo.find_jobs(conn, "separate", ACTIVE, song_id=song_id):
-            self.scheduler.cancel(job["id"])
+        for job_type in ("separate", "render"):
+            for job in jobs_repo.find_jobs(conn, job_type, ACTIVE, song_id=song_id):
+                self.scheduler.cancel(job["id"])
         library_repo.delete_song(conn, song_id)
 
     def stem_path(self, song_id: str, stem: str) -> Path:
         conn = self.db.conn()
         song = library_repo.get_song(conn, song_id)
+        if stem in ("edit_base", "final"):
+            plan = self._plan(song)
+            path = plan.final_path if stem == "final" else plan.stretched_path
+            if path is None or not path.is_file():
+                raise NotFound("stem_not_ready")
+            return path
         if stem == "original":
             return self.paths.source_file(song["source_sha256"], song["ext"])
         model = self.registry.model_for(song["separation_mode"], song["quality"])
@@ -116,12 +183,125 @@ class Services:
 
     def peaks_path(self, song_id: str, stem: str) -> Path:
         song = library_repo.get_song(self.db.conn(), song_id)
+        if stem in ("edit_base", "final"):
+            plan = self._plan(song)
+            return self.paths.peaks_file(
+                plan.final_peaks if stem == "final" else plan.stretched_peaks
+            )
         if stem == "original":
             return self.paths.peaks_file(f"source-{song['source_sha256']}")
         model = self.registry.model_for(song["separation_mode"], song["quality"])
         if model is None:
             raise NotFound("stem_not_ready")
         return self.paths.peaks_file(f"stem-{stems_key(song['source_sha256'], model)}-{stem}")
+
+    # ---- pitch/tempo, edits and rendering -----------------------------------------------------
+
+    def request_render(self, song_id: str, target: str) -> dict[str, Any]:
+        conn = self.db.conn()
+        song = library_repo.get_song(conn, song_id)
+        plan = self._plan(song)
+        state = self._render_state(song, plan, target)
+        if state["status"] in ("ready", "queued", "running"):
+            return {"status": state["status"], "job_id": state.get("job_id")}
+        if target == "stretched" and not plan.needs_stretch and not plan.needs_separation:
+            return {"status": "ready", "job_id": None}
+
+        depends_on: list[str] = []
+        if plan.needs_separation:
+            separations = jobs_repo.find_jobs(
+                conn,
+                "separate",
+                ACTIVE,
+                source_sha256=song["source_sha256"],
+                model_id=plan.model_id or "",
+            )
+            if not separations:
+                raise Conflict("separation_required")
+            depends_on = [separations[0]["id"]]
+        key = plan.stretched_key if target == "stretched" else plan.final_key
+        job_id = jobs_repo.create_job(
+            conn,
+            "render",
+            {
+                "song_id": song_id,
+                "target": target,
+                "key": key,
+                "settings": plan.settings.to_payload(),
+                "label": song["title"],
+            },
+            depends_on=depends_on,
+        )
+        self.scheduler.wake()
+        return {"status": "queued", "job_id": job_id}
+
+    def beats(self, song_id: str) -> dict[str, Any]:
+        """Beat times in source seconds (+ BPM). Starts detection if it has not run yet."""
+        conn = self.db.conn()
+        song = library_repo.get_song(conn, song_id)
+        sha = song["source_sha256"]
+        path = self.paths.peaks_file(f"beats-{sha}")
+        if path.is_file():
+            return {"status": "ready", **json.loads(path.read_text("utf-8"))}
+        if not jobs_repo.find_jobs(conn, "analyze", ACTIVE, source_sha256=sha):
+            jobs_repo.create_job(
+                conn, "analyze", {"source_sha256": sha, "song_id": song_id, "label": song["title"]}
+            )
+            self.scheduler.wake()
+        return {"status": "pending", "bpm": None, "beats": []}
+
+    def preview(
+        self,
+        song_id: str,
+        start_s: float,
+        duration_s: float,
+        semitones: float,
+        tempo_ratio: float,
+        preserve_formants: bool,
+    ) -> Path:
+        """A short excerpt with pitch/tempo applied, for listening before rendering.
+
+        Uses the same R3 engine as the final render: R2 measured 6-26 cents flat on pure tones,
+        and R3 takes only ~1 s for a 20 s excerpt.
+
+        `start_s` is in source time. Previews are cached and pruned to the most recent few.
+        """
+        from ..audio import stretch as rb
+        from ..core.hashing import cache_key
+
+        conn = self.db.conn()
+        song = library_repo.get_song(conn, song_id)
+        plan = self._plan(song)
+        if plan.base_path is None:
+            raise Conflict("separation_required")
+        duration_s = max(3.0, min(duration_s, 30.0))
+        start_s = max(0.0, min(start_s, float(song["duration_s"] or 0) - 1.0))
+        out_dir = self.paths.library / "renders" / "preview"
+        key = cache_key(
+            "preview",
+            plan.base_key,
+            round(start_s, 2),
+            round(duration_s, 2),
+            round(semitones, 4),
+            round(tempo_ratio, 6),
+            preserve_formants,
+        )
+        dest = out_dir / f"{key}.wav"
+        if dest.is_file():
+            return dest
+        excerpt = out_dir / f"{key}.src.wav"
+        audio.decode_to_wav(plan.base_path, excerpt, start_s, duration_s)
+        try:
+            if needs_stretch(semitones, tempo_ratio):
+                rb.stretch(excerpt, dest, semitones, tempo_ratio, preserve_formants, engine="fine")
+            else:
+                excerpt.replace(dest)
+        finally:
+            excerpt.unlink(missing_ok=True)
+        previews = sorted(out_dir.glob("*.wav"), key=lambda p: p.stat().st_mtime)
+        for old in previews[:-10]:
+            old.unlink(missing_ok=True)
+        return dest
 
     # ---- import -------------------------------------------------------------------------------
 

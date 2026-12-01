@@ -10,7 +10,16 @@ from typing import Any
 from ..core.errors import NotFound
 from .audio import AudioInfo
 
-SONG_FIELDS = {"title", "artist", "separation_mode", "quality"}
+SONG_FIELDS = {
+    "title",
+    "artist",
+    "separation_mode",
+    "quality",
+    "pitch_semitones",
+    "tempo_ratio",
+    "preserve_formants",
+    "edits_json",
+}
 
 
 def upsert_source(

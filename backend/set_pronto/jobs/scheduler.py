@@ -24,7 +24,7 @@ CommandFactory = Callable[[str], list[str]]
 
 PROGRESS_DB_INTERVAL_S = 0.5
 # Job types whose completion changes what the library shows.
-LIBRARY_JOB_TYPES = {"import", "separate"}
+LIBRARY_JOB_TYPES = {"import", "separate", "render", "analyze"}
 # A native crash (segfault in onnxruntime/CoreML, MPS...) cannot be caught inside the job,
 # so these jobs are retried once automatically with the GPU disabled.
 CPU_RETRY_JOB_TYPES = {"separate"}

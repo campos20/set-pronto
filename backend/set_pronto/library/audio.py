@@ -150,3 +150,57 @@ def write_peaks(audio_path: Path, dest: Path) -> None:
     tmp = dest.with_suffix(".tmp")
     tmp.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
     tmp.replace(dest)
+
+
+# ---- decoding for processing ------------------------------------------------------------------
+
+WORKING_SAMPLE_RATE = 44100
+
+
+def _ffmpeg() -> str:
+    exe = find_tool("ffmpeg")
+    if not exe:
+        raise AppError("audio_unreadable", "ffmpeg not available")
+    return exe
+
+
+def decode_to_wav(
+    src: Path, dest: Path, start_s: float | None = None, duration_s: float | None = None
+) -> Path:
+    """Decode any supported file to 44.1 kHz stereo float32 WAV (the working format)."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.stem + ".tmp.wav")
+    cmd = [_ffmpeg(), "-v", "error", "-y"]
+    if start_s is not None:
+        cmd += ["-ss", f"{start_s:.3f}"]
+    cmd += ["-i", str(src)]
+    if duration_s is not None:
+        cmd += ["-t", f"{duration_s:.3f}"]
+    cmd += ["-ac", "2", "-ar", str(WORKING_SAMPLE_RATE), "-c:a", "pcm_f32le", str(tmp)]
+    try:
+        subprocess.run(cmd, capture_output=True, check=True, timeout=900, **no_window_kwargs())
+    except Exception as exc:
+        tmp.unlink(missing_ok=True)
+        raise AppError("audio_unreadable", str(exc)) from exc
+    tmp.replace(dest)
+    return dest
+
+
+def read_audio(path: Path) -> tuple[np.ndarray, int]:
+    """(frames, channels) float32 samples. Only for files libsndfile reads (our WAV outputs)."""
+    try:
+        data, sr = sf.read(str(path), dtype="float32", always_2d=True)
+    except Exception as exc:
+        raise AppError("audio_unreadable", str(exc)) from exc
+    return data, sr
+
+
+def write_wav(path: Path, data: np.ndarray, sample_rate: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.stem + ".tmp.wav")
+    sf.write(str(tmp), data, sample_rate, subtype="FLOAT")
+    tmp.replace(path)
+
+
+def decode_mono(path: Path, sample_rate: int = 22050) -> tuple[np.ndarray, int]:
+    return _decode_mono(path, sample_rate)

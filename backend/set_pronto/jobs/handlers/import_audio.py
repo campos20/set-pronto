@@ -10,6 +10,7 @@ from ...core.errors import AppError
 from ...core.hashing import sha256_file
 from ...library import audio
 from ...library import repo as library_repo
+from .. import repo as jobs_repo
 
 
 def run(ctx) -> dict[str, Any]:
@@ -45,5 +46,12 @@ def run(ctx) -> dict[str, Any]:
 
     library_repo.upsert_source(ctx.conn, sha, ext, src.name, "file", info)
     song_id = library_repo.create_song(ctx.conn, sha, title or src.stem, artist)
+    # Beat detection runs as its own (light) job; the scheduler picks it up on its next pass.
+    if not ctx.paths.peaks_file(f"beats-{sha}").is_file():
+        jobs_repo.create_job(
+            ctx.conn,
+            "analyze",
+            {"source_sha256": sha, "song_id": song_id, "label": title or src.stem},
+        )
     ctx.progress(1.0)
     return {"song_id": song_id, "duplicate": False}
