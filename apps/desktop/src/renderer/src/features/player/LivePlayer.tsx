@@ -116,7 +116,8 @@ export function LivePlayer({ setlist, onExit }: Props) {
 
   const item = items[state.index]
   const next = items[state.index + 1]
-  const remaining = Math.max(0, (time.duration || item?.duration_s || 0) - time.current)
+  const total = time.duration || item?.duration_s || 0
+  const played = Math.min(time.current, total)
   const gapLeft = state.gapEndsAt ? Math.max(0, Math.ceil((state.gapEndsAt - now) / 1000)) : 0
   const playing = state.phase === 'playing'
 
@@ -168,8 +169,9 @@ export function LivePlayer({ setlist, onExit }: Props) {
           </div>
         ) : (
           <>
-            <p className="live-big" aria-live="off">
-              −{formatDuration(remaining)}
+            <p className="live-big" aria-live="off" aria-label={t('player.time_label', { played: formatDuration(played), total: formatDuration(total) })}>
+              {formatDuration(played)}
+              <span className="live-total"> / {formatDuration(total)}</span>
             </p>
             <div className="live-progress" aria-hidden="true">
               <div style={{ width: `${time.duration ? (time.current / time.duration) * 100 : 0}%` }} />

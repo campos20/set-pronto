@@ -140,7 +140,8 @@
     "confirm_skip": "Sim, trocar",
     "confirm_exit_title": "Sair do modo show?",
     "confirm_exit": "Sim, sair",
-    "confirm_body": "A música que está tocando vai parar."
+    "confirm_body": "A música que está tocando vai parar.",
+    "time_label": "{{played}} de {{total}}"
   },
   "separation": {
     "title": "Voz",
