@@ -204,3 +204,19 @@ def write_wav(path: Path, data: np.ndarray, sample_rate: int) -> None:
 
 def decode_mono(path: Path, sample_rate: int = 22050) -> tuple[np.ndarray, int]:
     return _decode_mono(path, sample_rate)
+
+
+def extract_excerpt(src: Path, dest: Path, start_s: float, duration_s: float) -> Path:
+    """Cut [start, start + duration] into a WAV. libsndfile handles WAV/FLAC/MP3/OGG directly
+    (no ffmpeg needed); other formats (e.g. M4A) go through ffmpeg."""
+    try:
+        info = sf.info(str(src))
+        start = int(start_s * info.samplerate)
+        frames = int(duration_s * info.samplerate)
+        data, sr = sf.read(str(src), start=start, frames=frames, dtype="float32", always_2d=True)
+    except Exception:
+        return decode_to_wav(src, dest, start_s, duration_s)
+    if data.shape[0] == 0:
+        raise AppError("audio_unreadable", "empty excerpt")
+    write_wav(dest, data, sr)
+    return dest

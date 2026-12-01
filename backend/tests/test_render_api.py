@@ -64,7 +64,8 @@ def test_pitch_tempo_and_edits_render(client, tmp_path):
 
     # Preview: a short excerpt with the settings applied, without rendering the song.
     p = client.get(f"/songs/{song['id']}/preview?start_s=1&duration_s=3&pitch=-1&tempo=0.9")
-    assert p.status_code == 200 and p.headers["content-type"] == "audio/wav"
+    assert p.status_code == 200, p.text
+    assert p.headers["content-type"] == "audio/wav"
 
     beats = client.get(f"/songs/{song['id']}/beats").json()
     assert beats["status"] == "ready"  # analyzed after import

@@ -290,7 +290,7 @@ class Services:
         if dest.is_file():
             return dest
         excerpt = out_dir / f"{key}.src.wav"
-        audio.decode_to_wav(plan.base_path, excerpt, start_s, duration_s)
+        audio.extract_excerpt(plan.base_path, excerpt, start_s, duration_s)
         try:
             if needs_stretch(semitones, tempo_ratio):
                 rb.stretch(excerpt, dest, semitones, tempo_ratio, preserve_formants, engine="fine")
