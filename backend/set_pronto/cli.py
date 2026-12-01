@@ -1,0 +1,134 @@
+"""Entry point of the sidecar binary.
+
+    set-pronto-backend serve [--port 0] [--token T] [--watch-stdin]
+    set-pronto-backend device          # print device info as JSON (imports torch)
+    set-pronto-backend run-job <id>    # run one job (milestone 2)
+    set-pronto-backend openapi         # print the OpenAPI schema (for TS type generation)
+
+`serve` prints one JSON line on stdout once it is listening:
+    {"event": "ready", "port": 54321}
+Electron reads that line to learn the port, then polls GET /health.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import secrets
+import socket
+import sys
+import threading
+from pathlib import Path
+
+log = logging.getLogger("set_pronto")
+
+
+def _emit(event: dict) -> None:
+    sys.stdout.write(json.dumps(event) + "\n")
+    sys.stdout.flush()
+
+
+def _watch_stdin_then_exit() -> None:
+    """Exit when the parent (Electron) goes away: its end of our stdin pipe closes."""
+
+    def run():
+        try:
+            while sys.stdin.read(4096):
+                pass
+        except Exception:
+            pass
+        log.info("Parent process gone (stdin closed); exiting")
+        os._exit(0)
+
+    threading.Thread(target=run, name="stdin-watchdog", daemon=True).start()
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from .api.app import create_app
+    from .core.logging import setup_logging
+    from .core.paths import resolve_paths
+
+    paths = resolve_paths().ensure()
+    log_file = setup_logging(paths.logs)
+    token = args.token or os.environ.get("SET_PRONTO_TOKEN") or secrets.token_urlsafe(32)
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind(("127.0.0.1", args.port))
+    sock.listen(128)
+    port = sock.getsockname()[1]
+    log.info("Starting backend on 127.0.0.1:%d (log: %s)", port, log_file)
+
+    if args.watch_stdin:
+        _watch_stdin_then_exit()
+
+    app = create_app(paths, token)
+    config = uvicorn.Config(app, log_config=None, access_log=False, lifespan="on")
+
+    class AnnouncingServer(uvicorn.Server):
+        async def startup(self, sockets=None):
+            await super().startup(sockets=sockets)
+            if not self.should_exit:
+                _emit({"event": "ready", "port": port})
+
+    AnnouncingServer(config).run(sockets=[sock])
+    return 0
+
+
+def cmd_device(_: argparse.Namespace) -> int:
+    from .core.device import detect_device
+
+    _emit(dict(detect_device()))
+    return 0
+
+
+def cmd_openapi(_: argparse.Namespace) -> int:
+    from .api.app import create_app
+    from .core.paths import AppPaths
+
+    # Schema generation never runs the lifespan, so these paths are never touched.
+    dummy = AppPaths(library=Path("."), cache=Path("."), logs=Path("."))
+    sys.stdout.write(json.dumps(create_app(dummy, "unused").openapi(), indent=2) + "\n")
+    return 0
+
+
+def cmd_run_job(args: argparse.Namespace) -> int:
+    _emit({"event": "error", "error_code": "not_implemented", "job_id": args.job_id})
+    return 2
+
+
+def main(argv: list[str] | None = None) -> int:
+    # Needed by PyInstaller when any library uses multiprocessing.
+    import multiprocessing
+
+    multiprocessing.freeze_support()
+
+    parser = argparse.ArgumentParser(prog="set-pronto-backend")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_serve = sub.add_parser("serve", help="run the HTTP API")
+    p_serve.add_argument("--port", type=int, default=0, help="0 = pick a free port")
+    p_serve.add_argument("--token", default=None, help="auth token (or SET_PRONTO_TOKEN)")
+    p_serve.add_argument("--watch-stdin", action="store_true", help="exit when stdin closes")
+    p_serve.set_defaults(func=cmd_serve)
+
+    p_device = sub.add_parser("device", help="print compute device info as JSON")
+    p_device.set_defaults(func=cmd_device)
+
+    p_openapi = sub.add_parser("openapi", help="print the OpenAPI schema")
+    p_openapi.set_defaults(func=cmd_openapi)
+
+    p_job = sub.add_parser("run-job", help="run a single job")
+    p_job.add_argument("job_id")
+    p_job.set_defaults(func=cmd_run_job)
+
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
