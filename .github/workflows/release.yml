@@ -39,6 +39,12 @@ jobs:
         working-directory: backend
         run: uv sync --frozen && uv run pytest -q
       - run: pnpm fetch-binaries
+      - name: Build Rubber Band (no official Linux binary)
+        if: runner.os == 'Linux'
+        working-directory: apps/desktop
+        run: |
+          sudo apt-get install -y --no-install-recommends ninja-build
+          scripts/build-rubberband-linux.sh
       - run: pnpm build:backend
 
       # electron-builder publishes to the release tagged v<package.json version>, so the version must
