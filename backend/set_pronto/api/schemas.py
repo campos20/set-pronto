@@ -6,9 +6,13 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from ..audio.edits import EditList
+
 SeparationStatus = Literal["not_needed", "none", "queued", "running", "ready", "failed"]
+RenderStatus = Literal["none", "blocked", "queued", "running", "ready", "failed"]
 JobStatus = Literal["queued", "running", "done", "failed", "cancelled"]
-Stem = Literal["original", "instrumental", "vocals"]
+# edit_base: the audio the editor works on (after pitch/tempo); final: after the edit list too.
+Stem = Literal["original", "instrumental", "vocals", "edit_base", "final"]
 
 
 class SeparationState(BaseModel):
@@ -23,6 +27,14 @@ class SeparationState(BaseModel):
     waiting_for_model: bool = False
 
 
+class RenderState(BaseModel):
+    status: RenderStatus
+    job_id: str | None = None
+    progress: float | None = None
+    eta_s: float | None = None
+    error_code: str | None = None
+
+
 class Song(BaseModel):
     id: str
     title: str
@@ -33,6 +45,14 @@ class Song(BaseModel):
     quality: Literal["fast", "best"]
     created_at: str
     separation: SeparationState
+    pitch_semitones: float
+    tempo_ratio: float
+    preserve_formants: bool
+    bpm: float | None
+    edits: EditList
+    output_duration_s: float
+    stretched: RenderState
+    final: RenderState
 
 
 class SongUpdate(BaseModel):
@@ -40,6 +60,25 @@ class SongUpdate(BaseModel):
     artist: str | None = Field(default=None, max_length=200)
     separation_mode: Literal["instrumental", "keep_backing_vocals", "original"] | None = None
     quality: Literal["fast", "best"] | None = None
+    pitch_semitones: float | None = Field(default=None, ge=-12, le=12)
+    tempo_ratio: float | None = Field(default=None, ge=0.5, le=1.5)
+    preserve_formants: bool | None = None
+    edits: EditList | None = None
+
+
+class RenderRequest(BaseModel):
+    target: Literal["stretched", "final"]
+
+
+class RenderRequestResult(BaseModel):
+    status: Literal["ready", "queued", "running"]
+    job_id: str | None = None
+
+
+class Beats(BaseModel):
+    status: Literal["ready", "pending"]
+    bpm: float | None
+    beats: list[float]
 
 
 class ImportRequest(BaseModel):

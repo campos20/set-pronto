@@ -93,13 +93,56 @@ try {
   await shot('06-playing')
   await page.getByRole('button', { name: /^(Pausar|Pause)$/ }).click()
 
+  step('key and tempo: +2 semitones, 90%')
+  await page.getByRole('tab', { name: /^(Tom e andamento|Key and tempo)$/ }).click()
+  const up = page.getByRole('button', { name: /^(Subir o tom|Raise the key)$/ })
+  await up.click()
+  await up.click()
+  await page.locator('#tempo').fill('90')
+  await page.getByRole('button', { name: /^▶ (Ouvir prévia|Listen to preview)/ }).click()
+  await page.locator('.preview audio').waitFor()
+  await page.waitForFunction(() => (document.querySelector('.preview audio')?.currentTime ?? 0) > 0.5, null, { timeout: 30_000 })
+  await shot('07-pitch-preview')
+  await page.getByRole('button', { name: /^(Aplicar|Apply)$/ }).click()
+
+  step('editor')
+  await page.getByRole('tab', { name: /^(Editar|Edit)$/ }).click()
+  await page.locator('canvas.timeline').waitFor({ timeout: 5 * 60_000 })
+  const box = await page.locator('canvas.timeline').boundingBox()
+  // place the cursor at ~40%, split; at ~80%, end the song there with a fade
+  await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.6)
+  await page.keyboard.press('s')
+  await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.6)
+  await page.getByRole('button', { name: /^(Final com fade|Fade-out ending)$/ }).click()
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z')
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z')
+  await page.getByText(/^(Duração final|Final length)/).waitFor()
+  await page.getByText(/(Salvo|Saved)$/).waitFor({ timeout: 10_000 })
+  await shot('08-editor')
+
+  step('render the final version')
+  await page.getByRole('button', { name: /^(Gerar e ouvir|Render and listen)$/ }).click()
+  await page.locator('.final-audio').last().waitFor({ timeout: 5 * 60_000 })
+  const finalDuration = await page.waitForFunction(() => {
+    const a = [...document.querySelectorAll('audio.final-audio')].pop()
+    return a && isFinite(a.duration) && a.duration > 0 ? a.duration : null
+  }, null, { timeout: 30_000 })
+  const finalSeconds = await finalDuration.jsonValue()
+  console.log(`  final version: ${finalSeconds.toFixed(1)} s`)
+  // Ended at 80% of the timeline (song length / 0.9 tempo); snapping may move it a little.
+  const timeline = (await page.evaluate(() => document.querySelector('.editor .time')?.textContent ?? '')).split('/')[1]
+  const [m, sec] = timeline.trim().split(':').map(Number)
+  const expected = 0.8 * (m * 60 + sec)
+  if (Math.abs(finalSeconds - expected) > 1.5) throw new Error(`final length ${finalSeconds}s, expected ≈${expected.toFixed(1)}s`)
+  await shot('09-final')
+
   step('models and tasks')
   await page.getByRole('button', { name: /^(Modelos de IA|AI models)$/ }).click()
   await page.locator('.model-card').first().waitFor()
-  await shot('07-models')
+  await shot('10-models')
   await page.locator('.jobs-button').click()
   await page.locator('.jobs-panel').waitFor()
-  await shot('08-jobs')
+  await shot('11-jobs')
   console.log('✓ smoke test passed')
 } catch (err) {
   await shot('error').catch(() => {})

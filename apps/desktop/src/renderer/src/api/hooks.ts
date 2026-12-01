@@ -71,12 +71,14 @@ function applyEvent(qc: QueryClient, event: BackendEvent): void {
     qc.setQueryData<Job[]>(keys.jobs, (jobs) =>
       jobs?.map((j) => (j.id === event.job_id ? { ...j, progress: event.progress, eta_s: event.eta_s } : j))
     )
+    const tick = { status: 'running' as const, progress: event.progress, eta_s: event.eta_s }
     qc.setQueryData<Song[]>(keys.songs, (songs) =>
-      songs?.map((s) =>
-        s.separation.job_id === event.job_id
-          ? { ...s, separation: { ...s.separation, status: 'running', progress: event.progress, eta_s: event.eta_s } }
-          : s
-      )
+      songs?.map((s) => {
+        if (s.separation.job_id === event.job_id) return { ...s, separation: { ...s.separation, ...tick } }
+        if (s.stretched.job_id === event.job_id) return { ...s, stretched: { ...s.stretched, ...tick } }
+        if (s.final.job_id === event.job_id) return { ...s, final: { ...s.final, ...tick } }
+        return s
+      })
     )
     return
   }
@@ -87,7 +89,8 @@ function applyEvent(qc: QueryClient, event: BackendEvent): void {
       const rest = jobs.filter((j) => j.id !== job.id)
       return [job, ...rest]
     })
-    if (job.type === 'separate' || job.type === 'import') void qc.invalidateQueries({ queryKey: keys.songs })
+    if (['separate', 'import', 'render', 'analyze'].includes(job.type)) void qc.invalidateQueries({ queryKey: keys.songs })
+    if (job.type === 'analyze' && job.status === 'done') void qc.invalidateQueries({ queryKey: ['beats'] })
     if (job.type === 'model_download') {
       void qc.invalidateQueries({ queryKey: keys.models })
       void qc.invalidateQueries({ queryKey: keys.songs })

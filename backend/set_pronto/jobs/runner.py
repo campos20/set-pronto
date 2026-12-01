@@ -24,6 +24,8 @@ HANDLERS = {
     "import": "set_pronto.jobs.handlers.import_audio",
     "model_download": "set_pronto.jobs.handlers.model_download",
     "separate": "set_pronto.jobs.handlers.separate",
+    "render": "set_pronto.jobs.handlers.render",
+    "analyze": "set_pronto.jobs.handlers.analyze",
 }
 
 PROGRESS_INTERVAL_S = 0.25

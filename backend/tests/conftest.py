@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -7,6 +10,17 @@ from set_pronto.api.app import TOKEN_HEADER, create_app
 from set_pronto.core.paths import AppPaths
 
 TOKEN = "test-token"
+
+# Use the app's bundled tools (ffmpeg, rubberband) when present, as the app does.
+_BIN = Path(__file__).resolve().parents[2] / "apps" / "desktop" / "resources" / "bin"
+if "SET_PRONTO_BIN_DIR" not in os.environ and _BIN.is_dir():
+    os.environ["SET_PRONTO_BIN_DIR"] = str(_BIN)
+
+
+def has_tool(name: str) -> bool:
+    from set_pronto.core.binaries import find_tool
+
+    return find_tool(name) is not None
 
 
 @pytest.fixture

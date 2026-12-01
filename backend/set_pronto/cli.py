@@ -105,6 +105,8 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         "set_pronto.jobs.handlers.import_audio",
         "set_pronto.jobs.handlers.model_download",
         "set_pronto.jobs.handlers.separate",
+        "set_pronto.jobs.handlers.render",
+        "set_pronto.jobs.handlers.analyze",
     ]
     failed = {}
     for name in modules:
@@ -125,6 +127,15 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         load_registry()
     except Exception as exc:
         failed["registry.yaml"] = str(exc)
+    # librosa's beat tracker compiles code at run time (numba): exercise it, not just the import.
+    try:
+        import librosa
+        import numpy as np
+
+        clicks = librosa.clicks(times=np.arange(0, 4, 0.5), sr=22050, length=22050 * 4)
+        librosa.beat.beat_track(y=clicks.astype(np.float32), sr=22050, units="time")
+    except Exception as exc:
+        failed["librosa.beat"] = f"{type(exc).__name__}: {exc}"
     _emit({"event": "selftest", "ok": not failed, "failed": failed})
     return 0 if not failed else 1
 

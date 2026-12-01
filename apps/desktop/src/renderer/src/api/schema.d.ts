@@ -71,6 +71,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/songs/{song_id}/render": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Render */
+        post: operations["render_songs__song_id__render_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/songs/{song_id}/beats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Beats */
+        get: operations["beats_songs__song_id__beats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/songs/{song_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview
+         * @description Short excerpt with pitch/tempo applied (same engine as the render) to listen first.
+         */
+        get: operations["preview_songs__song_id__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/songs/{song_id}/audio": {
         parameters: {
             query?: never;
@@ -265,6 +319,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Beats */
+        Beats: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "pending";
+            /** Bpm */
+            bpm: number | null;
+            /** Beats */
+            beats: number[];
+        };
         /** Device */
         Device: {
             /**
@@ -280,6 +346,19 @@ export interface components {
             torch_version?: string | null;
             /** Error */
             error?: string | null;
+        };
+        /** EditList */
+        EditList: {
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /**
+             * Segments
+             * @default []
+             */
+            segments: components["schemas"]["Segment"][];
         };
         /** ErrorBody */
         ErrorBody: {
@@ -405,6 +484,57 @@ export interface components {
             /** Error Code */
             error_code: string;
         };
+        /** RenderRequest */
+        RenderRequest: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "stretched" | "final";
+        };
+        /** RenderRequestResult */
+        RenderRequestResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "queued" | "running";
+            /** Job Id */
+            job_id?: string | null;
+        };
+        /** RenderState */
+        RenderState: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "blocked" | "queued" | "running" | "ready" | "failed";
+            /** Job Id */
+            job_id?: string | null;
+            /** Progress */
+            progress?: number | null;
+            /** Eta S */
+            eta_s?: number | null;
+            /** Error Code */
+            error_code?: string | null;
+        };
+        /** Segment */
+        Segment: {
+            /** Src Start */
+            src_start: number;
+            /** Src End */
+            src_end: number;
+            /**
+             * Fade In S
+             * @default 0
+             */
+            fade_in_s: number;
+            /**
+             * Fade Out S
+             * @default 0
+             */
+            fade_out_s: number;
+        };
         /** SeparationRequest */
         SeparationRequest: {
             /**
@@ -478,6 +608,19 @@ export interface components {
             /** Created At */
             created_at: string;
             separation: components["schemas"]["SeparationState"];
+            /** Pitch Semitones */
+            pitch_semitones: number;
+            /** Tempo Ratio */
+            tempo_ratio: number;
+            /** Preserve Formants */
+            preserve_formants: boolean;
+            /** Bpm */
+            bpm: number | null;
+            edits: components["schemas"]["EditList"];
+            /** Output Duration S */
+            output_duration_s: number;
+            stretched: components["schemas"]["RenderState"];
+            final: components["schemas"]["RenderState"];
         };
         /** SongUpdate */
         SongUpdate: {
@@ -489,6 +632,13 @@ export interface components {
             separation_mode?: ("instrumental" | "keep_backing_vocals" | "original") | null;
             /** Quality */
             quality?: ("fast" | "best") | null;
+            /** Pitch Semitones */
+            pitch_semitones?: number | null;
+            /** Tempo Ratio */
+            tempo_ratio?: number | null;
+            /** Preserve Formants */
+            preserve_formants?: boolean | null;
+            edits?: components["schemas"]["EditList"] | null;
         };
         /** SystemInfo */
         SystemInfo: {
@@ -726,10 +876,122 @@ export interface operations {
             };
         };
     };
+    render_songs__song_id__render_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderRequestResult"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    beats_songs__song_id__beats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Beats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_songs__song_id__preview_get: {
+        parameters: {
+            query?: {
+                start_s?: number;
+                duration_s?: number;
+                pitch?: number;
+                tempo?: number;
+                formants?: boolean;
+            };
+            header?: never;
+            path: {
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     song_audio_songs__song_id__audio_get: {
         parameters: {
             query?: {
-                stem?: "original" | "instrumental" | "vocals";
+                stem?: "original" | "instrumental" | "vocals" | "edit_base" | "final";
             };
             header?: never;
             path: {
@@ -762,7 +1024,7 @@ export interface operations {
     song_peaks_songs__song_id__peaks_get: {
         parameters: {
             query?: {
-                stem?: "original" | "instrumental" | "vocals";
+                stem?: "original" | "instrumental" | "vocals" | "edit_base" | "final";
             };
             header?: never;
             path: {

@@ -66,6 +66,35 @@ def separate(song_id: str, body: schemas.SeparationRequest, request: Request):
     return svc(request).request_separation(song_id, body.allow_download)
 
 
+@router.post(
+    "/songs/{song_id}/render",
+    response_model=schemas.RenderRequestResult,
+    responses={409: {"model": schemas.ErrorBody}},
+)
+def render(song_id: str, body: schemas.RenderRequest, request: Request):
+    return svc(request).request_render(song_id, body.target)
+
+
+@router.get("/songs/{song_id}/beats", response_model=schemas.Beats)
+def beats(song_id: str, request: Request):
+    return svc(request).beats(song_id)
+
+
+@router.get("/songs/{song_id}/preview")
+def preview(
+    song_id: str,
+    request: Request,
+    start_s: Annotated[float, Query(ge=0)] = 0,
+    duration_s: Annotated[float, Query(gt=0, le=30)] = 20,
+    pitch: Annotated[float, Query(ge=-12, le=12)] = 0,
+    tempo: Annotated[float, Query(ge=0.5, le=1.5)] = 1,
+    formants: bool = True,
+):
+    """Short excerpt with pitch/tempo applied (same engine as the render) to listen first."""
+    path = svc(request).preview(song_id, start_s, duration_s, pitch, tempo, formants)
+    return FileResponse(path, media_type="audio/wav")
+
+
 @router.get("/songs/{song_id}/audio")
 def song_audio(song_id: str, request: Request, stem: Annotated[schemas.Stem, Query()] = "original"):
     path = svc(request).stem_path(song_id, stem)
