@@ -17,8 +17,7 @@ jobs:
         include:
           - os: macos-15 # Apple Silicon (primary target)
             args: --mac --arm64
-          - os: macos-15-intel # best-effort: last Intel image GitHub provides
-            args: --mac --x64
+          # No Intel macOS build: PyTorch stopped publishing x86_64 macOS wheels after 2.2.
           - os: windows-latest
             args: --win --x64
           - os: ubuntu-22.04 # older glibc = wider Linux compatibility
@@ -42,11 +41,19 @@ jobs:
       - run: pnpm fetch-binaries
       - run: pnpm build:backend
 
-      - name: Build and publish installers
+      # electron-builder publishes to the release tagged v<package.json version>, so the version must
+      # match the pushed tag (v0.1.0-rc1 → 0.1.0-rc1).
+      - name: Set app version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
         working-directory: apps/desktop
+        run: npm pkg set "version=${GITHUB_REF_NAME#v}"
+
+      # Signing hooks: add these secrets to sign (see electron-builder.config.cjs). Only non-empty
+      # values are exported: electron-builder treats an empty CSC_LINK as a file path and fails.
+      - name: Export signing secrets that are set
+        shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Signing hooks: add these secrets later to sign (see electron-builder.config.cjs).
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -54,6 +61,19 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID \
+                      WIN_CSC_LINK WIN_CSC_KEY_PASSWORD; do
+            if [ -n "${!name}" ]; then
+              # Secrets are single-line (base64 certificates, passwords, IDs).
+              echo "$name=${!name}" >> "$GITHUB_ENV"
+            fi
+          done
+
+      - name: Build and publish installers
+        working-directory: apps/desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           pnpm exec electron-vite build
           pnpm exec electron-builder --config electron-builder.config.cjs ${{ matrix.args }} --publish always

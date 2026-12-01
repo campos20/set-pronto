@@ -11,7 +11,9 @@ build normalized setlists and play them on stage. Everything runs locally: no ac
 Download the installer for your system from [Releases](https://github.com/campos20/set-pronto/releases).
 Builds are **not signed** yet, so the operating system will warn you the first time.
 
-### macOS (Apple Silicon: `…-mac-arm64.dmg`; Intel: `…-mac-x64.dmg`)
+### macOS (Apple Silicon only: `…-mac-arm64.dmg`)
+
+Intel Macs are not supported: PyTorch, which the AI vocal removal needs, no longer ships for them.
 
 1. Open the `.dmg` and drag **Set Pronto** to **Applications**.
 2. Remove the download quarantine flag (otherwise macOS says the app "is damaged"):
@@ -65,7 +67,7 @@ pnpm dist --mac --arm64   # or --win / --linux; output in apps/desktop/release
 
 ### Releasing
 
-Push a tag (`git tag v0.1.0 && git push origin v0.1.0`). GitHub Actions builds macOS arm64/x64, Windows
+Push a tag (`git tag v0.1.0 && git push origin v0.1.0`). The tag sets the app version (`v0.1.0-rc1` → `0.1.0-rc1`). GitHub Actions builds macOS (Apple Silicon), Windows
 and Linux installers and attaches them to a **draft** release. Review it and publish.
 
 Signing is ready to switch on: add the `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`,

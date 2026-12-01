@@ -6,6 +6,7 @@
   "private": true,
   "license": "GPL-3.0-only",
   "author": "Set Pronto contributors",
+  "homepage": "https://github.com/campos20/set-pronto",
   "main": "./out/main/index.js",
   "scripts": {
     "postinstall": "install-electron",

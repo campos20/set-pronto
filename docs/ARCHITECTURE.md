@@ -6,7 +6,7 @@ Status: approved v1 plan. Update this file when structure or behavior changes.
 
 | Topic | Decision |
 |---|---|
-| Primary target | macOS arm64 (MacBook Pro M1, 8 GB RAM). Windows and Linux must build and run. |
+| Primary target | macOS arm64 (MacBook Pro M1, 8 GB RAM). Windows x64 and Linux x64 must build and run. No Intel macOS build: PyTorch has no x86_64 macOS wheels after 2.2. |
 | UI language | pt-BR default, English selectable. |
 | v1 scope | Vocal removal only: modes `instrumental` and `keep_backing_vocals` (karaoke models). The vocals stem is kept and can be played or exported as a guide. Stems-ready data model. |
 | Live output | System default output (headphone out to PA). One output abstraction so a device picker can be added later. |
