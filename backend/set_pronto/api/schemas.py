@@ -53,6 +53,7 @@ class Song(BaseModel):
     output_duration_s: float
     stretched: RenderState
     final: RenderState
+    setlist_count: int
 
 
 class SongUpdate(BaseModel):
@@ -144,3 +145,103 @@ class JobRef(BaseModel):
 class ErrorBody(BaseModel):
     error_code: str
     details: dict[str, Any] = {}
+
+
+# ---- setlists -------------------------------------------------------------------------------
+
+BetweenSongs = Literal["stop", "auto"]
+
+
+class Loudness(BaseModel):
+    lufs_before: float | None
+    tp_before: float | None
+    lufs_after: float | None
+    tp_after: float | None
+    gain_db: float | None
+
+
+class SetlistSong(BaseModel):
+    id: str
+    title: str
+    artist: str | None
+    separation_mode: str
+    pitch_semitones: float
+    tempo_ratio: float
+    edited: bool
+
+
+class SetlistItem(BaseModel):
+    id: str
+    position: int
+    between_override: BetweenSongs | None
+    song: SetlistSong
+    duration_s: float
+    status: RenderStatus
+    step: str | None = None  # what is running for this song: "separate" | "render" | ...
+    job_id: str | None = None
+    progress: float | None = None
+    eta_s: float | None = None
+    error_code: str | None = None
+    loudness: Loudness | None = None
+
+
+class Setlist(BaseModel):
+    id: str
+    name: str
+    between_songs: BetweenSongs
+    gap_s: float
+    target_lufs: float
+    target_tp: float
+    created_at: str
+    updated_at: str
+    items: list[SetlistItem]
+    item_count: int
+    ready_count: int
+    total_duration_s: float
+    preparing: bool
+    progress: float
+
+
+class SetlistSummary(BaseModel):
+    id: str
+    name: str
+    item_count: int
+    ready_count: int
+    total_duration_s: float
+    preparing: bool
+    updated_at: str
+
+
+class SetlistCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+
+class SetlistUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    between_songs: BetweenSongs | None = None
+    gap_s: float | None = Field(default=None, ge=0, le=60)
+    target_lufs: float | None = Field(default=None, ge=-30, le=-6)
+    target_tp: float | None = Field(default=None, ge=-6, le=0)
+
+
+class SetlistItemIn(BaseModel):
+    id: str | None = None
+    song_id: str
+    between_override: BetweenSongs | None = None
+
+
+class SetlistItems(BaseModel):
+    items: list[SetlistItemIn] = Field(max_length=200)
+
+
+class PrepareRequest(BaseModel):
+    allow_download: bool = False
+
+
+class PrepareResult(BaseModel):
+    queued: int
+
+
+class ExportRequest(BaseModel):
+    dest_dir: str = Field(min_length=1)
+    format: Literal["wav24", "wav16", "wav48", "mp3"] = "wav24"

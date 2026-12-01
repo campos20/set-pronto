@@ -159,6 +159,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/setlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Setlists */
+        get: operations["list_setlists_setlists_get"];
+        put?: never;
+        /** Create Setlist */
+        post: operations["create_setlist_setlists_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setlists/{setlist_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Setlist */
+        get: operations["get_setlist_setlists__setlist_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Setlist */
+        delete: operations["delete_setlist_setlists__setlist_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Setlist */
+        patch: operations["update_setlist_setlists__setlist_id__patch"];
+        trace?: never;
+    };
+    "/setlists/{setlist_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duplicate Setlist */
+        post: operations["duplicate_setlist_setlists__setlist_id__duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setlists/{setlist_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Setlist Items */
+        put: operations["set_setlist_items_setlists__setlist_id__items_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setlists/{setlist_id}/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prepare Setlist */
+        post: operations["prepare_setlist_setlists__setlist_id__prepare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setlists/{setlist_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export Setlist */
+        post: operations["export_setlist_setlists__setlist_id__export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setlists/{setlist_id}/items/{item_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Setlist Item Audio */
+        get: operations["setlist_item_audio_setlists__setlist_id__items__item_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/models": {
         parameters: {
             query?: never;
@@ -372,6 +494,17 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** ExportRequest */
+        ExportRequest: {
+            /** Dest Dir */
+            dest_dir: string;
+            /**
+             * Format
+             * @default wav24
+             * @enum {string}
+             */
+            format: "wav24" | "wav16" | "wav48" | "mp3";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -444,6 +577,19 @@ export interface components {
             /** Job Id */
             job_id: string;
         };
+        /** Loudness */
+        Loudness: {
+            /** Lufs Before */
+            lufs_before: number | null;
+            /** Tp Before */
+            tp_before: number | null;
+            /** Lufs After */
+            lufs_after: number | null;
+            /** Tp After */
+            tp_after: number | null;
+            /** Gain Db */
+            gain_db: number | null;
+        };
         /** Model */
         Model: {
             /** Id */
@@ -476,6 +622,19 @@ export interface components {
             download_job_id: string | null;
             /** Low Memory Warning */
             low_memory_warning: boolean;
+        };
+        /** PrepareRequest */
+        PrepareRequest: {
+            /**
+             * Allow Download
+             * @default false
+             */
+            allow_download: boolean;
+        };
+        /** PrepareResult */
+        PrepareResult: {
+            /** Queued */
+            queued: number;
         };
         /** Rejected */
         Rejected: {
@@ -583,6 +742,134 @@ export interface components {
              */
             waiting_for_model: boolean;
         };
+        /** Setlist */
+        Setlist: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Between Songs
+             * @enum {string}
+             */
+            between_songs: "stop" | "auto";
+            /** Gap S */
+            gap_s: number;
+            /** Target Lufs */
+            target_lufs: number;
+            /** Target Tp */
+            target_tp: number;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+            /** Items */
+            items: components["schemas"]["SetlistItem"][];
+            /** Item Count */
+            item_count: number;
+            /** Ready Count */
+            ready_count: number;
+            /** Total Duration S */
+            total_duration_s: number;
+            /** Preparing */
+            preparing: boolean;
+            /** Progress */
+            progress: number;
+        };
+        /** SetlistCreate */
+        SetlistCreate: {
+            /** Name */
+            name: string;
+        };
+        /** SetlistItem */
+        SetlistItem: {
+            /** Id */
+            id: string;
+            /** Position */
+            position: number;
+            /** Between Override */
+            between_override: ("stop" | "auto") | null;
+            song: components["schemas"]["SetlistSong"];
+            /** Duration S */
+            duration_s: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "blocked" | "queued" | "running" | "ready" | "failed";
+            /** Step */
+            step?: string | null;
+            /** Job Id */
+            job_id?: string | null;
+            /** Progress */
+            progress?: number | null;
+            /** Eta S */
+            eta_s?: number | null;
+            /** Error Code */
+            error_code?: string | null;
+            loudness?: components["schemas"]["Loudness"] | null;
+        };
+        /** SetlistItemIn */
+        SetlistItemIn: {
+            /** Id */
+            id?: string | null;
+            /** Song Id */
+            song_id: string;
+            /** Between Override */
+            between_override?: ("stop" | "auto") | null;
+        };
+        /** SetlistItems */
+        SetlistItems: {
+            /** Items */
+            items: components["schemas"]["SetlistItemIn"][];
+        };
+        /** SetlistSong */
+        SetlistSong: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Artist */
+            artist: string | null;
+            /** Separation Mode */
+            separation_mode: string;
+            /** Pitch Semitones */
+            pitch_semitones: number;
+            /** Tempo Ratio */
+            tempo_ratio: number;
+            /** Edited */
+            edited: boolean;
+        };
+        /** SetlistSummary */
+        SetlistSummary: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Item Count */
+            item_count: number;
+            /** Ready Count */
+            ready_count: number;
+            /** Total Duration S */
+            total_duration_s: number;
+            /** Preparing */
+            preparing: boolean;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** SetlistUpdate */
+        SetlistUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Between Songs */
+            between_songs?: ("stop" | "auto") | null;
+            /** Gap S */
+            gap_s?: number | null;
+            /** Target Lufs */
+            target_lufs?: number | null;
+            /** Target Tp */
+            target_tp?: number | null;
+        };
         /** Song */
         Song: {
             /** Id */
@@ -621,6 +908,8 @@ export interface components {
             output_duration_s: number;
             stretched: components["schemas"]["RenderState"];
             final: components["schemas"]["RenderState"];
+            /** Setlist Count */
+            setlist_count: number;
         };
         /** SongUpdate */
         SongUpdate: {
@@ -1029,6 +1318,344 @@ export interface operations {
             header?: never;
             path: {
                 song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_setlists_setlists_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetlistSummary"][];
+                };
+            };
+        };
+    };
+    create_setlist_setlists_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetlistCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setlist"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_setlist_setlists__setlist_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setlist"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_setlist_setlists__setlist_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_setlist_setlists__setlist_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetlistUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setlist"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_setlist_setlists__setlist_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetlistCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setlist"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_setlist_items_setlists__setlist_id__items_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetlistItems"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setlist"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prepare_setlist_setlists__setlist_id__prepare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrepareResult"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_setlist_setlists__setlist_id__export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRef"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setlist_item_audio_setlists__setlist_id__items__item_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setlist_id: string;
+                item_id: string;
             };
             cookie?: never;
         };

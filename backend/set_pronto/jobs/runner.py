@@ -26,6 +26,7 @@ HANDLERS = {
     "separate": "set_pronto.jobs.handlers.separate",
     "render": "set_pronto.jobs.handlers.render",
     "analyze": "set_pronto.jobs.handlers.analyze",
+    "export": "set_pronto.jobs.handlers.export",
 }
 
 PROGRESS_INTERVAL_S = 0.25

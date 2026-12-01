@@ -128,7 +128,13 @@ class Services:
             ),
             "stretched": self._render_state(song, plan, "stretched"),
             "final": self._render_state(song, plan, "final"),
+            "setlist_count": self._setlist_count(song["id"]),
         }
+
+    def _setlist_count(self, song_id: str) -> int:
+        from ..setlists.repo import count_for_song
+
+        return count_for_song(self.db.conn(), song_id)
 
     def list_songs(self) -> list[dict[str, Any]]:
         return [self.song_view(s) for s in library_repo.list_songs(self.db.conn())]
