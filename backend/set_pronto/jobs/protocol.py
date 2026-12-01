@@ -25,6 +25,8 @@ JOB_CLASSES: dict[str, str] = {
     "render": HEAVY,
     "analyze": LIGHT,
     "export": LIGHT,
+    "youtube_import": LIGHT,
+    "update_downloader": LIGHT,
 }
 SLOTS = {HEAVY: 1, LIGHT: 2}
 

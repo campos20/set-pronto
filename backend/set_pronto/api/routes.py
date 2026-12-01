@@ -64,6 +64,16 @@ def import_songs(body: schemas.ImportRequest, request: Request):
 
 
 @router.post(
+    "/songs/import-url",
+    response_model=schemas.JobRef,
+    responses={400: {"model": schemas.ErrorBody}},
+)
+def import_url(body: schemas.ImportUrlRequest, request: Request):
+    """Download a song from a YouTube link (the UI shows the rights notice first)."""
+    return {"job_id": svc(request).import_url(body.url)}
+
+
+@router.post(
     "/songs/{song_id}/separate",
     response_model=schemas.SeparationRequestResult,
     responses={409: {"model": schemas.ErrorBody}},
@@ -183,6 +193,50 @@ def export_setlist(setlist_id: str, body: schemas.ExportRequest, request: Reques
 @router.get("/setlists/{setlist_id}/items/{item_id}/audio")
 def setlist_item_audio(setlist_id: str, item_id: str, request: Request):
     return FileResponse(setlists(request).item_audio(setlist_id, item_id), media_type="audio/wav")
+
+
+# ---- system: downloader and storage ------------------------------------------------------------
+
+
+@router.get("/system/downloader", response_model=schemas.Downloader)
+def downloader(request: Request):
+    from ..youtube.download import downloader_version, updated_downloader_file
+
+    paths = svc(request).paths
+    return {
+        "version": downloader_version(paths),
+        "updated": updated_downloader_file(paths).is_file(),
+    }
+
+
+@router.post("/system/downloader/update", response_model=schemas.JobRef)
+def update_downloader(request: Request):
+    s = svc(request)
+    active = jobs_repo.find_jobs(s.db.conn(), "update_downloader", ("queued", "running"))
+    if active:
+        return {"job_id": active[0]["id"]}
+    job_id = jobs_repo.create_job(s.db.conn(), "update_downloader", {"label": "yt-dlp"})
+    s.scheduler.wake()
+    return {"job_id": job_id}
+
+
+@router.get("/system/storage", response_model=schemas.Storage)
+def storage(request: Request):
+    from ..library.cleanup import make_plan, storage_usage
+
+    s = svc(request)
+    return {**storage_usage(s), "cleanable_bytes": make_plan(s).bytes}
+
+
+@router.post(
+    "/system/cleanup",
+    response_model=schemas.CleanupResult,
+    responses={409: {"model": schemas.ErrorBody}},
+)
+def cleanup(request: Request):
+    from ..library.cleanup import run_cleanup
+
+    return run_cleanup(svc(request))
 
 
 # ---- models ----------------------------------------------------------------------------------
