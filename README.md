@@ -8,7 +8,13 @@ sem internet (só a primeira vez, para baixar o modelo de IA).
 
 ## Como instalar
 
-Baixe o instalador em [Releases](https://github.com/campos20/set-pronto/releases/latest).
+Baixe o instalador da versão mais nova:
+
+- **Mac (Apple Silicon):** [Set-Pronto-mac.dmg](https://github.com/campos20/set-pronto/releases/latest/download/Set-Pronto-mac.dmg)
+- **Windows:** [Set-Pronto-windows.exe](https://github.com/campos20/set-pronto/releases/latest/download/Set-Pronto-windows.exe)
+- **Linux:** [Set-Pronto-linux.AppImage](https://github.com/campos20/set-pronto/releases/latest/download/Set-Pronto-linux.AppImage) ou [Set-Pronto-linux.deb](https://github.com/campos20/set-pronto/releases/latest/download/Set-Pronto-linux.deb)
+
+Versões de teste ficam em [Releases](https://github.com/campos20/set-pronto/releases), marcadas como *Pre-release*.
 
 **Mac (Apple Silicon: M1, M2, M3…).** Abra o arquivo `.dmg` e arraste o **Set Pronto** para **Aplicativos**.
 Como o app ainda não é assinado pela Apple, na primeira vez o Mac pode dizer que ele "está danificado" ou "não
