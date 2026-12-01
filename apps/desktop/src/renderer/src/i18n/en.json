@@ -1,0 +1,35 @@
+{
+  "app": {
+    "name": "Set Pronto",
+    "tagline": "Get your songs ready for the show"
+  },
+  "status": {
+    "title": "System check",
+    "starting": "Starting the audio engine…",
+    "starting_hint": "The first time, this can take up to a minute.",
+    "ready": "All set",
+    "engine": "Audio engine",
+    "engine_ok": "Running (version {{version}})",
+    "device": "Processing",
+    "device_detecting": "Checking this computer…",
+    "device_mps": "Apple chip (GPU) — accelerated separation",
+    "device_cuda": "NVIDIA graphics card ({{name}}) — accelerated separation",
+    "device_cpu": "Processor (CPU) — works, but slower",
+    "library": "Songs folder",
+    "retry": "Try again",
+    "open_logs": "Open logs"
+  },
+  "settings": {
+    "language": "Language"
+  },
+  "errors": {
+    "backend_timeout": "The audio engine took too long to start.",
+    "backend_spawn_failed": "The audio engine could not be started.",
+    "backend_unhealthy": "The audio engine started but is not responding.",
+    "backend_crashed": "The audio engine stopped working several times in a row.",
+    "unauthorized": "Internal communication error. Restart the app.",
+    "internal_error": "Something went wrong. Details were saved to the logs.",
+    "network": "Could not reach the audio engine.",
+    "generic_hint": "If this keeps happening, open the logs and send them to support."
+  }
+}

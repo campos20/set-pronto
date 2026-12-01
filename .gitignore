@@ -1,0 +1,25 @@
+node_modules/
+dist/
+out/
+release/
+*.log
+.DS_Store
+.env
+.env.*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+backend/build/
+backend/dist/
+
+# Bundled at build time
+apps/desktop/resources/backend/
+apps/desktop/resources/bin/
+apps/desktop/src/api/schema.d.ts.tmp
+
+# Local settings
+.claude/settings.local.json

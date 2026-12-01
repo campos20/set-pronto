@@ -1,0 +1,79 @@
+name: Release
+
+# Push a tag like v0.1.0 to build installers on every OS and attach them to a draft GitHub Release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15 # Apple Silicon (primary target)
+            args: --mac --arm64
+          # No Intel macOS build: PyTorch stopped publishing x86_64 macOS wheels after 2.2.
+          - os: windows-latest
+            args: --win --x64
+          - os: ubuntu-22.04 # older glibc = wider Linux compatibility
+            args: --linux --x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - name: Backend tests
+        working-directory: backend
+        run: uv sync --frozen && uv run pytest -q
+      - run: pnpm fetch-binaries
+      - run: pnpm build:backend
+
+      # electron-builder publishes to the release tagged v<package.json version>, so the version must
+      # match the pushed tag (v0.1.0-rc1 → 0.1.0-rc1).
+      - name: Set app version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        working-directory: apps/desktop
+        run: npm pkg set "version=${GITHUB_REF_NAME#v}"
+
+      # Signing hooks: add these secrets to sign (see electron-builder.config.cjs). Only non-empty
+      # values are exported: electron-builder treats an empty CSC_LINK as a file path and fails.
+      - name: Export signing secrets that are set
+        shell: bash
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID \
+                      WIN_CSC_LINK WIN_CSC_KEY_PASSWORD; do
+            if [ -n "${!name}" ]; then
+              # Secrets are single-line (base64 certificates, passwords, IDs).
+              echo "$name=${!name}" >> "$GITHUB_ENV"
+            fi
+          done
+
+      - name: Build and publish installers
+        working-directory: apps/desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pnpm exec electron-vite build
+          pnpm exec electron-builder --config electron-builder.config.cjs ${{ matrix.args }} --publish always

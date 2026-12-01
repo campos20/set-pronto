@@ -1,0 +1,15 @@
+{
+  "name": "set-pronto",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "packageManager": "pnpm@12.11.2",
+  "scripts": {
+    "dev": "pnpm --filter desktop dev",
+    "typecheck": "pnpm --filter desktop typecheck",
+    "test": "pnpm --filter desktop test",
+    "gen:api": "pnpm --filter desktop gen:api",
+    "fetch-binaries": "pnpm --filter desktop fetch-binaries",
+    "build:backend": "pnpm --filter desktop build:backend",
+    "dist": "pnpm --filter desktop dist"
+  }
+}

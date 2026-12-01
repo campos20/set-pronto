@@ -1,0 +1,35 @@
+{
+  "app": {
+    "name": "Set Pronto",
+    "tagline": "Prepare suas músicas para o show"
+  },
+  "status": {
+    "title": "Verificação do sistema",
+    "starting": "Iniciando o motor de áudio…",
+    "starting_hint": "Na primeira vez isso pode levar até um minuto.",
+    "ready": "Tudo pronto",
+    "engine": "Motor de áudio",
+    "engine_ok": "Funcionando (versão {{version}})",
+    "device": "Processamento",
+    "device_detecting": "Verificando o computador…",
+    "device_mps": "Chip da Apple (GPU) — separação acelerada",
+    "device_cuda": "Placa de vídeo NVIDIA ({{name}}) — separação acelerada",
+    "device_cpu": "Processador (CPU) — funciona, mas é mais lento",
+    "library": "Pasta das músicas",
+    "retry": "Tentar de novo",
+    "open_logs": "Abrir logs"
+  },
+  "settings": {
+    "language": "Idioma"
+  },
+  "errors": {
+    "backend_timeout": "O motor de áudio demorou demais para iniciar.",
+    "backend_spawn_failed": "Não foi possível iniciar o motor de áudio.",
+    "backend_unhealthy": "O motor de áudio iniciou, mas não está respondendo.",
+    "backend_crashed": "O motor de áudio parou de funcionar várias vezes seguidas.",
+    "unauthorized": "Falha de comunicação interna. Reinicie o aplicativo.",
+    "internal_error": "Algo deu errado. Os detalhes foram salvos nos logs.",
+    "network": "Não foi possível falar com o motor de áudio.",
+    "generic_hint": "Se continuar acontecendo, abra os logs e envie para o suporte."
+  }
+}

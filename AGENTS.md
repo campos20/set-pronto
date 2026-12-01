@@ -1,0 +1,66 @@
+# AGENTS.md
+
+Guidance for AI coding agents (and humans) working on **Set Pronto**.
+
+## What this is
+
+A local desktop app (Electron + Python sidecar) that prepares songs for live shows:
+import → remove vocals → pitch/tempo → edit → setlists (normalized) → live player → export.
+No server, no accounts, no cloud. Architecture, data model and milestones: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+**The end user is a non-technical musician on a MacBook Pro M1 with 8 GB RAM.** Every
+decision favors simplicity, clear feedback and safe defaults. Technical concepts (LUFS,
+semitones, sample rate, model names) are hidden behind good defaults and an "Advanced" section.
+
+## Repository layout
+
+- `apps/desktop/`: Electron app (`src/main`, `src/preload`, React renderer in `src/renderer`, shared types in `src/shared`)
+- `apps/desktop/resources/`: bundled at build time (`backend/` from PyInstaller, `bin/` from fetch-binaries; both git-ignored)
+- `backend/`: Python 3.12 FastAPI sidecar (`set_pronto/`), tests in `backend/tests/`
+- `apps/desktop/scripts/`: build helpers (API types, bundled binaries, backend freeze)
+- `.github/workflows/`: CI (tests) and release (installers on `v*` tags)
+
+## Commands
+
+```bash
+pnpm install                       # JS deps (root workspace)
+pnpm dev                           # Electron + Vite, runs the backend from source via uv
+pnpm typecheck && pnpm test        # renderer/main checks and unit tests
+pnpm gen:api                       # regenerate renderer API types after changing backend routes
+pnpm fetch-binaries                # download ffmpeg + yt-dlp for this platform into resources/bin
+pnpm build:backend                 # PyInstaller onedir → apps/desktop/resources/backend
+pnpm dist                          # installers for the current OS (needs the two above)
+
+cd backend
+uv sync                            # Python deps
+uv run pytest                      # backend tests
+uv run ruff check . && uv run ruff format --check .
+uv run set-pronto-backend serve --port 8765 --token dev   # run the sidecar alone
+```
+
+## Rules
+
+- **User-facing text**: every string goes through i18n (`apps/desktop/src/i18n/{pt-BR,en}.json`).
+  pt-BR is the default. Add keys to both files. Never show stack traces; backend errors carry an
+  `error_code` that maps to an i18n message, with details going to the log file.
+- **Audio pipeline invariants** (see ARCHITECTURE §2):
+  - Separation always reads the original, unprocessed source file.
+  - Every processing stage is content-addressed (cache key = hash of input key + params); never recompute.
+  - Edit lists are stored in **source time**; the editor scales by the tempo ratio.
+  - Loudness normalization is the **last** step; with stems, compute gain on the mix and apply it to every stem.
+- **Jobs**: heavy work (separation, rendering) runs as a job in a `run-job` subprocess, never in
+  the API process or the renderer. Only one heavy job at a time (8 GB RAM target).
+- **Imports**: torch, audio-separator, librosa, etc. are imported lazily inside job code so the
+  API starts fast.
+- **Security**: the backend binds to 127.0.0.1 only and requires the per-launch token
+  (`X-Set-Pronto-Token`). The renderer stays sandboxed with `contextIsolation`; expose only
+  minimal functions through the preload bridge.
+- **Dependencies**: pin exact versions. pnpm (`minimumReleaseAge`) and uv (`exclude-newer`) enforce a
+  14-day minimum release age; binaries in `scripts/fetch-binaries.mjs` are pinned by SHA-256. TypeScript
+  stays on 6.x (openapi-typescript needs the JS compiler API that TS 7 removed). Ask before
+  adding heavy dependencies (they all end up in the installer).
+- **Tests**: audio-pipeline logic (normalization math, edit-list rendering, cache keys) needs
+  unit tests with short generated fixtures; no large binary fixtures in git.
+- **Git**: small, readable commits with an imperative subject. Update README and ARCHITECTURE
+  when a milestone changes behavior or structure. Never commit models, binaries or build output.
+- **License**: GPL-3.0. Check new dependencies for compatibility.

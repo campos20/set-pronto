@@ -1,0 +1,43 @@
+{
+  "name": "desktop",
+  "productName": "Set Pronto",
+  "version": "0.1.0",
+  "description": "Prepare backing tracks for live shows",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "author": "Set Pronto contributors",
+  "homepage": "https://github.com/campos20/set-pronto",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "postinstall": "install-electron",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
+    "gen:api": "node scripts/gen-api.mjs",
+    "fetch-binaries": "node scripts/fetch-binaries.mjs",
+    "build:backend": "node scripts/build-backend.mjs",
+    "dist": "electron-vite build && electron-builder --config electron-builder.config.cjs --publish never"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.107.1",
+    "electron-updater": "6.8.11",
+    "i18next": "27.1.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-i18next": "18.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "electron": "45.3.3",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "6.0.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  }
+}
