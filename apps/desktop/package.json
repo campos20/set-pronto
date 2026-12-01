@@ -16,7 +16,7 @@
     "gen:api": "node scripts/gen-api.mjs",
     "fetch-binaries": "node scripts/fetch-binaries.mjs",
     "build:backend": "node scripts/build-backend.mjs",
-    "dist": "electron-vite build && electron-builder --publish never"
+    "dist": "electron-vite build && electron-builder --config electron-builder.config.cjs --publish never"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",

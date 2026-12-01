@@ -1,0 +1,41 @@
+// electron-builder configuration. Signing is env-gated so unsigned developer builds keep working:
+//   macOS:   set CSC_LINK + CSC_KEY_PASSWORD (Developer ID cert) and APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD /
+//            APPLE_TEAM_ID to sign and notarize. Without them the app is ad-hoc signed (required on arm64).
+//   Windows: set WIN_CSC_LINK + WIN_CSC_KEY_PASSWORD to sign the installer.
+const hasMacCert = Boolean(process.env.CSC_LINK || process.env.CSC_NAME)
+const canNotarize = hasMacCert && Boolean(process.env.APPLE_TEAM_ID)
+
+/** @type {import('electron-builder').Configuration} */
+module.exports = {
+  appId: 'io.github.campos20.setpronto',
+  productName: 'Set Pronto',
+  copyright: 'GPL-3.0-only',
+  directories: { output: 'release', buildResources: 'build' },
+  files: ['out/**/*', 'package.json'],
+  asar: true,
+  electronLanguages: ['en', 'pt_BR', 'pt_PT'],
+  extraResources: [
+    { from: 'resources/backend', to: 'backend' },
+    { from: 'resources/bin', to: 'bin', filter: ['**/*', '!.manifest.json'] },
+    { from: 'resources/THIRD_PARTY_NOTICES.md', to: 'THIRD_PARTY_NOTICES.md' },
+    { from: '../../LICENSE', to: 'LICENSE' }
+  ],
+  artifactName: '${productName}-${version}-${os}-${arch}.${ext}',
+  mac: {
+    target: ['dmg', 'zip'], // zip is what electron-updater uses on macOS
+    category: 'public.app-category.music',
+    identity: hasMacCert ? undefined : '-',
+    hardenedRuntime: hasMacCert,
+    notarize: canNotarize
+  },
+  dmg: { writeUpdateInfo: false },
+  win: { target: ['nsis'] },
+  nsis: { oneClick: true, perMachine: false, deleteAppDataOnUninstall: false },
+  linux: {
+    target: ['AppImage', 'deb'],
+    category: 'Audio',
+    maintainer: 'Set Pronto contributors',
+    synopsis: 'Prepare backing tracks for live shows'
+  },
+  publish: [{ provider: 'github', owner: 'campos20', repo: 'set-pronto', releaseType: 'draft' }]
+}

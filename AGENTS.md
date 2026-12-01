@@ -14,9 +14,10 @@ semitones, sample rate, model names) are hidden behind good defaults and an "Adv
 
 ## Repository layout
 
-- `apps/desktop/`: Electron app (`electron/main`, `electron/preload`, React renderer in `src/`)
+- `apps/desktop/`: Electron app (`src/main`, `src/preload`, React renderer in `src/renderer`, shared types in `src/shared`)
+- `apps/desktop/resources/`: bundled at build time (`backend/` from PyInstaller, `bin/` from fetch-binaries; both git-ignored)
 - `backend/`: Python 3.12 FastAPI sidecar (`set_pronto/`), tests in `backend/tests/`
-- `scripts/`: build helpers (bundled binaries, backend freeze)
+- `apps/desktop/scripts/`: build helpers (API types, bundled binaries, backend freeze)
 - `.github/workflows/`: CI (tests) and release (installers on `v*` tags)
 
 ## Commands
@@ -25,6 +26,7 @@ semitones, sample rate, model names) are hidden behind good defaults and an "Adv
 pnpm install                       # JS deps (root workspace)
 pnpm dev                           # Electron + Vite, runs the backend from source via uv
 pnpm typecheck && pnpm test        # renderer/main checks and unit tests
+pnpm gen:api                       # regenerate renderer API types after changing backend routes
 pnpm fetch-binaries                # download ffmpeg + yt-dlp for this platform into resources/bin
 pnpm build:backend                 # PyInstaller onedir → apps/desktop/resources/backend
 pnpm dist                          # installers for the current OS (needs the two above)
@@ -53,7 +55,9 @@ uv run set-pronto-backend serve --port 8765 --token dev   # run the sidecar alon
 - **Security**: the backend binds to 127.0.0.1 only and requires the per-launch token
   (`X-Set-Pronto-Token`). The renderer stays sandboxed with `contextIsolation`; expose only
   minimal functions through the preload bridge.
-- **Dependencies**: pin exact versions. pnpm enforces a 14-day minimum release age. Ask before
+- **Dependencies**: pin exact versions. pnpm (`minimumReleaseAge`) and uv (`exclude-newer`) enforce a
+  14-day minimum release age; binaries in `scripts/fetch-binaries.mjs` are pinned by SHA-256. TypeScript
+  stays on 6.x (openapi-typescript needs the JS compiler API that TS 7 removed). Ask before
   adding heavy dependencies (they all end up in the installer).
 - **Tests**: audio-pipeline logic (normalization math, edit-list rendering, cache keys) needs
   unit tests with short generated fixtures; no large binary fixtures in git.
