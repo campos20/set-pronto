@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { errorCode } from '../../api/client'
 import { songsApi, useApiMutation, useSongs } from '../../api/hooks'
 import { DropZone } from './DropZone'
+import { YoutubeImport } from './YoutubeImport'
 import { SongDetail } from './SongDetail'
 import { SongList } from './SongList'
 
@@ -27,8 +28,14 @@ export function LibraryView() {
     return (
       <div className="empty">
         <h2>{t('library.empty_title')}</h2>
-        <p className="muted">{t('library.empty_body')}</p>
+        <ol className="steps">
+          <li>{t('onboarding.step1')}</li>
+          <li>{t('onboarding.step2')}</li>
+          <li>{t('onboarding.step3')}</li>
+        </ol>
         <DropZone onPaths={onPaths} busy={importer.isPending} />
+        <p className="muted small">{t('youtube.or')}</p>
+        <YoutubeImport />
       </div>
     )
   }
@@ -37,6 +44,7 @@ export function LibraryView() {
     <div className="library">
       <aside className="library-list">
         <DropZone onPaths={onPaths} compact busy={importer.isPending} />
+        <YoutubeImport />
         <SongList songs={list} selectedId={selected} onSelect={setSelected} />
       </aside>
       <section className="library-detail">

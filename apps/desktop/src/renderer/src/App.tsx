@@ -7,6 +7,8 @@ import { LibraryView } from './features/library/LibraryView'
 import { ModelsView } from './features/models/ModelsView'
 import { SetlistsView } from './features/setlists/SetlistsView'
 import { StatusScreen } from './features/status/StatusScreen'
+import { SystemPanel } from './features/system/SystemPanel'
+import { UpdateBanner } from './features/system/UpdateBanner'
 import { LANGUAGES, setLanguage, type LanguageCode } from './i18n'
 
 type View = 'library' | 'setlists' | 'models' | 'system'
@@ -42,17 +44,16 @@ function Shell() {
       </nav>
       <main className="content">
         <div className="topbar">
+          <UpdateBanner />
           <JobsButton onClick={() => setJobsOpen((o) => !o)} />
         </div>
         {view === 'library' && <LibraryView />}
         {view === 'setlists' && <SetlistsView />}
         {view === 'models' && <ModelsView />}
         {view === 'system' && (
-          <div className="page center">
+          <div className="page system-page">
             <StatusScreen />
-            <button className="btn" onClick={() => void window.setPronto.openLibraryFolder()}>
-              {t('status.open_library')}
-            </button>
+            <SystemPanel />
           </div>
         )}
       </main>
