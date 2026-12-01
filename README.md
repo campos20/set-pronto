@@ -3,9 +3,10 @@
 Prepare backing tracks for live shows: import a song, remove the vocals, change pitch or tempo, trim it,
 build normalized setlists and play them on stage. Everything runs locally: no accounts, no cloud.
 
-> **Status: milestone 2.** Add songs from your computer and remove their vocals (all vocals, or only the lead vocal),
-> then listen to the original, the instrumental or the vocals alone. Pitch/tempo, editing, setlists and the live player
-> arrive in the next milestones. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> **Status: milestone 3.** Add songs from your computer, remove their vocals (all vocals, or only the lead vocal),
+> change the key and tempo (with a preview first), and edit them: trim, cut parts out, fades, and endings that stop
+> cleanly. Setlists, volume matching and the live player arrive in the next milestone.
+> See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 The first vocal removal downloads an AI model (59 MB for the fast quality) and asks before doing it. On an 8 GB
 Apple Silicon Mac, a 4-minute song takes about 2 minutes. You can keep using the app, and it will tell you when it's done.

@@ -14,6 +14,7 @@ Status: approved v1 plan. Update this file when structure or behavior changes.
 | Export | WAV 44.1 kHz 24-bit default. Options: 48 kHz, 16-bit, MP3 320. Numbered files per setlist. |
 | Loudness | −14 LUFS integrated, −1 dBTP (Advanced). |
 | Pitch/tempo UI | Pitch −6…+6 st, tempo 80–120 %. Warning at \|pitch\| ≥ 4 or tempo < 85 % / > 115 %. Formants preserved by default. |
+| Pitch/tempo engine | Rubber Band 4.0.0 **command-line tool** (R3 engine, `--centre-focus`, `-F` formants), run as a separate process like ffmpeg. Not `pylibrb`: it is GPL-2.0-only and cannot be combined in-process with this GPL-3.0 app or its Apache-2.0 dependencies; the CLI is GPL-2.0-or-later. Official macOS/Windows builds; Linux built from pinned sources in CI (`build-rubberband-linux.sh`). |
 | Between songs | Stop and wait (default) or auto-advance with a gap (default 3 s). Per setlist, per-song override. |
 | Storage | Library + DB in the app-data folder (`~/Library/Application Support/Set Pronto/library` on macOS), reachable via "Open songs folder" and movable in Settings. Not `~/Documents`: it is privacy-protected on macOS, so first access blocks on a permission prompt, repeated after every ad-hoc signed update. Models in the OS cache dir. Logs in the OS log dir. |
 | Distribution | Developer-installed, unsigned (macOS ad-hoc signed). Auto-update on Windows/Linux; "new version" notice on macOS. Signing hooks env-gated in CI. |
@@ -35,7 +36,7 @@ Python sidecar (PyInstaller onedir): `set-pronto-backend serve`
  ├─ scheduler: 1 heavy slot + 2 light slots
  └─ per job: `set-pronto-backend run-job <id>` subprocess (torch, audio-separator, pylibrb, librosa, pyloudnorm)
      progress → JSON lines on stdout → DB → SSE
-Bundled binaries: ffmpeg, yt-dlp
+Bundled binaries: ffmpeg, ffprobe, yt-dlp, rubberband
 ```
 
 Why each job gets its own subprocess: clean cancel (kill), crash isolation, torch memory released after
@@ -56,7 +57,7 @@ original ──sha256──► sources/<sha>.<ext>                         (neve
   │ separate(model_id, model_ver)             key = sha + model + ver
   ▼
 stems/<key>/{instrumental,vocals}.wav
-  │ pitch/tempo (pylibrb R3)                  key = stem + pitch + tempo + formant
+  │ pitch/tempo (Rubber Band CLI, R3)         key = stem + pitch + tempo + formant + RB version
   ▼
 stretched/<key>.wav
   │ edit list (segments, fades, 10 ms join crossfades)
@@ -68,7 +69,11 @@ normalized/<render_key>__<target>.wav
 
 - Separation reads the original source. Pitch/tempo reuse stems. Edits reuse the stretched file.
 - Edits are stored in **source time** and displayed scaled by tempo.
-- Preview: ~20 s excerpt around the playhead, rendered with the faster R2 engine. Final render uses R3.
+- Preview: a 20 s excerpt (start chosen by the user) rendered with R3, the same engine as the final render.
+  R2 ("fast") measured 6–26 cents flat on pure tones, and R3 takes ~1 s for 20 s of audio (~15 s for a 4-min song).
+- Render jobs carry a snapshot of the song's settings, so editing a song while it renders never mixes settings.
+  `stretched` is rendered when key/tempo are applied (the editor works on it); `final` when the user asks to
+  hear the final version (and later for setlists). Beat detection (librosa) runs as a light job after import.
 - With stems, gain is computed on the mix and applied to every stem.
 
 ## 3. Models
@@ -121,7 +126,18 @@ means patching library internals; not done.
 - Electron's main process follows `/events` on its own: keeps the computer awake (`powerSaveBlocker`) while any job is
   active and shows a notification when the last job of a batch finishes and the window is not focused.
 
-## 5. Data model
+## 5. Editor
+
+- Works on the **timeline** the user hears (after key/tempo). Edits are converted to source time
+  (`× tempo`) only when saved, so they survive later tempo changes.
+- Removed parts stay visible (greyed out), so nothing is ever lost. Operations: trim start/end, split, delete
+  selection/part, per-segment fade handles, "ending" helper (2 s fade or hard stop), snapping to detected beats
+  (bars drawn stronger) or a time grid.
+- Playback uses Web Audio: only kept segments are scheduled, one gain curve per segment (fades + 10 ms ramps at cuts,
+  matching the render). Undo/redo is a reducer where a drag counts as one step. Autosave is debounced (600 ms).
+- The pure operations (`editlist.ts`, `history.ts`) are unit-tested; the smoke test drives the real editor.
+
+## 6. Data model
 
 | Table | Key columns |
 |---|---|
@@ -142,13 +158,13 @@ source, so importing the same file twice reuses it.
 Edit list: `{version: 1, segments: [{src_start, src_end, fade_in_s, fade_out_s}]}`. Undo/redo is a command stack
 in the renderer. On startup, `running` jobs go back to `queued`.
 
-## 6. Milestones
+## 7. Milestones
 
 1. **Skeleton and distribution.** Electron, sidecar lifecycle, i18n, logging, migrations, PyInstaller build that
    includes torch, bundled ffmpeg/yt-dlp, CI plus tag releases for all OSes. Done when: the .dmg runs on the M1 and
    shows "Backend OK · Device: MPS".
 2. **Import, vocal removal, Model Manager, job queue.** ✅
-3. **Pitch/tempo and editor.**
+3. **Pitch/tempo and editor.** ✅
 4. **Setlists, normalization, live player, export.**
 5. **YouTube import, updates, polish, README with screenshots.**
 
@@ -156,4 +172,4 @@ in the renderer. On startup, `running` jobs go back to `queued`.
 
 - PyInstaller size and time with torch/numba/onnxruntime (measured in M1).
 - Roformer ("Best") on 8 GB: shown with a low-memory warning below 16 GB (`min_ram_gb`); not yet measured on 8 GB.
-- pylibrb wheel availability. Fallback: the rubberband CLI.
+- Rubber Band on Linux is built from source in CI (static, WAV-only libsndfile); it only runs where CI runs it.

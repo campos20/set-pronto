@@ -27,7 +27,8 @@ pnpm install                       # JS deps (root workspace)
 pnpm dev                           # Electron + Vite, runs the backend from source via uv
 pnpm typecheck && pnpm test        # renderer/main checks and unit tests
 pnpm gen:api                       # regenerate renderer API types after changing backend routes
-pnpm fetch-binaries                # download ffmpeg + yt-dlp for this platform into resources/bin
+pnpm fetch-binaries                # download ffmpeg, yt-dlp, rubberband (macOS/Windows) into resources/bin
+apps/desktop/scripts/build-rubberband-linux.sh   # Linux only: build rubberband from pinned sources
 pnpm build:backend                 # PyInstaller onedir → apps/desktop/resources/backend
 pnpm dist                          # installers for the current OS (needs the two above)
 pnpm --filter desktop build && pnpm --filter desktop smoke <audio> <work-dir>
@@ -46,10 +47,13 @@ uv run set-pronto-backend selftest # all processing modules import (also run on 
 - **User-facing text**: every string goes through i18n (`apps/desktop/src/i18n/{pt-BR,en}.json`).
   pt-BR is the default. Add keys to both files. Never show stack traces; backend errors carry an
   `error_code` that maps to an i18n message, with details going to the log file.
+- **Licenses of native code**: anything loaded *in-process* must be GPL-3.0-compatible (GPL-2.0-only is
+  not). GPL tools that are not compatible in-process (Rubber Band bindings) run as separate processes.
 - **Audio pipeline invariants** (see ARCHITECTURE §2):
   - Separation always reads the original, unprocessed source file.
   - Every processing stage is content-addressed (cache key = hash of input key + params); never recompute.
-  - Edit lists are stored in **source time**; the editor scales by the tempo ratio.
+  - Edit lists are stored in **source time**; the editor works in timeline time (`source / tempo`).
+  - Pitch/tempo always uses Rubber Band R3 (previews too).
   - Loudness normalization is the **last** step; with stems, compute gain on the mix and apply it to every stem.
 - **Jobs**: heavy work (separation, rendering) runs as a job in a `run-job` subprocess, never in
   the API process or the renderer. Only one heavy job at a time (8 GB RAM target).
