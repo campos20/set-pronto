@@ -1,0 +1,153 @@
+// End-to-end smoke test of the built app (pnpm build first). Drives the real window with Playwright:
+// import → remove vocals (consent + real model download) → play the result → models and tasks views.
+//
+//   node scripts/smoke.mjs <audio-file> <work-dir>
+//
+// Uses its own profile, library and cache under <work-dir>, so the real ones are never touched
+// (and it can run next to another instance). Screenshots are
+// written to <work-dir>/shots. Reuse the same work-dir to skip the model download next time.
+import { mkdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { _electron as electron } from 'playwright-core'
+
+const [audio, workArg] = process.argv.slice(2)
+if (!audio || !workArg) {
+  console.error('usage: node scripts/smoke.mjs <audio-file> <work-dir>')
+  process.exit(2)
+}
+const work = resolve(workArg)
+const shots = join(work, 'shots')
+mkdirSync(shots, { recursive: true })
+
+const app = await electron.launch({
+  args: ['.'],
+  cwd: resolve(import.meta.dirname, '..'),
+  env: {
+    ...process.env,
+    SET_PRONTO_USER_DATA_DIR: join(work, 'user-data'),
+    SET_PRONTO_LIBRARY_DIR: join(work, 'library'),
+    SET_PRONTO_CACHE_DIR: join(work, 'cache')
+  }
+})
+const page = await app.firstWindow()
+await page.setViewportSize({ width: 1280, height: 820 })
+const shot = async (name) => {
+  await page.screenshot({ path: join(shots, `${name}.png`) })
+  console.log(`  📸 ${name}`)
+}
+const step = (msg) => console.log(`→ ${msg}`)
+
+try {
+  step('waiting for the backend')
+  await page.getByRole('navigation').waitFor({ timeout: 120_000 })
+  await shot('01-start')
+
+  step('importing the file (same API the drop zone uses)')
+  await page.evaluate(async (path) => {
+    const s = await window.setPronto.getBackendState()
+    await fetch(`${s.baseUrl}/songs/import`, {
+      method: 'POST',
+      headers: { 'X-Set-Pronto-Token': s.token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths: [path] })
+    })
+  }, resolve(audio))
+  await page.locator('.song-row').first().waitFor({ timeout: 60_000 })
+  await page.locator('canvas.waveform').waitFor()
+  await shot('02-imported')
+
+  const ready = page.getByText(/Pronto! Ouça o resultado|Done! Listen to the result/)
+  if (!(await ready.isVisible())) {
+    step('remove vocals')
+    await page.getByRole('button', { name: /^(Remover voz|Remove vocals)$/ }).click()
+    // The consent dialog only appears when the model is not installed yet.
+    const consent = page.getByRole('dialog')
+    const asked = await consent
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .then(() => true)
+      .catch(() => false)
+    if (asked) {
+      await shot('03-consent')
+      await consent.getByRole('button', { name: /^(Baixar|Download)/ }).click()
+    }
+    await page.waitForTimeout(4000)
+    await shot('04-processing')
+    step('waiting for separation (model download + inference)')
+    // Fail fast instead of waiting forever if the job errors out.
+    const failed = page.locator('.error-box')
+    await Promise.race([
+      ready.waitFor({ timeout: 15 * 60_000 }),
+      failed.waitFor({ timeout: 15 * 60_000 }).then(async () => {
+        throw new Error(`separation failed: ${await failed.innerText()}`)
+      })
+    ])
+  }
+  await shot('05-ready')
+
+  step('playing the instrumental')
+  await page.getByRole('radio', { name: /^(Sem voz|No vocals)$/ }).click()
+  await page.getByRole('button', { name: /^(Tocar|Play)$/ }).click()
+  await page.waitForTimeout(2500)
+  const t = await page.evaluate(() => document.querySelector('audio')?.currentTime ?? 0)
+  if (t < 1) throw new Error(`audio did not play (currentTime=${t})`)
+  console.log(`  ▶ playing, t=${t.toFixed(1)}s`)
+  await shot('06-playing')
+  await page.getByRole('button', { name: /^(Pausar|Pause)$/ }).click()
+
+  step('key and tempo: +2 semitones, 90%')
+  await page.getByRole('tab', { name: /^(Tom e andamento|Key and tempo)$/ }).click()
+  const up = page.getByRole('button', { name: /^(Subir o tom|Raise the key)$/ })
+  await up.click()
+  await up.click()
+  await page.locator('#tempo').fill('90')
+  await page.getByRole('button', { name: /^▶ (Ouvir prévia|Listen to preview)/ }).click()
+  await page.locator('.preview audio').waitFor()
+  await page.waitForFunction(() => (document.querySelector('.preview audio')?.currentTime ?? 0) > 0.5, null, { timeout: 30_000 })
+  await shot('07-pitch-preview')
+  await page.getByRole('button', { name: /^(Aplicar|Apply)$/ }).click()
+
+  step('editor')
+  await page.getByRole('tab', { name: /^(Editar|Edit)$/ }).click()
+  await page.locator('canvas.timeline').waitFor({ timeout: 5 * 60_000 })
+  const box = await page.locator('canvas.timeline').boundingBox()
+  // place the cursor at ~40%, split; at ~80%, end the song there with a fade
+  await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.6)
+  await page.keyboard.press('s')
+  await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.6)
+  await page.getByRole('button', { name: /^(Final com fade|Fade-out ending)$/ }).click()
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z')
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z')
+  await page.getByText(/^(Duração final|Final length)/).waitFor()
+  await page.getByText(/(Salvo|Saved)$/).waitFor({ timeout: 10_000 })
+  await shot('08-editor')
+
+  step('render the final version')
+  await page.getByRole('button', { name: /^(Gerar e ouvir|Render and listen)$/ }).click()
+  await page.locator('.final-audio').last().waitFor({ timeout: 5 * 60_000 })
+  const finalDuration = await page.waitForFunction(() => {
+    const a = [...document.querySelectorAll('audio.final-audio')].pop()
+    return a && isFinite(a.duration) && a.duration > 0 ? a.duration : null
+  }, null, { timeout: 30_000 })
+  const finalSeconds = await finalDuration.jsonValue()
+  console.log(`  final version: ${finalSeconds.toFixed(1)} s`)
+  // Ended at 80% of the timeline (song length / 0.9 tempo); snapping may move it a little.
+  const timeline = (await page.evaluate(() => document.querySelector('.editor .time')?.textContent ?? '')).split('/')[1]
+  const [m, sec] = timeline.trim().split(':').map(Number)
+  const expected = 0.8 * (m * 60 + sec)
+  if (Math.abs(finalSeconds - expected) > 1.5) throw new Error(`final length ${finalSeconds}s, expected ≈${expected.toFixed(1)}s`)
+  await shot('09-final')
+
+  step('models and tasks')
+  await page.getByRole('button', { name: /^(Modelos de IA|AI models)$/ }).click()
+  await page.locator('.model-card').first().waitFor()
+  await shot('10-models')
+  await page.locator('.jobs-button').click()
+  await page.locator('.jobs-panel').waitFor()
+  await shot('11-jobs')
+  console.log('✓ smoke test passed')
+} catch (err) {
+  await shot('error').catch(() => {})
+  console.error('✗ smoke test failed:', err)
+  process.exitCode = 1
+} finally {
+  await app.close()
+}

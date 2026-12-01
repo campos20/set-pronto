@@ -2,7 +2,7 @@
 
     set-pronto-backend serve [--port 0] [--token T] [--watch-stdin]
     set-pronto-backend device          # print device info as JSON (imports torch)
-    set-pronto-backend run-job <id>    # run one job (milestone 2)
+    set-pronto-backend run-job <id>    # run one job (spawned by the scheduler)
     set-pronto-backend openapi         # print the OpenAPI schema (for TS type generation)
 
 `serve` prints one JSON line on stdout once it is listening:
@@ -49,9 +49,11 @@ def cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
     from .api.app import create_app
+    from .core.binaries import prepend_bin_dir_to_path
     from .core.logging import setup_logging
     from .core.paths import resolve_paths
 
+    prepend_bin_dir_to_path()
     paths = resolve_paths().ensure()
     log_file = setup_logging(paths.logs)
     token = args.token or os.environ.get("SET_PRONTO_TOKEN") or secrets.token_urlsafe(32)
@@ -86,6 +88,58 @@ def cmd_device(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_selftest(_: argparse.Namespace) -> int:
+    """Import the whole separation stack (catches modules a frozen build is missing)."""
+    import importlib
+
+    modules = [
+        "torch",
+        "onnxruntime",
+        "librosa",
+        "soundfile",
+        "mutagen",
+        "requests",
+        "audio_separator.separator",
+        "audio_separator.separator.architectures.mdx_separator",
+        "audio_separator.separator.architectures.mdxc_separator",
+        "set_pronto.jobs.handlers.import_audio",
+        "set_pronto.jobs.handlers.model_download",
+        "set_pronto.jobs.handlers.separate",
+        "set_pronto.jobs.handlers.render",
+        "set_pronto.jobs.handlers.analyze",
+    ]
+    failed = {}
+    for name in modules:
+        try:
+            importlib.import_module(name)
+        except Exception as exc:  # report everything, not just the first failure
+            failed[name] = f"{type(exc).__name__}: {exc}"
+    from importlib import resources
+
+    for data in ("models.json", "model-data.json", "model-checksums.json"):
+        try:
+            resources.files("audio_separator").joinpath(data).read_text("utf-8")
+        except Exception as exc:
+            failed[f"audio_separator/{data}"] = str(exc)
+    from .separation.registry import load_registry
+
+    try:
+        load_registry()
+    except Exception as exc:
+        failed["registry.yaml"] = str(exc)
+    # librosa's beat tracker compiles code at run time (numba): exercise it, not just the import.
+    try:
+        import librosa
+        import numpy as np
+
+        clicks = librosa.clicks(times=np.arange(0, 4, 0.5), sr=22050, length=22050 * 4)
+        librosa.beat.beat_track(y=clicks.astype(np.float32), sr=22050, units="time")
+    except Exception as exc:
+        failed["librosa.beat"] = f"{type(exc).__name__}: {exc}"
+    _emit({"event": "selftest", "ok": not failed, "failed": failed})
+    return 0 if not failed else 1
+
+
 def cmd_openapi(_: argparse.Namespace) -> int:
     from .api.app import create_app
     from .core.paths import AppPaths
@@ -97,8 +151,9 @@ def cmd_openapi(_: argparse.Namespace) -> int:
 
 
 def cmd_run_job(args: argparse.Namespace) -> int:
-    _emit({"event": "error", "error_code": "not_implemented", "job_id": args.job_id})
-    return 2
+    from .jobs.runner import run_job
+
+    return run_job(args.job_id)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -118,6 +173,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p_device = sub.add_parser("device", help="print compute device info as JSON")
     p_device.set_defaults(func=cmd_device)
+
+    p_selftest = sub.add_parser("selftest", help="check that all processing modules load")
+    p_selftest.set_defaults(func=cmd_selftest)
 
     p_openapi = sub.add_parser("openapi", help="print the OpenAPI schema")
     p_openapi.set_defaults(func=cmd_openapi)

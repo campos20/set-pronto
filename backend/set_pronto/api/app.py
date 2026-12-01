@@ -17,7 +17,14 @@ from pydantic import BaseModel
 from .. import __version__
 from ..core import db
 from ..core.device import DeviceInfo, probe_device
+from ..core.errors import AppError
 from ..core.paths import AppPaths
+from ..jobs.scheduler import CommandFactory, Scheduler, default_command
+from ..library.service import Services
+from ..separation.registry import load_registry
+from ..separation.store import ModelStore
+from .events import EventBroker
+from .routes import router
 
 log = logging.getLogger(__name__)
 
@@ -61,15 +68,28 @@ def create_app(
     paths: AppPaths,
     token: str,
     device_probe: Callable[[], DeviceInfo] = probe_device,
+    job_command: CommandFactory = default_command,
 ) -> FastAPI:
     state: dict = {"device": None}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         paths.ensure()
-        conn = db.connect(paths.database)
-        db.migrate(conn)
-        app.state.conn = conn
+        database = db.Database(paths.database)
+        db.migrate(database.conn())
+        broker = EventBroker(asyncio.get_running_loop())
+        scheduler = Scheduler(database, broker.publish, command=job_command)
+        registry = load_registry()
+        app.state.db = database
+        app.state.broker = broker
+        app.state.services = Services(
+            paths=paths,
+            db=database,
+            registry=registry,
+            store=ModelStore(paths.models, registry),
+            scheduler=scheduler,
+        )
+        scheduler.start()
 
         async def detect():
             state["device"] = await asyncio.to_thread(device_probe)
@@ -80,17 +100,11 @@ def create_app(
             yield
         finally:
             task.cancel()
-            conn.close()
+            await asyncio.to_thread(scheduler.stop)
+            database.close()
 
     app = FastAPI(title="Set Pronto backend", version=__version__, lifespan=lifespan)
-
-    # The token is the real protection; CORS only lets the renderer (dev server or file://) in.
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origin_regex=r"^(null|https?://(localhost|127\.0\.0\.1)(:\d+)?)$",
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    app.include_router(router)
 
     @app.middleware("http")
     async def require_token(request: Request, call_next):
@@ -100,6 +114,22 @@ def create_app(
         if not hmac.compare_digest(supplied.encode(), token.encode()):
             return JSONResponse(status_code=401, content={"error_code": "unauthorized"})
         return await call_next(request)
+
+    # Added after the token check so it wraps it: even 401s carry CORS headers.
+    # The token is the real protection; CORS only lets the renderer (dev server or file://) in.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origin_regex=r"^(null|https?://(localhost|127\.0\.0\.1)(:\d+)?)$",
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.exception_handler(AppError)
+    async def app_error(request: Request, exc: AppError):
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error_code": exc.error_code, "details": exc.details},
+        )
 
     @app.exception_handler(Exception)
     async def unhandled(request: Request, exc: Exception):
@@ -130,7 +160,7 @@ def create_app(
             platform=sys.platform,
             machine=platform.machine(),
             frozen=bool(getattr(sys, "frozen", False)),
-            schema_version=db.schema_version(request.app.state.conn),
+            schema_version=db.schema_version(request.app.state.db.conn()),
             library_dir=str(paths.library),
             cache_dir=str(paths.cache),
             log_dir=str(paths.logs),

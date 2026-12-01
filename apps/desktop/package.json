@@ -17,7 +17,8 @@
     "gen:api": "node scripts/gen-api.mjs",
     "fetch-binaries": "node scripts/fetch-binaries.mjs",
     "build:backend": "node scripts/build-backend.mjs",
-    "dist": "electron-vite build && electron-builder --config electron-builder.config.cjs --publish never"
+    "dist": "electron-vite build && electron-builder --config electron-builder.config.cjs --publish never",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",
@@ -36,6 +37,7 @@
     "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "openapi-typescript": "7.13.0",
+    "playwright-core": "1.65.1",
     "typescript": "6.0.3",
     "vite": "8.3.8",
     "vitest": "5.1.0"

@@ -12,6 +12,12 @@ dependencies = [
     "numpy",
     "soundfile",
     "torch",
+    "audio-separator[cpu]==0.48.0",
+    "pyyaml==6.0.3",
+    "audioread>=3.1.0",
+    "mutagen>=1.48.1",
+    "requests>=2.34.2",
+    "torchvision>=0.29.2",
 ]
 
 [project.scripts]
@@ -37,8 +43,11 @@ packages = ["set_pronto"]
 exclude-newer = "2026-11-16T00:00:00Z"
 
 # CPU-only torch wheels on Linux/Windows keep the installer small. macOS wheels from PyPI include MPS.
+# torchvision (pulled in by audio-separator → onnx2torch) must come from the same index as torch: PyPI's
+# Linux torchvision is a CUDA build and fails against torch+cpu ("operator torchvision::nms does not exist").
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"

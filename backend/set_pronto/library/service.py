@@ -1,0 +1,418 @@
+"""Library use cases shared by the API: listing songs with their processing state, importing,
+requesting vocal removal (with model-download consent), and models overview."""
+
+from __future__ import annotations
+
+import json
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from ..audio.edits import EditList
+from ..audio.stretch import needs_stretch
+from ..core.db import Database
+from ..core.errors import AppError, Conflict, NotFound
+from ..core.paths import AppPaths
+from ..core.system import total_ram_gb
+from ..jobs import repo as jobs_repo
+from ..jobs.scheduler import Scheduler
+from ..jobs.stems import stems_key
+from ..separation.registry import ModelSpec, Registry
+from ..separation.store import ModelStore
+from . import audio, pipeline
+from . import repo as library_repo
+
+ACTIVE = ("queued", "running")
+
+
+@dataclass
+class Services:
+    paths: AppPaths
+    db: Database
+    registry: Registry
+    store: ModelStore
+    scheduler: Scheduler
+
+    # ---- songs --------------------------------------------------------------------------------
+
+    def _separation_state(self, song: Any, model: ModelSpec | None) -> dict[str, Any]:
+        if model is None:
+            return {"status": "not_needed"}
+        conn = self.db.conn()
+        sha = song["source_sha256"]
+        stems = library_repo.get_separation(conn, sha, model.id, model.revision)
+        if stems:
+            return {"status": "ready", "model_id": model.id, "stems": sorted(stems)}
+        active = jobs_repo.find_jobs(conn, "separate", ACTIVE, source_sha256=sha, model_id=model.id)
+        if active:
+            job = active[0]
+            waiting_for_model = bool(job["depends_on"]) and job["status"] == "queued"
+            return {
+                "status": job["status"],
+                "model_id": model.id,
+                "job_id": job["id"],
+                "progress": job["progress"],
+                "eta_s": job["eta_s"],
+                "waiting_for_model": waiting_for_model,
+            }
+        failed = jobs_repo.find_jobs(
+            conn, "separate", ("failed",), song_id=song["id"], model_id=model.id
+        )
+        if failed:
+            return {
+                "status": "failed",
+                "model_id": model.id,
+                "job_id": failed[0]["id"],
+                "error_code": failed[0]["error_code"],
+            }
+        return {
+            "status": "none",
+            "model_id": model.id,
+            "model_installed": self.store.status(model).installed,
+        }
+
+    def _plan(self, song: Any) -> pipeline.Plan:
+        return pipeline.make_plan(
+            self.paths, self.registry, self.db.conn(), pipeline.Settings.from_song(song)
+        )
+
+    def _render_state(self, song: Any, plan: pipeline.Plan, target: str) -> dict[str, Any]:
+        key = plan.stretched_key if target == "stretched" else plan.final_key
+        ready = (
+            pipeline.stretched_ready(plan) if target == "stretched" else pipeline.final_ready(plan)
+        )
+        if ready:
+            return {"status": "ready"}
+        conn = self.db.conn()
+        active = jobs_repo.find_jobs(conn, "render", ACTIVE, song_id=song["id"], key=key)
+        if active:
+            job = active[0]
+            return {
+                "status": job["status"],
+                "job_id": job["id"],
+                "progress": job["progress"],
+                "eta_s": job["eta_s"],
+            }
+        failed = jobs_repo.find_jobs(conn, "render", ("failed",), song_id=song["id"], key=key)
+        if failed:
+            return {
+                "status": "failed",
+                "job_id": failed[0]["id"],
+                "error_code": failed[0]["error_code"],
+            }
+        return {"status": "blocked" if plan.needs_separation else "none"}
+
+    def song_view(self, song: Any) -> dict[str, Any]:
+        model = self.registry.model_for(song["separation_mode"], song["quality"])
+        plan = self._plan(song)
+        settings = plan.settings
+        source_duration = float(song["duration_s"] or 0)
+        return {
+            "id": song["id"],
+            "title": song["title"],
+            "artist": song["artist"],
+            "duration_s": song["duration_s"],
+            "original_filename": song["original_filename"],
+            "separation_mode": song["separation_mode"],
+            "quality": song["quality"],
+            "created_at": song["created_at"],
+            "separation": self._separation_state(song, model),
+            "pitch_semitones": settings.pitch_semitones,
+            "tempo_ratio": settings.tempo_ratio,
+            "preserve_formants": settings.preserve_formants,
+            "bpm": song["bpm"],
+            "edits": json.loads(settings.edits_json),
+            "output_duration_s": settings.edits.output_duration(
+                source_duration, settings.tempo_ratio
+            ),
+            "stretched": self._render_state(song, plan, "stretched"),
+            "final": self._render_state(song, plan, "final"),
+        }
+
+    def list_songs(self) -> list[dict[str, Any]]:
+        return [self.song_view(s) for s in library_repo.list_songs(self.db.conn())]
+
+    def get_song(self, song_id: str) -> dict[str, Any]:
+        return self.song_view(library_repo.get_song(self.db.conn(), song_id))
+
+    def update_song(self, song_id: str, fields: dict[str, Any]) -> dict[str, Any]:
+        fields = dict(fields)
+        if "edits" in fields:
+            edits = EditList.model_validate(fields.pop("edits"))
+            song = library_repo.get_song(self.db.conn(), song_id)
+            if (
+                song["duration_s"]
+                and edits.segments
+                and (edits.segments[-1].src_start >= float(song["duration_s"]))
+            ):
+                raise AppError("edits_out_of_range")
+            fields["edits_json"] = edits.model_dump_json()
+        if "preserve_formants" in fields and fields["preserve_formants"] is not None:
+            fields["preserve_formants"] = int(bool(fields["preserve_formants"]))
+        library_repo.update_song(self.db.conn(), song_id, fields)
+        return self.get_song(song_id)
+
+    def delete_song(self, song_id: str) -> None:
+        conn = self.db.conn()
+        for job_type in ("separate", "render"):
+            for job in jobs_repo.find_jobs(conn, job_type, ACTIVE, song_id=song_id):
+                self.scheduler.cancel(job["id"])
+        library_repo.delete_song(conn, song_id)
+
+    def stem_path(self, song_id: str, stem: str) -> Path:
+        conn = self.db.conn()
+        song = library_repo.get_song(conn, song_id)
+        if stem in ("edit_base", "final"):
+            plan = self._plan(song)
+            path = plan.final_path if stem == "final" else plan.stretched_path
+            if path is None or not path.is_file():
+                raise NotFound("stem_not_ready")
+            return path
+        if stem == "original":
+            return self.paths.source_file(song["source_sha256"], song["ext"])
+        model = self.registry.model_for(song["separation_mode"], song["quality"])
+        stems = (
+            library_repo.get_separation(conn, song["source_sha256"], model.id, model.revision)
+            if model
+            else None
+        )
+        if not stems or stem not in stems:
+            raise NotFound("stem_not_ready")
+        return self.paths.library / stems[stem]
+
+    def peaks_path(self, song_id: str, stem: str) -> Path:
+        song = library_repo.get_song(self.db.conn(), song_id)
+        if stem in ("edit_base", "final"):
+            plan = self._plan(song)
+            return self.paths.peaks_file(
+                plan.final_peaks if stem == "final" else plan.stretched_peaks
+            )
+        if stem == "original":
+            return self.paths.peaks_file(f"source-{song['source_sha256']}")
+        model = self.registry.model_for(song["separation_mode"], song["quality"])
+        if model is None:
+            raise NotFound("stem_not_ready")
+        return self.paths.peaks_file(f"stem-{stems_key(song['source_sha256'], model)}-{stem}")
+
+    # ---- pitch/tempo, edits and rendering -----------------------------------------------------
+
+    def request_render(self, song_id: str, target: str) -> dict[str, Any]:
+        conn = self.db.conn()
+        song = library_repo.get_song(conn, song_id)
+        plan = self._plan(song)
+        state = self._render_state(song, plan, target)
+        if state["status"] in ("ready", "queued", "running"):
+            return {"status": state["status"], "job_id": state.get("job_id")}
+        if target == "stretched" and not plan.needs_stretch and not plan.needs_separation:
+            return {"status": "ready", "job_id": None}
+
+        depends_on: list[str] = []
+        if plan.needs_separation:
+            separations = jobs_repo.find_jobs(
+                conn,
+                "separate",
+                ACTIVE,
+                source_sha256=song["source_sha256"],
+                model_id=plan.model_id or "",
+            )
+            if not separations:
+                raise Conflict("separation_required")
+            depends_on = [separations[0]["id"]]
+        key = plan.stretched_key if target == "stretched" else plan.final_key
+        job_id = jobs_repo.create_job(
+            conn,
+            "render",
+            {
+                "song_id": song_id,
+                "target": target,
+                "key": key,
+                "settings": plan.settings.to_payload(),
+                "label": song["title"],
+            },
+            depends_on=depends_on,
+        )
+        self.scheduler.wake()
+        return {"status": "queued", "job_id": job_id}
+
+    def beats(self, song_id: str) -> dict[str, Any]:
+        """Beat times in source seconds (+ BPM). Starts detection if it has not run yet."""
+        conn = self.db.conn()
+        song = library_repo.get_song(conn, song_id)
+        sha = song["source_sha256"]
+        path = self.paths.peaks_file(f"beats-{sha}")
+        if path.is_file():
+            return {"status": "ready", **json.loads(path.read_text("utf-8"))}
+        if not jobs_repo.find_jobs(conn, "analyze", ACTIVE, source_sha256=sha):
+            jobs_repo.create_job(
+                conn, "analyze", {"source_sha256": sha, "song_id": song_id, "label": song["title"]}
+            )
+            self.scheduler.wake()
+        return {"status": "pending", "bpm": None, "beats": []}
+
+    def preview(
+        self,
+        song_id: str,
+        start_s: float,
+        duration_s: float,
+        semitones: float,
+        tempo_ratio: float,
+        preserve_formants: bool,
+    ) -> Path:
+        """A short excerpt with pitch/tempo applied, for listening before rendering.
+
+        Uses the same R3 engine as the final render: R2 measured 6-26 cents flat on pure tones,
+        and R3 takes only ~1 s for a 20 s excerpt.
+
+        `start_s` is in source time. Previews are cached and pruned to the most recent few.
+        """
+        from ..audio import stretch as rb
+        from ..core.hashing import cache_key
+
+        conn = self.db.conn()
+        song = library_repo.get_song(conn, song_id)
+        plan = self._plan(song)
+        if plan.base_path is None:
+            raise Conflict("separation_required")
+        duration_s = max(3.0, min(duration_s, 30.0))
+        start_s = max(0.0, min(start_s, float(song["duration_s"] or 0) - 1.0))
+        out_dir = self.paths.library / "renders" / "preview"
+        key = cache_key(
+            "preview",
+            plan.base_key,
+            round(start_s, 2),
+            round(duration_s, 2),
+            round(semitones, 4),
+            round(tempo_ratio, 6),
+            preserve_formants,
+        )
+        dest = out_dir / f"{key}.wav"
+        if dest.is_file():
+            return dest
+        excerpt = out_dir / f"{key}.src.wav"
+        audio.extract_excerpt(plan.base_path, excerpt, start_s, duration_s)
+        try:
+            if needs_stretch(semitones, tempo_ratio):
+                rb.stretch(excerpt, dest, semitones, tempo_ratio, preserve_formants, engine="fine")
+            else:
+                excerpt.replace(dest)
+        finally:
+            excerpt.unlink(missing_ok=True)
+        previews = sorted(out_dir.glob("*.wav"), key=lambda p: p.stat().st_mtime)
+        for old in previews[:-10]:
+            old.unlink(missing_ok=True)
+        return dest
+
+    # ---- import -------------------------------------------------------------------------------
+
+    def import_files(self, paths: list[str]) -> dict[str, Any]:
+        conn = self.db.conn()
+        batch_id = uuid.uuid4().hex
+        jobs, rejected = [], []
+        for raw in paths:
+            p = Path(raw)
+            if p.suffix.lower() not in audio.SUPPORTED_EXTENSIONS:
+                rejected.append({"path": raw, "error_code": "unsupported_format"})
+            elif not p.is_file():
+                rejected.append({"path": raw, "error_code": "file_not_found"})
+            else:
+                jobs.append(
+                    jobs_repo.create_job(
+                        conn, "import", {"path": str(p), "label": p.name}, batch_id=batch_id
+                    )
+                )
+        self.scheduler.wake()
+        return {"batch_id": batch_id, "job_ids": jobs, "rejected": rejected}
+
+    # ---- separation ---------------------------------------------------------------------------
+
+    def request_separation(self, song_id: str, allow_download: bool) -> dict[str, Any]:
+        conn = self.db.conn()
+        song = library_repo.get_song(conn, song_id)
+        model = self.registry.model_for(song["separation_mode"], song["quality"])
+        if model is None:
+            raise AppError("separation_not_needed")
+        sha = song["source_sha256"]
+        if library_repo.get_separation(conn, sha, model.id, model.revision):
+            return {"status": "ready"}
+        active = jobs_repo.find_jobs(conn, "separate", ACTIVE, source_sha256=sha, model_id=model.id)
+        if active:
+            return {"status": active[0]["status"], "job_id": active[0]["id"]}
+
+        depends_on: list[str] = []
+        if not self.store.status(model).installed:
+            downloads = jobs_repo.find_jobs(conn, "model_download", ACTIVE, model_id=model.id)
+            if downloads:
+                depends_on = [downloads[0]["id"]]
+            elif not allow_download:
+                raise Conflict(
+                    "model_not_installed",
+                    model_id=model.id,
+                    download_bytes=self.store.missing_bytes(model),
+                )
+            else:
+                depends_on = [self.download_model(model.id)]
+
+        job_id = jobs_repo.create_job(
+            conn,
+            "separate",
+            {
+                "song_id": song_id,
+                "source_sha256": sha,
+                "model_id": model.id,
+                "label": song["title"],
+            },
+            depends_on=depends_on,
+        )
+        self.scheduler.wake()
+        return {"status": "queued", "job_id": job_id}
+
+    # ---- models -------------------------------------------------------------------------------
+
+    def list_models(self) -> list[dict[str, Any]]:
+        ram = total_ram_gb()
+        conn = self.db.conn()
+        out = []
+        for m in self.registry.models:
+            st = self.store.status(m)
+            downloading = jobs_repo.find_jobs(conn, "model_download", ACTIVE, model_id=m.id)
+            out.append(
+                {
+                    "id": m.id,
+                    "label_key": m.label_key,
+                    "mode": m.mode,
+                    "tier": m.tier,
+                    "arch": m.arch,
+                    "license": m.license,
+                    "source_url": m.source_url,
+                    "download_bytes": m.size,
+                    "installed": st.installed,
+                    "size_on_disk": st.size_on_disk,
+                    "download_job_id": downloading[0]["id"] if downloading else None,
+                    "low_memory_warning": ram < m.min_ram_gb,
+                }
+            )
+        return out
+
+    def download_model(self, model_id: str) -> str:
+        model = self.registry.get(model_id)
+        conn = self.db.conn()
+        existing = jobs_repo.find_jobs(conn, "model_download", ACTIVE, model_id=model.id)
+        if existing:
+            return existing[0]["id"]
+        job_id = jobs_repo.create_job(
+            conn, "model_download", {"model_id": model.id, "label": model.label_key}
+        )
+        self.scheduler.wake()
+        return job_id
+
+    def delete_model(self, model_id: str) -> None:
+        model = self.registry.get(model_id)
+        conn = self.db.conn()
+        busy = jobs_repo.find_jobs(
+            conn, "separate", ("running",), model_id=model.id
+        ) or jobs_repo.find_jobs(conn, "model_download", ACTIVE, model_id=model.id)
+        if busy:
+            raise Conflict("model_in_use")
+        self.store.delete(model)
+        conn.execute("DELETE FROM installed_models WHERE model_id = ?", (model.id,))

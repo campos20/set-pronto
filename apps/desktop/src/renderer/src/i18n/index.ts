@@ -24,6 +24,7 @@ function initialLanguage(): LanguageCode {
 export function setLanguage(code: LanguageCode): void {
   void i18n.changeLanguage(code)
   document.documentElement.lang = code
+  window.setPronto?.setLanguage(code) // notifications from the main process
   try {
     localStorage.setItem(STORAGE_KEY, code)
   } catch {
@@ -37,5 +38,8 @@ void i18n.use(initReactI18next).init({
   fallbackLng: 'pt-BR',
   interpolation: { escapeValue: false }
 })
+
+document.documentElement.lang = i18n.language
+window.setPronto?.setLanguage(i18n.language)
 
 export default i18n
