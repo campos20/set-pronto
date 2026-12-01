@@ -9,12 +9,11 @@ from pathlib import Path
 import platformdirs
 
 APP_NAME = "Set Pronto"
-APP_SLUG = "set-pronto"
 
 
 @dataclass(frozen=True)
 class AppPaths:
-    library: Path  # user-visible: audio + database
+    library: Path  # audio + database (shown to the user via "Open songs folder")
     cache: Path  # models and other re-downloadable data
     logs: Path
 
@@ -38,14 +37,18 @@ def _env_path(name: str, default: Path) -> Path:
 
 
 def resolve_paths() -> AppPaths:
+    # The library defaults to the app-data folder, not ~/Documents: on macOS, Documents is
+    # privacy-protected (TCC), so opening it blocks on a permission prompt, and ad-hoc signed
+    # builds would be asked again after every update. See docs/ARCHITECTURE.md (Storage).
     return AppPaths(
         library=_env_path(
-            "SET_PRONTO_LIBRARY_DIR", Path(platformdirs.user_documents_dir()) / APP_NAME
+            "SET_PRONTO_LIBRARY_DIR",
+            Path(platformdirs.user_data_dir(APP_NAME, appauthor=False)) / "library",
         ),
         cache=_env_path(
-            "SET_PRONTO_CACHE_DIR", Path(platformdirs.user_cache_dir(APP_SLUG, appauthor=False))
+            "SET_PRONTO_CACHE_DIR", Path(platformdirs.user_cache_dir(APP_NAME, appauthor=False))
         ),
         logs=_env_path(
-            "SET_PRONTO_LOG_DIR", Path(platformdirs.user_log_dir(APP_SLUG, appauthor=False))
+            "SET_PRONTO_LOG_DIR", Path(platformdirs.user_log_dir(APP_NAME, appauthor=False))
         ),
     )

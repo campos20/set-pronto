@@ -67,6 +67,7 @@ export class Sidecar extends EventEmitter {
       ...process.env,
       SET_PRONTO_TOKEN: this.token,
       SET_PRONTO_LOG_DIR: logDir(),
+      SET_PRONTO_LIBRARY_DIR: join(app.getPath('userData'), 'library'),
       SET_PRONTO_BIN_DIR: binDir(),
       PATH: [binDir(), process.env.PATH ?? ''].join(delimiter),
       PYTHONUNBUFFERED: '1'
