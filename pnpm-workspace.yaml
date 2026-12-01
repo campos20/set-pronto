@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+
+# Supply-chain guard: only install versions published at least 14 days ago (minutes).
+minimumReleaseAge: 20160
+
+saveExact: true
+
+allowBuilds:
+  electron-winstaller: false # Squirrel.Windows; we ship NSIS
