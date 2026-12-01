@@ -25,4 +25,9 @@ export type SetProntoBridge = {
   /** Absolute path of a file dropped onto the window. */
   getPathForFile(file: File): string
   setLanguage(language: string): void
+  /** Native folder picker (export destination); null if cancelled. */
+  pickFolder(): Promise<string | null>
+  showInFolder(path: string): Promise<void>
+  /** Keep the display awake while the live player is open. */
+  setShowMode(active: boolean): Promise<void>
 }

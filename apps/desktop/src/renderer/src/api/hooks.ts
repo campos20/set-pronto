@@ -1,6 +1,18 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect } from 'react'
-import { api, apiGet, type Connection, type Job, type Model, type Song, type SongUpdate } from './client'
+import {
+  api,
+  apiGet,
+  type Connection,
+  type Job,
+  type Model,
+  type Setlist,
+  type SetlistItemIn,
+  type SetlistSummary,
+  type SetlistUpdate,
+  type Song,
+  type SongUpdate
+} from './client'
 
 export const ConnectionContext = createContext<Connection | null>(null)
 
@@ -13,7 +25,9 @@ export function useConnection(): Connection {
 export const keys = {
   songs: ['songs'] as const,
   models: ['models'] as const,
-  jobs: ['jobs'] as const
+  jobs: ['jobs'] as const,
+  setlists: ['setlists'] as const,
+  setlist: (id: string) => ['setlist', id] as const
 }
 
 export function useSongs() {
@@ -30,6 +44,36 @@ export function useJobs() {
   const conn = useConnection()
   return useQuery({ queryKey: keys.jobs, queryFn: () => apiGet<Job[]>(conn, '/jobs') })
 }
+
+export function useSetlists() {
+  const conn = useConnection()
+  return useQuery({ queryKey: keys.setlists, queryFn: () => apiGet<SetlistSummary[]>(conn, '/setlists') })
+}
+
+export function useSetlist(id: string | null) {
+  const conn = useConnection()
+  return useQuery({
+    queryKey: keys.setlist(id ?? ''),
+    queryFn: () => apiGet<Setlist>(conn, `/setlists/${id}`),
+    enabled: !!id,
+    // Per-song progress while preparing (job events also refresh it).
+    refetchInterval: (q) => (q.state.data?.preparing ? 1500 : false)
+  })
+}
+
+export const setlistsApi = {
+  create: (conn: Connection, name: string) => api<Setlist>(conn, 'POST', '/setlists', { name }),
+  update: (conn: Connection, v: { id: string; fields: SetlistUpdate }) => api<Setlist>(conn, 'PATCH', `/setlists/${v.id}`, v.fields),
+  remove: (conn: Connection, id: string) => api(conn, 'DELETE', `/setlists/${id}`),
+  duplicate: (conn: Connection, v: { id: string; name: string }) => api<Setlist>(conn, 'POST', `/setlists/${v.id}/duplicate`, { name: v.name }),
+  setItems: (conn: Connection, v: { id: string; items: SetlistItemIn[] }) => api<Setlist>(conn, 'PUT', `/setlists/${v.id}/items`, { items: v.items }),
+  prepare: (conn: Connection, v: { id: string; allowDownload: boolean }) =>
+    api<{ queued: number }>(conn, 'POST', `/setlists/${v.id}/prepare`, { allow_download: v.allowDownload }),
+  exportTo: (conn: Connection, v: { id: string; destDir: string; format: string }) =>
+    api<{ job_id: string }>(conn, 'POST', `/setlists/${v.id}/export`, { dest_dir: v.destDir, format: v.format })
+}
+
+export const SETLIST_KEYS = [keys.setlists, ['setlist'], keys.songs, keys.jobs] as const
 
 export function useApiMutation<TVars, TResult = unknown>(
   fn: (conn: Connection, vars: TVars) => Promise<TResult>,
@@ -90,6 +134,10 @@ function applyEvent(qc: QueryClient, event: BackendEvent): void {
       return [job, ...rest]
     })
     if (['separate', 'import', 'render', 'analyze'].includes(job.type)) void qc.invalidateQueries({ queryKey: keys.songs })
+    if (['separate', 'render', 'model_download'].includes(job.type)) {
+      void qc.invalidateQueries({ queryKey: keys.setlists })
+      void qc.invalidateQueries({ queryKey: ['setlist'] })
+    }
     if (job.type === 'analyze' && job.status === 'done') void qc.invalidateQueries({ queryKey: ['beats'] })
     if (job.type === 'model_download') {
       void qc.invalidateQueries({ queryKey: keys.models })
