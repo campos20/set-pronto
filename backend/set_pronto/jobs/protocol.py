@@ -24,6 +24,7 @@ JOB_CLASSES: dict[str, str] = {
     "separate": HEAVY,
     "render": HEAVY,
     "analyze": LIGHT,
+    "export": LIGHT,
 }
 SLOTS = {HEAVY: 1, LIGHT: 2}
 

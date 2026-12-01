@@ -8,7 +8,12 @@ export type Model = S['Model']
 export type Job = S['Job']
 export type ImportResult = S['ImportResult']
 export type SeparationRequestResult = S['SeparationRequestResult']
-export type Stem = 'original' | 'instrumental' | 'vocals'
+export type Stem = 'original' | 'instrumental' | 'vocals' | 'edit_base' | 'final'
+export type Setlist = S['Setlist']
+export type SetlistItem = S['SetlistItem']
+export type SetlistSummary = S['SetlistSummary']
+export type SetlistUpdate = S['SetlistUpdate']
+export type SetlistItemIn = S['SetlistItemIn']
 
 export class ApiError extends Error {
   constructor(

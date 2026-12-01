@@ -79,6 +79,7 @@ export function SongDetail({ song, onDeleted }: { song: Song; onDeleted: () => v
         onCancel={() => setConfirmDelete(false)}
       >
         <p>{t('library.delete_body')}</p>
+        {song.setlist_count > 0 && <p className="warning small">{t('library.delete_in_setlists', { count: song.setlist_count })}</p>}
       </ConfirmDialog>
     </article>
   )

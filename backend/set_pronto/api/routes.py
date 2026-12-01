@@ -9,6 +9,8 @@ from fastapi.responses import FileResponse, StreamingResponse
 from ..core.errors import NotFound
 from ..jobs import repo as jobs_repo
 from ..library.service import Services
+from ..setlists import repo as setlists_repo
+from ..setlists.service import SetlistService
 from . import schemas
 
 router = APIRouter()
@@ -27,6 +29,10 @@ AUDIO_TYPES = {
 
 def svc(request: Request) -> Services:
     return request.app.state.services
+
+
+def setlists(request: Request) -> SetlistService:
+    return SetlistService(svc(request))
 
 
 # ---- songs -----------------------------------------------------------------------------------
@@ -110,6 +116,73 @@ def song_peaks(song_id: str, request: Request, stem: Annotated[schemas.Stem, Que
     if not path.is_file():
         raise NotFound("peaks_not_ready")
     return FileResponse(path, media_type="application/json")
+
+
+# ---- setlists --------------------------------------------------------------------------------
+
+
+@router.get("/setlists", response_model=list[schemas.SetlistSummary])
+def list_setlists(request: Request):
+    return setlists(request).summaries()
+
+
+@router.post("/setlists", response_model=schemas.Setlist)
+def create_setlist(body: schemas.SetlistCreate, request: Request):
+    sid = setlists_repo.create(svc(request).db.conn(), body.name)
+    return setlists(request).view(sid)
+
+
+@router.get("/setlists/{setlist_id}", response_model=schemas.Setlist)
+def get_setlist(setlist_id: str, request: Request):
+    return setlists(request).view(setlist_id)
+
+
+@router.patch("/setlists/{setlist_id}", response_model=schemas.Setlist)
+def update_setlist(setlist_id: str, body: schemas.SetlistUpdate, request: Request):
+    setlists_repo.update(svc(request).db.conn(), setlist_id, body.model_dump(exclude_unset=True))
+    return setlists(request).view(setlist_id)
+
+
+@router.delete("/setlists/{setlist_id}", status_code=204)
+def delete_setlist(setlist_id: str, request: Request):
+    setlists_repo.delete(svc(request).db.conn(), setlist_id)
+
+
+@router.post("/setlists/{setlist_id}/duplicate", response_model=schemas.Setlist)
+def duplicate_setlist(setlist_id: str, body: schemas.SetlistCreate, request: Request):
+    new_id = setlists_repo.duplicate(svc(request).db.conn(), setlist_id, body.name)
+    return setlists(request).view(new_id)
+
+
+@router.put("/setlists/{setlist_id}/items", response_model=schemas.Setlist)
+def set_setlist_items(setlist_id: str, body: schemas.SetlistItems, request: Request):
+    setlists_repo.replace_items(
+        svc(request).db.conn(), setlist_id, [i.model_dump() for i in body.items]
+    )
+    return setlists(request).view(setlist_id)
+
+
+@router.post(
+    "/setlists/{setlist_id}/prepare",
+    response_model=schemas.PrepareResult,
+    responses={409: {"model": schemas.ErrorBody}},
+)
+def prepare_setlist(setlist_id: str, body: schemas.PrepareRequest, request: Request):
+    return setlists(request).prepare(setlist_id, body.allow_download)
+
+
+@router.post(
+    "/setlists/{setlist_id}/export",
+    response_model=schemas.JobRef,
+    responses={409: {"model": schemas.ErrorBody}},
+)
+def export_setlist(setlist_id: str, body: schemas.ExportRequest, request: Request):
+    return setlists(request).export(setlist_id, body.dest_dir, body.format)
+
+
+@router.get("/setlists/{setlist_id}/items/{item_id}/audio")
+def setlist_item_audio(setlist_id: str, item_id: str, request: Request):
+    return FileResponse(setlists(request).item_audio(setlist_id, item_id), media_type="audio/wav")
 
 
 # ---- models ----------------------------------------------------------------------------------

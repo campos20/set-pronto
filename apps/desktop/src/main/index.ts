@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, shell, type MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, powerSaveBlocker, shell, type MenuItemConstructorOptions } from 'electron'
 import { join } from 'node:path'
 import type { AppInfo } from '../shared/types'
 import { JobWatcher } from './job-watcher'
@@ -13,6 +13,7 @@ const jobWatcher = new JobWatcher()
 
 const AUDIO_EXTENSIONS = ['mp3', 'wav', 'flac', 'm4a', 'aac', 'ogg', 'aif', 'aiff']
 let mainWindow: BrowserWindow | null = null
+let showModeBlocker: number | null = null
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -84,6 +85,25 @@ function registerIpc(): void {
       ? await dialog.showOpenDialog(mainWindow, options)
       : await dialog.showOpenDialog(options)
     return result.canceled ? [] : result.filePaths
+  })
+  ipcMain.handle('dialog:pick-folder', async () => {
+    const options: Electron.OpenDialogOptions = { properties: ['openDirectory', 'createDirectory'] }
+    const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options)
+    return result.canceled ? null : result.filePaths[0]
+  })
+  ipcMain.handle('app:show-in-folder', (_, path: string) => {
+    if (typeof path === 'string' && path) shell.showItemInFolder(path)
+  })
+  // While the live player is open the display must not sleep (stronger than the jobs' blocker).
+  ipcMain.handle('player:show-mode', (_, active: boolean) => {
+    if (active && showModeBlocker === null) {
+      showModeBlocker = powerSaveBlocker.start('prevent-display-sleep')
+      log.info('Show mode on: display sleep prevented')
+    } else if (!active && showModeBlocker !== null) {
+      powerSaveBlocker.stop(showModeBlocker)
+      showModeBlocker = null
+      log.info('Show mode off')
+    }
   })
   ipcMain.handle(
     'app:get-info',

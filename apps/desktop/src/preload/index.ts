@@ -14,7 +14,10 @@ const bridge: SetProntoBridge = {
   getAppInfo: () => ipcRenderer.invoke('app:get-info'),
   pickAudioFiles: () => ipcRenderer.invoke('dialog:pick-audio'),
   getPathForFile: (file) => webUtils.getPathForFile(file),
-  setLanguage: (language) => ipcRenderer.send('app:set-language', language)
+  setLanguage: (language) => ipcRenderer.send('app:set-language', language),
+  pickFolder: () => ipcRenderer.invoke('dialog:pick-folder'),
+  showInFolder: (path) => ipcRenderer.invoke('app:show-in-folder', path),
+  setShowMode: (active) => ipcRenderer.invoke('player:show-mode', active)
 }
 
 contextBridge.exposeInMainWorld('setPronto', bridge)

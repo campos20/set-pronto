@@ -5,10 +5,11 @@ import { useBackend } from './api/useBackend'
 import { JobsPanel, useActiveJobCount } from './features/jobs/JobsPanel'
 import { LibraryView } from './features/library/LibraryView'
 import { ModelsView } from './features/models/ModelsView'
+import { SetlistsView } from './features/setlists/SetlistsView'
 import { StatusScreen } from './features/status/StatusScreen'
 import { LANGUAGES, setLanguage, type LanguageCode } from './i18n'
 
-type View = 'library' | 'models' | 'system'
+type View = 'library' | 'setlists' | 'models' | 'system'
 
 function JobsButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation()
@@ -25,7 +26,7 @@ function Shell() {
   const { t } = useTranslation()
   const [view, setView] = useState<View>('library')
   const [jobsOpen, setJobsOpen] = useState(false)
-  const nav: View[] = ['library', 'models', 'system']
+  const nav: View[] = ['library', 'setlists', 'models', 'system']
   return (
     <div className="shell">
       <nav className="sidebar" aria-label={t('nav.label')}>
@@ -44,6 +45,7 @@ function Shell() {
           <JobsButton onClick={() => setJobsOpen((o) => !o)} />
         </div>
         {view === 'library' && <LibraryView />}
+        {view === 'setlists' && <SetlistsView />}
         {view === 'models' && <ModelsView />}
         {view === 'system' && (
           <div className="page center">

@@ -54,6 +54,10 @@ uv run set-pronto-backend selftest # all processing modules import (also run on 
   - Every processing stage is content-addressed (cache key = hash of input key + params); never recompute.
   - Edit lists are stored in **source time**; the editor works in timeline time (`source / tempo`).
   - Pitch/tempo always uses Rubber Band R3 (previews too).
+  - Anything that processes a whole song in memory must work on 8 GB: chunk large intermediates
+    (see true-peak oversampling in `audio/loudness.py`) and keep it in a job subprocess.
+- **Live player**: behaviour changes go through `features/player/machine.ts` (unit-tested), never
+  ad hoc in the component. Anything that can interrupt music while it plays must ask first.
   - Loudness normalization is the **last** step; with stems, compute gain on the mix and apply it to every stem.
 - **Jobs**: heavy work (separation, rendering) runs as a job in a `run-job` subprocess, never in
   the API process or the renderer. Only one heavy job at a time (8 GB RAM target).
@@ -69,6 +73,8 @@ uv run set-pronto-backend selftest # all processing modules import (also run on 
   14-day minimum release age; binaries in `scripts/fetch-binaries.mjs` are pinned by SHA-256. TypeScript
   stays on 6.x (openapi-typescript needs the JS compiler API that TS 7 removed). Ask before
   adding heavy dependencies (they all end up in the installer).
+- **Frozen build**: code paths that compile at run time (numba via librosa/limiter) must be
+  exercised in `set-pronto-backend selftest`, not just imported.
 - **Tests**: audio-pipeline logic (normalization math, edit-list rendering, cache keys) needs
   unit tests with short generated fixtures; no large binary fixtures in git.
 - **Git**: small, readable commits with an imperative subject. Update README and ARCHITECTURE

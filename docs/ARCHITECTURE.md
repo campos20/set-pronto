@@ -12,7 +12,7 @@ Status: approved v1 plan. Update this file when structure or behavior changes.
 | Live output | System default output (headphone out to PA). One output abstraction so a device picker can be added later. |
 | Working format | 44.1 kHz float32 WAV internally. |
 | Export | WAV 44.1 kHz 24-bit default. Options: 48 kHz, 16-bit, MP3 320. Numbered files per setlist. |
-| Loudness | −14 LUFS integrated, −1 dBTP (Advanced). |
+| Loudness | −14 LUFS integrated, −1 dBTP (Advanced, per setlist). pyloudnorm (MIT) for LUFS; true peak and the limiter are our own (`audio/loudness.py`). |
 | Pitch/tempo UI | Pitch −6…+6 st, tempo 80–120 %. Warning at \|pitch\| ≥ 4 or tempo < 85 % / > 115 %. Formants preserved by default. |
 | Pitch/tempo engine | Rubber Band 4.0.0 **command-line tool** (R3 engine, `--centre-focus`, `-F` formants), run as a separate process like ffmpeg. Not `pylibrb`: it is GPL-2.0-only and cannot be combined in-process with this GPL-3.0 app or its Apache-2.0 dependencies; the CLI is GPL-2.0-or-later. Official macOS/Windows builds; Linux built from pinned sources in CI (`build-rubberband-linux.sh`). |
 | Between songs | Stop and wait (default) or auto-advance with a gap (default 3 s). Per setlist, per-song override. |
@@ -62,9 +62,9 @@ stems/<key>/{instrumental,vocals}.wav
 stretched/<key>.wav
   │ edit list (segments, fades, 10 ms join crossfades)
   ▼
-renders/<key>.wav ──LUFS/TP──► gain ──► true-peak limiter
+renders/final/<key>.wav ──LUFS/TP──► gain ──► true-peak limiter (+ makeup passes)
   ▼
-normalized/<render_key>__<target>.wav
+renders/normalized/<key>.wav                key = final + target LUFS + target TP + version
 ```
 
 - Separation reads the original source. Pitch/tempo reuse stems. Edits reuse the stretched file.
@@ -126,7 +126,27 @@ means patching library internals; not done.
 - Electron's main process follows `/events` on its own: keeps the computer awake (`powerSaveBlocker`) while any job is
   active and shows a notification when the last job of a batch finishes and the window is not focused.
 
-## 5. Editor
+## 5. Loudness, setlists and the live player
+
+- **Normalization is the last stage.** Gain = target − integrated loudness (capped at +20 dB). A lookahead true-peak
+  limiter (4× oversampled detection, 5 ms lookahead, 150 ms release) guarantees the ceiling: the smoothed gain is a
+  moving average of a minimum filter twice as wide, so it can never exceed what the peak needs. Limiting lowers
+  loudness, so up to two makeup passes re-measure and add the difference (tolerance 0.2 LU). Oversampling runs in
+  overlapping ~6 s chunks (a 4-min song: 2.3 GB → 1.0 GB extra memory, ~10 s). With stems, the mix's gain curve is
+  applied to every stem.
+- Normalized renders are cached per target, so setlists with the same target share them. `renders` stores loudness
+  before/after and the gain, which the setlist screen shows.
+- **Prepare for the show** queues, per song, whatever is missing: separation (one consent prompt for all model
+  downloads of the set) → render `normalized` (which runs key/tempo and edits on the way). While a song waits for its
+  separation, the setlist shows the separation's progress.
+- **Live player** is driven by a pure state machine (`features/player/machine.ts`): `ready → playing ⇄ paused`,
+  then `gap` (auto-advance countdown: play now / wait) or cue the next song (stop and wait), `finished` after the last
+  one. Interrupting a playing song or leaving asks first; a lock leaves only play/pause and next. Two `<audio>`
+  elements alternate so the next song is already loaded. While open, Electron prevents display sleep.
+- **Export**: job writing `<folder>/<setlist>/01 - Title.ext` as WAV 24-bit 44.1 kHz (default), WAV 16-bit
+  (triangular dither), WAV 24-bit 48 kHz, or MP3 320; never overwrites an existing non-empty folder.
+
+## 6. Editor
 
 - Works on the **timeline** the user hears (after key/tempo). Edits are converted to source time
   (`× tempo`) only when saved, so they survive later tempo changes.
@@ -137,7 +157,7 @@ means patching library internals; not done.
   matching the render). Undo/redo is a reducer where a drag counts as one step. Autosave is debounced (600 ms).
 - The pure operations (`editlist.ts`, `history.ts`) are unit-tested; the smoke test drives the real editor.
 
-## 6. Data model
+## 7. Data model
 
 | Table | Key columns |
 |---|---|
@@ -158,14 +178,14 @@ source, so importing the same file twice reuses it.
 Edit list: `{version: 1, segments: [{src_start, src_end, fade_in_s, fade_out_s}]}`. Undo/redo is a command stack
 in the renderer. On startup, `running` jobs go back to `queued`.
 
-## 7. Milestones
+## 8. Milestones
 
 1. **Skeleton and distribution.** Electron, sidecar lifecycle, i18n, logging, migrations, PyInstaller build that
    includes torch, bundled ffmpeg/yt-dlp, CI plus tag releases for all OSes. Done when: the .dmg runs on the M1 and
    shows "Backend OK · Device: MPS".
 2. **Import, vocal removal, Model Manager, job queue.** ✅
 3. **Pitch/tempo and editor.** ✅
-4. **Setlists, normalization, live player, export.**
+4. **Setlists, normalization, live player, export.** ✅
 5. **YouTube import, updates, polish, README with screenshots.**
 
 ## Risks
