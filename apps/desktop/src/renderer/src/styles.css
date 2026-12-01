@@ -294,6 +294,7 @@ select, .btn {
 .live-artist { font-size: 1.3rem; margin: 0; }
 .live-position { margin: 0; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85rem; }
 .live-big { font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 700; font-variant-numeric: tabular-nums; margin: 0.5rem 0; }
+.live-total { color: var(--muted); font-weight: 500; }
 .live-progress { width: min(640px, 90%); height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
 .live-progress > div { height: 100%; background: var(--accent); transition: width 0.25s linear; }
 .live-controls { display: flex; gap: 1.5rem; align-items: center; margin-top: 1rem; }

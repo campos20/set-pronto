@@ -89,6 +89,21 @@ const stampFile = join(outDir, '.manifest.json')
 mkdirSync(outDir, { recursive: true })
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex')
+
+/** GET with retries: GitHub's release CDN occasionally answers with transient errors. */
+async function download(url, attempts = 5) {
+  for (let i = 1; ; i++) {
+    try {
+      const res = await fetch(url)
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      return Buffer.from(await res.arrayBuffer())
+    } catch (err) {
+      if (i >= attempts) throw new Error(`Download failed after ${attempts} attempts (${err.message}): ${url}`)
+      process.stdout.write(`(retry ${i}: ${err.message}) `)
+      await new Promise((r) => setTimeout(r, 5000 * i))
+    }
+  }
+}
 const stamps = existsSync(stampFile) ? JSON.parse(readFileSync(stampFile, 'utf8')) : {}
 
 for (const entry of entries) {
@@ -98,9 +113,7 @@ for (const entry of entries) {
     continue
   }
   process.stdout.write(`↓ ${entry.name} … `)
-  const res = await fetch(entry.url)
-  if (!res.ok) throw new Error(`Download failed (${res.status}): ${entry.url}`)
-  const data = Buffer.from(await res.arrayBuffer())
+  const data = await download(entry.url)
   const actual = sha256(data)
   if (actual !== entry.sha256) {
     throw new Error(`Checksum mismatch for ${entry.url}\n  expected ${entry.sha256}\n  actual   ${actual}`)

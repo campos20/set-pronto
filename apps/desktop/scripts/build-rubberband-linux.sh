@@ -21,8 +21,8 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 prefix="$work/prefix"
 
-fetch() { # url sha256 dest
-  curl -sSfL "$1" -o "$3"
+fetch() { # url sha256 dest (retries: GitHub's release CDN occasionally returns transient errors)
+  curl -sSfL --retry 5 --retry-all-errors --retry-delay 5 "$1" -o "$3"
   echo "$2  $3" | sha256sum -c --quiet -
 }
 

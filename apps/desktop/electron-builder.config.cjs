@@ -9,6 +9,7 @@ const canNotarize = hasMacCert && Boolean(process.env.APPLE_TEAM_ID)
 module.exports = {
   appId: 'io.github.campos20.setpronto',
   productName: 'Set Pronto',
+  icon: 'build/icon.png',
   copyright: 'GPL-3.0-only',
   directories: { output: 'release', buildResources: 'build' },
   files: ['out/**/*', 'package.json'],
@@ -18,6 +19,7 @@ module.exports = {
     { from: 'resources/backend', to: 'backend' },
     { from: 'resources/bin', to: 'bin', filter: ['**/*', '!.manifest.json'] },
     { from: 'resources/THIRD_PARTY_NOTICES.md', to: 'THIRD_PARTY_NOTICES.md' },
+    { from: 'build/icon.png', to: 'icon.png' }, // window icon on Windows/Linux, About panel
     { from: '../../LICENSE', to: 'LICENSE' }
   ],
   artifactName: '${productName}-${version}-${os}-${arch}.${ext}',

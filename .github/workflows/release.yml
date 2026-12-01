@@ -1,6 +1,10 @@
 name: Release
 
-# Push a tag like v0.1.0 to build installers on every OS and attach them to a draft GitHub Release.
+# Push a tag like v1.0.0 to build installers on every OS and publish them as a GitHub Release.
+# Tags with a hyphen (v1.0.0-rc1) become pre-releases (the in-app updater ignores them); plain tags
+# become the latest release. Besides the versioned files (needed by the updater), each release gets
+# fixed-name copies, so this link always points at the newest Mac installer:
+#   https://github.com/campos20/set-pronto/releases/latest/download/Set-Pronto-mac.dmg
 on:
   push:
     tags: ['v*']
@@ -39,8 +43,16 @@ jobs:
         working-directory: backend
         run: uv sync --frozen && uv run pytest -q
       - run: pnpm fetch-binaries
-      - name: Build Rubber Band (no official Linux binary)
+      # Same cache key as CI: tag builds reuse the binary built on main, skipping the source downloads.
+      - name: Cache Rubber Band build
         if: runner.os == 'Linux'
+        id: rubberband-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: apps/desktop/resources/bin/rubberband
+          key: rubberband-${{ runner.os }}-${{ hashFiles('apps/desktop/scripts/build-rubberband-linux.sh') }}
+      - name: Build Rubber Band (no official Linux binary)
+        if: runner.os == 'Linux' && steps.rubberband-cache.outputs.cache-hit != 'true'
         working-directory: apps/desktop
         run: |
           sudo apt-get install -y --no-install-recommends ninja-build
@@ -83,3 +95,41 @@ jobs:
         run: |
           pnpm exec electron-vite build
           pnpm exec electron-builder --config electron-builder.config.cjs ${{ matrix.args }} --publish always
+
+      # Fixed-name copies for an easy download link (the versioned files stay for the updater).
+      - name: Upload fixed-name installers
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        working-directory: apps/desktop/release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          case "$RUNNER_OS" in
+            macOS)   pairs=("*-mac-arm64.dmg:Set-Pronto-mac.dmg") ;;
+            Windows) pairs=("*-win-x64.exe:Set-Pronto-windows.exe") ;;
+            Linux)   pairs=("*.AppImage:Set-Pronto-linux.AppImage" "*.deb:Set-Pronto-linux.deb") ;;
+          esac
+          for pair in "${pairs[@]}"; do
+            files=(${pair%%:*})
+            if [ "${#files[@]}" -ne 1 ]; then echo "expected one ${pair%%:*}, found ${#files[@]}"; exit 1; fi
+            cp "${files[0]}" "${pair##*:}"
+            gh release upload "$GITHUB_REF_NAME" "${pair##*:}" --clobber --repo "$GITHUB_REPOSITORY"
+          done
+
+  # Publish only when every platform built: a failed build leaves the release as a draft.
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
+          fi
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json url,isPrerelease --jq '"\(.url) prerelease=\(.isPrerelease)"'

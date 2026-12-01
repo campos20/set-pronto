@@ -220,3 +220,25 @@ def extract_excerpt(src: Path, dest: Path, start_s: float, duration_s: float) ->
         raise AppError("audio_unreadable", "empty excerpt")
     write_wav(dest, data, sr)
     return dest
+
+
+def readable_by_libsndfile(path: Path) -> bool:
+    """True for WAV/FLAC/MP3/OGG/AIFF; False for M4A/AAC and anything else libsndfile can't open."""
+    try:
+        return sf.info(str(path)).frames > 0
+    except Exception:
+        return False
+
+
+def libsndfile_input(src: Path, decoded: Path) -> Path:
+    """`src` itself if libsndfile can read it, otherwise a WAV decode of it (cached at `decoded`).
+
+    Decoding only unwraps the codec (no processing), so "separate from the original audio" still
+    holds. Needed because librosa >= 1.0 (used inside audio-separator) reads through libsndfile
+    only and cannot open M4A/AAC, the usual format of YouTube imports.
+    """
+    if readable_by_libsndfile(src):
+        return src
+    if not decoded.is_file():
+        decode_to_wav(src, decoded)
+    return decoded

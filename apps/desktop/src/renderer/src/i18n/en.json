@@ -140,7 +140,8 @@
     "confirm_skip": "Yes, change",
     "confirm_exit_title": "Leave show mode?",
     "confirm_exit": "Yes, leave",
-    "confirm_body": "The song that is playing will stop."
+    "confirm_body": "The song that is playing will stop.",
+    "time_label": "{{played}} of {{total}}"
   },
   "separation": {
     "title": "Vocals",

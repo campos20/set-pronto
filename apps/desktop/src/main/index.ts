@@ -9,6 +9,14 @@ import { Updates } from './updates'
 // Separate profile for tests/parallel dev runs; must happen before the single-instance lock.
 if (process.env.SET_PRONTO_USER_DATA_DIR) app.setPath('userData', process.env.SET_PRONTO_USER_DATA_DIR)
 
+const APP_NAME = 'Set Pronto'
+app.setName(APP_NAME)
+
+/** The app icon: bundled next to the app when packaged, from build/ in development. */
+function iconPath(): string {
+  return app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(app.getAppPath(), 'build', 'icon.png')
+}
+
 const sidecar = new Sidecar()
 const jobWatcher = new JobWatcher()
 
@@ -23,7 +31,8 @@ function createWindow(): void {
     height: 800,
     minWidth: 900,
     minHeight: 600,
-    title: 'Set Pronto',
+    title: APP_NAME,
+    icon: iconPath(), // Windows/Linux window and taskbar icon
     backgroundColor: '#111318',
     show: false,
     webPreferences: {
@@ -147,6 +156,10 @@ if (!app.requestSingleInstanceLock()) {
 
   void app.whenReady().then(() => {
     log.info(`Set Pronto ${app.getVersion()} starting (${process.platform}/${process.arch})`)
+    // Packaged macOS builds get the icon and name from the bundle; `pnpm dev` runs the stock
+    // Electron.app, so set them here (the bold menu-bar title still comes from Electron's bundle).
+    if (process.platform === 'darwin' && !app.isPackaged) app.dock?.setIcon(iconPath())
+    app.setAboutPanelOptions({ applicationName: APP_NAME, applicationVersion: app.getVersion(), iconPath: iconPath() })
     registerIpc()
     buildMenu()
     sidecar.start()
