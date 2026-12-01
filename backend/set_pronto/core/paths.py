@@ -25,6 +25,16 @@ class AppPaths:
     def models(self) -> Path:
         return self.cache / "models"
 
+    # Library layout (content-addressed; see docs/ARCHITECTURE.md §2)
+    def source_file(self, sha256: str, ext: str) -> Path:
+        return self.library / "sources" / f"{sha256}{ext}"
+
+    def stems_dir(self, key: str) -> Path:
+        return self.library / "stems" / key
+
+    def peaks_file(self, name: str) -> Path:
+        return self.library / "peaks" / f"{name}.json"
+
     def ensure(self) -> AppPaths:
         for p in (self.library, self.cache, self.models, self.logs):
             p.mkdir(parents=True, exist_ok=True)

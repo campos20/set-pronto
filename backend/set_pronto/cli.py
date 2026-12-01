@@ -2,7 +2,7 @@
 
     set-pronto-backend serve [--port 0] [--token T] [--watch-stdin]
     set-pronto-backend device          # print device info as JSON (imports torch)
-    set-pronto-backend run-job <id>    # run one job (milestone 2)
+    set-pronto-backend run-job <id>    # run one job (spawned by the scheduler)
     set-pronto-backend openapi         # print the OpenAPI schema (for TS type generation)
 
 `serve` prints one JSON line on stdout once it is listening:
@@ -49,9 +49,11 @@ def cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
     from .api.app import create_app
+    from .core.binaries import prepend_bin_dir_to_path
     from .core.logging import setup_logging
     from .core.paths import resolve_paths
 
+    prepend_bin_dir_to_path()
     paths = resolve_paths().ensure()
     log_file = setup_logging(paths.logs)
     token = args.token or os.environ.get("SET_PRONTO_TOKEN") or secrets.token_urlsafe(32)
@@ -97,8 +99,9 @@ def cmd_openapi(_: argparse.Namespace) -> int:
 
 
 def cmd_run_job(args: argparse.Namespace) -> int:
-    _emit({"event": "error", "error_code": "not_implemented", "job_id": args.job_id})
-    return 2
+    from .jobs.runner import run_job
+
+    return run_job(args.job_id)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1,0 +1,129 @@
+from __future__ import annotations
+
+import mimetypes
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request
+from fastapi.responses import FileResponse, StreamingResponse
+
+from ..core.errors import NotFound
+from ..jobs import repo as jobs_repo
+from ..library.service import Services
+from . import schemas
+
+router = APIRouter()
+
+AUDIO_TYPES = {
+    ".m4a": "audio/mp4",
+    ".aac": "audio/aac",
+    ".flac": "audio/flac",
+    ".wav": "audio/wav",
+    ".mp3": "audio/mpeg",
+    ".ogg": "audio/ogg",
+    ".aif": "audio/aiff",
+    ".aiff": "audio/aiff",
+}
+
+
+def svc(request: Request) -> Services:
+    return request.app.state.services
+
+
+# ---- songs -----------------------------------------------------------------------------------
+
+
+@router.get("/songs", response_model=list[schemas.Song])
+def list_songs(request: Request):
+    return svc(request).list_songs()
+
+
+@router.get("/songs/{song_id}", response_model=schemas.Song)
+def get_song(song_id: str, request: Request):
+    return svc(request).get_song(song_id)
+
+
+@router.patch("/songs/{song_id}", response_model=schemas.Song)
+def update_song(song_id: str, body: schemas.SongUpdate, request: Request):
+    return svc(request).update_song(song_id, body.model_dump(exclude_unset=True))
+
+
+@router.delete("/songs/{song_id}", status_code=204)
+def delete_song(song_id: str, request: Request):
+    svc(request).delete_song(song_id)
+
+
+@router.post("/songs/import", response_model=schemas.ImportResult)
+def import_songs(body: schemas.ImportRequest, request: Request):
+    return svc(request).import_files(body.paths)
+
+
+@router.post(
+    "/songs/{song_id}/separate",
+    response_model=schemas.SeparationRequestResult,
+    responses={409: {"model": schemas.ErrorBody}},
+)
+def separate(song_id: str, body: schemas.SeparationRequest, request: Request):
+    return svc(request).request_separation(song_id, body.allow_download)
+
+
+@router.get("/songs/{song_id}/audio")
+def song_audio(song_id: str, request: Request, stem: Annotated[schemas.Stem, Query()] = "original"):
+    path = svc(request).stem_path(song_id, stem)
+    if not path.is_file():
+        raise NotFound("file_not_found")
+    media = AUDIO_TYPES.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0]
+    return FileResponse(path, media_type=media or "application/octet-stream")
+
+
+@router.get("/songs/{song_id}/peaks")
+def song_peaks(song_id: str, request: Request, stem: Annotated[schemas.Stem, Query()] = "original"):
+    path = svc(request).peaks_path(song_id, stem)
+    if not path.is_file():
+        raise NotFound("peaks_not_ready")
+    return FileResponse(path, media_type="application/json")
+
+
+# ---- models ----------------------------------------------------------------------------------
+
+
+@router.get("/models", response_model=list[schemas.Model])
+def list_models(request: Request):
+    return svc(request).list_models()
+
+
+@router.post("/models/{model_id}/download", response_model=schemas.JobRef)
+def download_model(model_id: str, request: Request):
+    return {"job_id": svc(request).download_model(model_id)}
+
+
+@router.delete("/models/{model_id}", status_code=204, responses={409: {"model": schemas.ErrorBody}})
+def delete_model(model_id: str, request: Request):
+    svc(request).delete_model(model_id)
+
+
+# ---- jobs ------------------------------------------------------------------------------------
+
+
+@router.get("/jobs", response_model=list[schemas.Job])
+def list_jobs(request: Request):
+    return jobs_repo.list_jobs(svc(request).db.conn())
+
+
+@router.post("/jobs/{job_id}/cancel", status_code=204)
+def cancel_job(job_id: str, request: Request):
+    svc(request).scheduler.cancel(job_id)
+
+
+@router.post("/jobs/{job_id}/retry", status_code=204)
+def retry_job(job_id: str, request: Request):
+    svc(request).scheduler.retry(job_id)
+
+
+@router.get("/events")
+def events(request: Request):
+    """Server-sent events: {"type": "job" | "job_progress" | "library_changed", ...}."""
+    return StreamingResponse(
+        request.app.state.broker.stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

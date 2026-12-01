@@ -10,8 +10,13 @@ TOKEN = "test-token"
 
 
 @pytest.fixture
-def paths(tmp_path) -> AppPaths:
-    return AppPaths(library=tmp_path / "lib", cache=tmp_path / "cache", logs=tmp_path / "logs")
+def paths(tmp_path, monkeypatch) -> AppPaths:
+    p = AppPaths(library=tmp_path / "lib", cache=tmp_path / "cache", logs=tmp_path / "logs")
+    # Job subprocesses resolve their paths from the environment, like in the app.
+    monkeypatch.setenv("SET_PRONTO_LIBRARY_DIR", str(p.library))
+    monkeypatch.setenv("SET_PRONTO_CACHE_DIR", str(p.cache))
+    monkeypatch.setenv("SET_PRONTO_LOG_DIR", str(p.logs))
+    return p
 
 
 @pytest.fixture

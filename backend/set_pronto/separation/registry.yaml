@@ -1,0 +1,112 @@
+# Separation model registry. Adding a model here makes it appear in the Model Manager; the UI needs no change.
+#
+# Every file is pinned: Hugging Face files by repo + revision (commit), other files by an immutable URL,
+# and all of them by SHA-256 (verified after download). Weights come from the Hugging Face Hub; the small
+# configs/metadata audio-separator needs are only published on GitHub.
+#
+# mode:  instrumental = remove all vocals; karaoke = remove the lead vocal, keep backing vocals
+# tier:  fast = CPU-friendly default; best = higher quality, much slower and heavier
+# outputs: our stem name -> stem name the engine writes. For karaoke models "vocals" is the lead vocal only.
+# engine_passes: inference loops per song, used to split progress (MDX-Net runs two).
+# version: bump when anything that changes the output changes (files, engine settings). Part of the cache key.
+
+schema: 1
+
+# Files every audio_separator model needs (model parameter tables). Downloaded with the first model.
+shared_files:
+  audio_separator:
+    - name: download_checks.json
+      url: https://raw.githubusercontent.com/TRvlvr/application_data/3826b05b570dbd4fbedbc807758803b35348ba1b/filelists/download_checks.json
+      sha256: d3622e1fa19c161d3cf704927711b453d593a3f1eb0f2e0838c3136907935151
+      size: 28267
+    - name: mdx_model_data.json
+      url: https://raw.githubusercontent.com/TRvlvr/application_data/3826b05b570dbd4fbedbc807758803b35348ba1b/mdx_model_data/model_data_new.json
+      sha256: 1aca8f9bcc57233bc714029663a9ec2345d9c7721f91e5e08f46392a879c6a9a
+      size: 15358
+    - name: vr_model_data.json
+      url: https://raw.githubusercontent.com/TRvlvr/application_data/3826b05b570dbd4fbedbc807758803b35348ba1b/vr_model_data/model_data_new.json
+      sha256: 6a2021b9aa355c10f845b68c73944d47bd9e1fdf37b8a584b14ce8f88b09bb2f
+      size: 4380
+
+models:
+  - id: mdx-inst-hq4
+    version: 1
+    label_key: models.mdx_inst_hq4
+    mode: instrumental
+    tier: fast
+    engine: audio_separator
+    arch: MDX-Net (ONNX)
+    engine_passes: 2 # main demix + "match mix" pass for the secondary stem
+    entry_file: UVR-MDX-NET-Inst_HQ_4.onnx
+    outputs: { instrumental: Instrumental, vocals: Vocals }
+    min_ram_gb: 4
+    license: Not stated by the author (public UVR model; see source)
+    source_url: https://huggingface.co/nomadkaraoke/public_uvr_models
+    files:
+      - name: UVR-MDX-NET-Inst_HQ_4.onnx
+        hf: { repo: nomadkaraoke/public_uvr_models, revision: f47f33a33c05035e6829432e3063c2e37a99263f }
+        sha256: 3c4b5b9b05090fdf238f38ba5046813982d50e2a652e9cb3324ea79720c3c9c8
+        size: 59074342
+
+  - id: mdx-karaoke-2
+    version: 1
+    label_key: models.mdx_karaoke_2
+    mode: karaoke
+    tier: fast
+    engine: audio_separator
+    arch: MDX-Net (ONNX)
+    engine_passes: 2 # main demix + "match mix" pass for the secondary stem
+    entry_file: UVR_MDXNET_KARA_2.onnx
+    outputs: { instrumental: Instrumental, vocals: Vocals }
+    min_ram_gb: 4
+    license: Not stated by the author (public UVR model; see source)
+    source_url: https://huggingface.co/nomadkaraoke/public_uvr_models
+    files:
+      - name: UVR_MDXNET_KARA_2.onnx
+        hf: { repo: nomadkaraoke/public_uvr_models, revision: f47f33a33c05035e6829432e3063c2e37a99263f }
+        sha256: bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4
+        size: 52786726
+
+  - id: bs-roformer-viperx-1297
+    version: 1
+    label_key: models.bs_roformer_viperx
+    mode: instrumental
+    tier: best
+    engine: audio_separator
+    arch: BS-Roformer
+    entry_file: model_bs_roformer_ep_317_sdr_12.9755.ckpt
+    outputs: { instrumental: Instrumental, vocals: Vocals }
+    min_ram_gb: 16
+    license: Not stated by the author (community model by viperx; see source)
+    source_url: https://huggingface.co/nomadkaraoke/public_uvr_models
+    files:
+      - name: model_bs_roformer_ep_317_sdr_12.9755.ckpt
+        hf: { repo: nomadkaraoke/public_uvr_models, revision: f47f33a33c05035e6829432e3063c2e37a99263f }
+        sha256: 5b84f37e8d444c8cb30c79d77f613a41c05868ff9c9ac6c7049c00aefae115aa
+        size: 639331213
+      - name: model_bs_roformer_ep_317_sdr_12.9755.yaml
+        url: https://github.com/nomadkaraoke/python-audio-separator/releases/download/model-configs/model_bs_roformer_ep_317_sdr_12.9755.yaml
+        sha256: 2bfdd16c656bd9519aba757cc4f8834b7ede675eb1e00ec4772d74ae1c41af7f
+        size: 2273
+
+  - id: mel-roformer-karaoke-aufr33-viperx
+    version: 1
+    label_key: models.mel_roformer_karaoke
+    mode: karaoke
+    tier: best
+    engine: audio_separator
+    arch: Mel-Band Roformer
+    entry_file: mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956.ckpt
+    outputs: { instrumental: Instrumental, vocals: Vocals }
+    min_ram_gb: 16
+    license: Not stated by the authors (community model by aufr33 and viperx; see source)
+    source_url: https://huggingface.co/nomadkaraoke/public_uvr_models
+    files:
+      - name: mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956.ckpt
+        hf: { repo: nomadkaraoke/public_uvr_models, revision: f47f33a33c05035e6829432e3063c2e37a99263f }
+        sha256: 1de20d459332fe8869aeb01327a31df0032262706e1365114e852dc271779813
+        size: 913096801
+      - name: mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956_config.yaml
+        url: https://github.com/nomadkaraoke/python-audio-separator/releases/download/model-configs/mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956_config.yaml
+        sha256: b35077d94861f068097cce1a5e54633c055e7dcc2613eade4e4dc7c7c9c3f48b
+        size: 1726
