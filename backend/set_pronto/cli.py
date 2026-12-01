@@ -107,6 +107,8 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         "set_pronto.jobs.handlers.separate",
         "set_pronto.jobs.handlers.render",
         "set_pronto.jobs.handlers.analyze",
+        "set_pronto.jobs.handlers.export",
+        "pyloudnorm",
     ]
     failed = {}
     for name in modules:
@@ -136,6 +138,16 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         librosa.beat.beat_track(y=clicks.astype(np.float32), sr=22050, units="time")
     except Exception as exc:
         failed["librosa.beat"] = f"{type(exc).__name__}: {exc}"
+    # Normalization runs pyloudnorm, scipy resampling and a numba-compiled limiter: exercise it.
+    try:
+        import numpy as np
+
+        from .audio.loudness import normalize
+
+        rng = np.random.default_rng(0)
+        normalize((0.05 * rng.standard_normal((44100 * 2, 2))).astype(np.float32), 44100)
+    except Exception as exc:
+        failed["loudness.normalize"] = f"{type(exc).__name__}: {exc}"
     _emit({"event": "selftest", "ok": not failed, "failed": failed})
     return 0 if not failed else 1
 
