@@ -63,7 +63,14 @@
     "export_failed": "A exportação falhou.",
     "export_folder_missing": "A pasta escolhida não existe.",
     "export_folder_unwritable": "Não foi possível gravar na pasta escolhida.",
-    "export_format_unknown": "Formato desconhecido."
+    "export_format_unknown": "Formato desconhecido.",
+    "url_invalid": "Isso não parece um link de vídeo do YouTube.",
+    "youtube_unavailable": "Este vídeo não está disponível (privado, removido ou com restrição).",
+    "youtube_failed": "Não foi possível baixar do YouTube. Tente “Atualizar o baixador” em Sistema.",
+    "download_too_large": "O arquivo é grande demais.",
+    "downloader_missing": "O baixador não foi encontrado. Reinstale o app.",
+    "downloader_update_failed": "Não foi possível atualizar o baixador.",
+    "jobs_running": "Espere as tarefas em andamento terminarem."
   },
   "common": {
     "cancel": "Cancelar",
@@ -205,7 +212,9 @@
     "status_cancelled": "Cancelada",
     "type_render": "Preparar “{{name}}”",
     "type_analyze": "Detectar batidas de “{{name}}”",
-    "type_export": "Exportar “{{name}}”"
+    "type_export": "Exportar “{{name}}”",
+    "type_youtube_import": "Baixar do YouTube",
+    "type_update_downloader": "Atualizar o baixador"
   },
   "eta": {
     "unknown": "Calculando o tempo…",
@@ -356,5 +365,56 @@
     "exporting": "Exportando…",
     "done": "Arquivos exportados!",
     "open_folder": "Mostrar na pasta"
+  },
+  "youtube": {
+    "label": "Link do YouTube",
+    "placeholder": "Ou cole um link do YouTube…",
+    "download": "Baixar",
+    "or": "ou",
+    "downloading": "Baixando do YouTube…",
+    "rights_title": "Antes de baixar do YouTube",
+    "rights_body": "Você é responsável por ter o direito de usar o conteúdo que baixar (por exemplo, uma música sua, com licença livre ou com autorização). O Set Pronto só baixa o áudio para uso no seu computador.",
+    "rights_confirm": "Entendi, baixar"
+  },
+  "onboarding": {
+    "step1": "Adicione uma música (arquivo ou link do YouTube).",
+    "step2": "Tire a voz, ajuste o tom e edite se precisar.",
+    "step3": "Monte um setlist e toque o show."
+  },
+  "system": {
+    "storage": "Espaço em disco",
+    "storage_usage": "Músicas: {{library}} · Modelos de IA: {{models}}",
+    "cleanup": "Liberar espaço ({{size}})",
+    "cleanup_nothing": "Nada para limpar",
+    "cleanup_title": "Liberar espaço?",
+    "cleanup_confirm": "Liberar",
+    "cleanup_body": "Apaga {{size}} de arquivos que não estão mais em uso (versões antigas de tom, andamento e edições, prévias e músicas apagadas). Suas músicas, vozes removidas e setlists continuam intactos.",
+    "cleaned": "{{size}} liberados.",
+    "downloader": "Baixador do YouTube",
+    "downloader_version": "Versão {{version}}",
+    "downloader_updated": "atualizado",
+    "downloader_hint": "Se os downloads do YouTube pararem de funcionar, atualize o baixador.",
+    "downloader_update": "Atualizar o baixador",
+    "downloader_now": "Atualizado para a versão {{version}}.",
+    "downloader_latest": "Já está na versão mais nova.",
+    "updates": "Atualizações do Set Pronto",
+    "help": "Ajuda",
+    "help_hint": "Se algo der errado, copie as informações de diagnóstico e envie junto com os logs.",
+    "copy_diagnostics": "Copiar informações de diagnóstico",
+    "copied": "Copiado"
+  },
+  "updates": {
+    "check": "Verificar agora",
+    "restart": "Reiniciar e atualizar",
+    "download_page": "Baixar nova versão",
+    "ready": "Nova versão {{version}} pronta.",
+    "available": "Nova versão {{version}} disponível.",
+    "status_idle": "Ainda não verificado.",
+    "status_checking": "Verificando…",
+    "status_none": "Você está na versão mais nova.",
+    "status_available": "Versão {{version}} disponível.",
+    "status_downloading": "Baixando a versão {{version}}… {{percent}}%",
+    "status_ready": "Versão {{version}} pronta para instalar.",
+    "status_error": "Não foi possível verificar agora."
   }
 }

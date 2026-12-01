@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { BackendState, SetProntoBridge } from '../shared/types'
+import type { BackendState, SetProntoBridge, UpdateState } from '../shared/types'
 
 const bridge: SetProntoBridge = {
   getBackendState: () => ipcRenderer.invoke('backend:get-state'),
@@ -17,7 +17,17 @@ const bridge: SetProntoBridge = {
   setLanguage: (language) => ipcRenderer.send('app:set-language', language),
   pickFolder: () => ipcRenderer.invoke('dialog:pick-folder'),
   showInFolder: (path) => ipcRenderer.invoke('app:show-in-folder', path),
-  setShowMode: (active) => ipcRenderer.invoke('player:show-mode', active)
+  setShowMode: (active) => ipcRenderer.invoke('player:show-mode', active),
+  getUpdateState: () => ipcRenderer.invoke('updates:get-state'),
+  onUpdateState: (callback) => {
+    const listener = (_: unknown, state: UpdateState) => callback(state)
+    ipcRenderer.on('updates:state', listener)
+    return () => ipcRenderer.removeListener('updates:state', listener)
+  },
+  checkForUpdates: () => ipcRenderer.invoke('updates:check'),
+  installUpdate: () => ipcRenderer.invoke('updates:install'),
+  openReleasePage: () => ipcRenderer.invoke('updates:open-release-page'),
+  copyText: (text) => ipcRenderer.invoke('app:copy-text', text)
 }
 
 contextBridge.exposeInMainWorld('setPronto', bridge)

@@ -1,9 +1,10 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, powerSaveBlocker, shell, type MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, powerSaveBlocker, shell, type MenuItemConstructorOptions } from 'electron'
 import { join } from 'node:path'
 import type { AppInfo } from '../shared/types'
 import { JobWatcher } from './job-watcher'
 import { log, logDir } from './logger'
 import { Sidecar } from './sidecar'
+import { Updates } from './updates'
 
 // Separate profile for tests/parallel dev runs; must happen before the single-instance lock.
 if (process.env.SET_PRONTO_USER_DATA_DIR) app.setPath('userData', process.env.SET_PRONTO_USER_DATA_DIR)
@@ -14,6 +15,7 @@ const jobWatcher = new JobWatcher()
 const AUDIO_EXTENSIONS = ['mp3', 'wav', 'flac', 'm4a', 'aac', 'ogg', 'aif', 'aiff']
 let mainWindow: BrowserWindow | null = null
 let showModeBlocker: number | null = null
+const updates = new Updates(() => mainWindow)
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -62,7 +64,13 @@ function buildMenu(): void {
     { role: 'windowMenu' },
     {
       role: 'help',
-      submenu: [{ label: app.getLocale().startsWith('pt') ? 'Abrir logs' : 'Open logs', click: openLogs }]
+      submenu: [
+        { label: app.getLocale().startsWith('pt') ? 'Abrir logs' : 'Open logs', click: openLogs },
+        {
+          label: app.getLocale().startsWith('pt') ? 'Verificar atualizações' : 'Check for updates',
+          click: () => void updates.check()
+        }
+      ]
     }
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
@@ -95,7 +103,13 @@ function registerIpc(): void {
     if (typeof path === 'string' && path) shell.showItemInFolder(path)
   })
   // While the live player is open the display must not sleep (stronger than the jobs' blocker).
+  ipcMain.handle('updates:get-state', () => updates.getState())
+  ipcMain.handle('updates:check', () => updates.check())
+  ipcMain.handle('updates:install', () => updates.install())
+  ipcMain.handle('updates:open-release-page', () => updates.openReleasePage())
+  ipcMain.handle('app:copy-text', (_, text: string) => clipboard.writeText(String(text ?? '')))
   ipcMain.handle('player:show-mode', (_, active: boolean) => {
+    updates.setShowMode(active)
     if (active && showModeBlocker === null) {
       showModeBlocker = powerSaveBlocker.start('prevent-display-sleep')
       log.info('Show mode on: display sleep prevented')
@@ -137,6 +151,7 @@ if (!app.requestSingleInstanceLock()) {
     buildMenu()
     sidecar.start()
     createWindow()
+    updates.start()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
@@ -146,6 +161,7 @@ if (!app.requestSingleInstanceLock()) {
     if (process.platform !== 'darwin') app.quit()
   })
   app.on('before-quit', () => {
+    updates.stop()
     jobWatcher.stop()
     sidecar.stop()
   })

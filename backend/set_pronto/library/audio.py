@@ -17,7 +17,7 @@ from ..core.selfcmd import no_window_kwargs
 
 log = logging.getLogger(__name__)
 
-SUPPORTED_EXTENSIONS = {".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".aif", ".aiff"}
+SUPPORTED_EXTENSIONS = {".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".opus", ".aif", ".aiff"}
 PEAKS_PER_SECOND = 50
 PEAKS_VERSION = 1
 

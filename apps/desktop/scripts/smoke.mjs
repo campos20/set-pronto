@@ -6,8 +6,8 @@
 // Uses its own profile, library and cache under <work-dir>, so the real ones are never touched
 // (and it can run next to another instance). Screenshots are
 // written to <work-dir>/shots. Reuse the same work-dir to skip the model download next time.
-import { mkdirSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { _electron as electron } from 'playwright-core'
 
 const [audio, workArg] = process.argv.slice(2)
@@ -18,6 +18,15 @@ if (!audio || !workArg) {
 const work = resolve(workArg)
 const shots = join(work, 'shots')
 mkdirSync(shots, { recursive: true })
+
+// YouTube without the network: the backend prefers an "updated" downloader in the cache, so the test
+// suite's fake yt-dlp goes there (run by the backend's own Python).
+const backend = resolve(import.meta.dirname, '../../../backend')
+const python = join(backend, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
+const fakeYtdlp = join(work, 'cache', 'bin', process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp')
+mkdirSync(dirname(fakeYtdlp), { recursive: true })
+writeFileSync(fakeYtdlp, readFileSync(join(backend, 'tests', 'fake_ytdlp.py'), 'utf8').replace('#!/usr/bin/env python3', `#!${python}`))
+chmodSync(fakeYtdlp, 0o755)
 
 const app = await electron.launch({
   args: ['.'],
@@ -178,13 +187,32 @@ try {
   await page.getByRole('dialog').getByRole('button', { name: /^(Sim, sair|Yes, leave)$/ }).click()
   await page.locator('.live').waitFor({ state: 'detached' })
 
+  step('YouTube link (fake downloader): rights notice, download, new song')
+  await page.getByRole('button', { name: /^(Músicas|Songs)$/ }).click()
+  await page.getByRole('textbox', { name: /^(Link do YouTube|YouTube link)$/ }).fill('https://youtu.be/dQw4w9WgXcQ')
+  await page.getByRole('button', { name: /^(Baixar|Download)$/ }).click()
+  const rights = page.getByRole('dialog')
+  await rights.waitFor()
+  await shot('13-youtube-rights')
+  await rights.getByRole('button', { name: /^(Entendi, baixar|I understand, download)$/ }).click()
+  await page.locator('.song-row', { hasText: 'Minha Canção' }).waitFor({ timeout: 60_000 })
+  await page.locator('.song-row', { hasText: 'Minha Canção' }).click()
+  await page.getByText('Banda Exemplo').first().waitFor()
+
+  step('system: storage, downloader, updates, diagnostics')
+  await page.getByRole('button', { name: /^(Sistema|System)$/ }).click()
+  await page.getByText(/2099\.01\.01/).waitFor()
+  await page.getByRole('button', { name: /^(Copiar informações de diagnóstico|Copy diagnostic info)$/ }).click()
+  await page.getByText(/^✓ (Copiado|Copied)$/).waitFor()
+  await shot('14-system')
+
   step('models and tasks')
   await page.getByRole('button', { name: /^(Modelos de IA|AI models)$/ }).click()
   await page.locator('.model-card').first().waitFor()
-  await shot('13-models')
+  await shot('15-models')
   await page.locator('.jobs-button').click()
   await page.locator('.jobs-panel').waitFor()
-  await shot('14-jobs')
+  await shot('16-jobs')
   console.log('✓ smoke test passed')
 } catch (err) {
   await shot('error').catch(() => {})

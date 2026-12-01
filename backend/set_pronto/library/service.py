@@ -330,6 +330,16 @@ class Services:
         self.scheduler.wake()
         return {"batch_id": batch_id, "job_ids": jobs, "rejected": rejected}
 
+    def import_url(self, url: str) -> str:
+        from ..youtube.download import normalize_url
+
+        canonical = normalize_url(url)  # rejects anything that is not a YouTube video link
+        job_id = jobs_repo.create_job(
+            self.db.conn(), "youtube_import", {"url": canonical, "label": canonical}
+        )
+        self.scheduler.wake()
+        return job_id
+
     # ---- separation ---------------------------------------------------------------------------
 
     def request_separation(self, song_id: str, allow_download: bool) -> dict[str, Any]:

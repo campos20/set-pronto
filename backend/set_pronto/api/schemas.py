@@ -245,3 +245,25 @@ class PrepareResult(BaseModel):
 class ExportRequest(BaseModel):
     dest_dir: str = Field(min_length=1)
     format: Literal["wav24", "wav16", "wav48", "mp3"] = "wav24"
+
+
+# ---- YouTube, downloader, storage -----------------------------------------------------------
+
+
+class ImportUrlRequest(BaseModel):
+    url: str = Field(min_length=5, max_length=500)
+
+
+class Downloader(BaseModel):
+    version: str | None
+    updated: bool  # a newer copy installed by "Update downloader" is in use
+
+
+class Storage(BaseModel):
+    library_bytes: int
+    models_bytes: int
+    cleanable_bytes: int
+
+
+class CleanupResult(BaseModel):
+    freed_bytes: int

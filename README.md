@@ -1,84 +1,124 @@
 # Set Pronto
 
-Prepare backing tracks for live shows: import a song, remove the vocals, change pitch or tempo, trim it,
-build normalized setlists and play them on stage. Everything runs locally: no accounts, no cloud.
+Prepare suas músicas para o show: tire a voz, ajuste o tom e o andamento, corte o que não precisa, monte o
+setlist com o volume igualado e toque tudo num modo feito para o palco. Funciona no seu computador, sem conta e
+sem internet (só a primeira vez, para baixar o modelo de IA).
 
-> **Status: milestone 4.** Add songs from your computer, remove their vocals (all vocals, or only the lead vocal),
-> change key and tempo, edit them (trim, cuts, fades, clean endings), build setlists with matched volume, play the
-> show in a distraction-free player, and export the files. YouTube import and automatic updates come next.
-> See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+![Modo show](docs/screenshots/5-modo-show.png)
 
-The first vocal removal downloads an AI model (59 MB for the fast quality) and asks before doing it. On an 8 GB
-Apple Silicon Mac, a 4-minute song takes about 2 minutes. You can keep using the app, and it will tell you when it's done.
+## Como instalar
 
-## Installing (developer builds)
+Baixe o instalador em [Releases](https://github.com/campos20/set-pronto/releases/latest).
 
-Download the installer for your system from [Releases](https://github.com/campos20/set-pronto/releases).
-Builds are **not signed** yet, so the operating system will warn you the first time.
-
-### macOS (Apple Silicon only: `…-mac-arm64.dmg`)
-
-Intel Macs are not supported: PyTorch, which the AI vocal removal needs, no longer ships for them.
-
-1. Open the `.dmg` and drag **Set Pronto** to **Applications**.
-2. Remove the download quarantine flag (otherwise macOS says the app "is damaged"):
-   ```bash
-   xattr -cr "/Applications/Set Pronto.app"
-   ```
-3. Open the app. If macOS still blocks it: **System Settings → Privacy & Security → Open Anyway**.
-
-Updates on macOS: unsigned apps cannot update themselves. Download the new `.dmg` and repeat the steps.
-
-### Windows (`…-win-x64.exe`)
-
-SmartScreen shows "Windows protected your PC": click **More info → Run anyway**. Installs per user, no admin needed.
-
-### Linux (`.AppImage` or `.deb`)
+**Mac (Apple Silicon: M1, M2, M3…).** Abra o arquivo `.dmg` e arraste o **Set Pronto** para **Aplicativos**.
+Como o app ainda não é assinado pela Apple, na primeira vez o Mac pode dizer que ele "está danificado" ou "não
+pode ser aberto". Nesse caso, abra o **Terminal** e cole:
 
 ```bash
-chmod +x Set\ Pronto-*.AppImage && ./Set\ Pronto-*.AppImage
-# or
-sudo apt install ./Set\ Pronto-*.deb
+xattr -cr "/Applications/Set Pronto.app"
 ```
 
-## Where things are stored
+Se ainda assim não abrir: **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim**.
+Macs com processador Intel não são compatíveis.
 
-| What | macOS | Windows | Linux |
+**Windows.** Abra o `.exe`. Se aparecer "O Windows protegeu o computador", clique em **Mais informações →
+Executar assim mesmo**.
+
+**Linux.** Use o `.AppImage` ou o `.deb`.
+
+## Como usar
+
+### 1. Adicione músicas
+
+Em **Músicas**, arraste arquivos (MP3, WAV, FLAC, M4A…) para a área tracejada, clique em **Escolher músicas…** ou
+cole um link do YouTube e clique em **Baixar**. Na primeira vez que usar o YouTube, o app lembra que você é
+responsável por ter o direito de usar o conteúdo.
+
+### 2. Tire a voz
+
+Na aba **Voz**, escolha **Remover toda a voz** (fica só o instrumental) ou **Remover só a voz principal**
+(mantém os backing vocals) e clique em **Remover voz**. Na primeira vez, o app pede para baixar o modelo de IA
+(59 MB). Depois, ouça o resultado: **Original**, **Sem voz** ou **Só a voz**.
+
+![Tirar a voz](docs/screenshots/1-tirar-a-voz.png)
+
+Num Mac com 8 GB de memória, cada música de 4 minutos deve levar uns 2 a 3 minutos. Você pode continuar usando o app
+enquanto isso; ele avisa quando terminar.
+
+### 3. Ajuste o tom e o andamento
+
+Na aba **Tom e andamento**, use **−** e **+** para mudar o tom (em semitons) e a barra para mudar o andamento.
+Clique em **Ouvir prévia** para escutar 20 segundos antes de aplicar, e **Ouvir o original** para comparar.
+Quando estiver bom, clique em **Aplicar**. Mudanças muito grandes deixam o som artificial; o app avisa.
+
+![Tom e andamento](docs/screenshots/2-tom-e-andamento.png)
+
+### 4. Edite
+
+Na aba **Editar**:
+
+- Clique na linha do tempo para posicionar o cursor e use **Começar aqui** e **Terminar aqui** para cortar o
+  início e o fim.
+- **Cortar** (tecla **S**) divide a música; arraste para selecionar um trecho e **Apagar** (tecla **Delete**)
+  tira esse trecho.
+- Para músicas que terminam em fade, posicione o cursor e use **Final com fade** ou **Final seco**.
+- Arraste os quadradinhos azuis no topo para ajustar fades.
+- **Grudar nas batidas** faz os cortes caírem no tempo da música.
+- Errou? **Cmd+Z** (Mac) ou **Ctrl+Z** (Windows) desfaz.
+
+Nada é apagado de verdade: as partes removidas ficam em cinza e podem voltar a qualquer momento. Clique em
+**Gerar e ouvir** para escutar a versão final.
+
+![Editar](docs/screenshots/3-editar.png)
+
+### 5. Monte o setlist
+
+Em **Setlists**, crie um setlist, adicione músicas e arraste para mudar a ordem. Escolha o que acontece entre as
+músicas: **Parar e esperar** (a próxima só começa quando você apertar ▶) ou **Seguir automaticamente** (depois
+de alguns segundos). Clique em **Preparar para o show**: o app faz tudo o que falta e deixa todas as músicas com
+o mesmo volume.
+
+![Setlist](docs/screenshots/4-setlist.png)
+
+### 6. Toque o show
+
+Com o setlist pronto, clique em **Tocar o show**. A tela mostra a música atual, quanto falta e qual é a próxima.
+
+- **Espaço** toca e pausa; **→** vai para a próxima e **←** volta.
+- Para não parar a música sem querer, o app pergunta antes de trocar de música ou sair.
+- **Travar** deixa só tocar/pausar e próxima.
+- A tela não apaga enquanto o modo show estiver aberto.
+
+### 7. Exporte (se quiser)
+
+No setlist pronto, **Exportar arquivos…** cria uma pasta com as músicas numeradas (`01 - Música.wav`, …) em WAV ou
+MP3, para usar em outro aparelho.
+
+## Problemas comuns
+
+| Problema | O que fazer |
+|---|---|
+| Os downloads do YouTube pararam de funcionar | **Sistema → Atualizar o baixador**. |
+| O disco está ficando cheio | **Sistema → Liberar espaço** apaga só versões antigas que não estão em uso. |
+| Remover a voz está muito lento | Use a qualidade **Rápida** (padrão). A "melhor qualidade" é bem mais lenta. |
+| Algo deu errado | **Sistema → Copiar informações de diagnóstico** e **Abrir logs**, e envie os dois para quem cuida do app. |
+| Saiu uma versão nova | No Windows e no Linux, o app baixa sozinho e mostra **Reiniciar e atualizar**. No Mac, ele mostra **Baixar nova versão**; instale como da primeira vez. |
+
+## Onde ficam os arquivos
+
+| O quê | Mac | Windows | Linux |
 |---|---|---|---|
-| Songs and database | `~/Library/Application Support/Set Pronto/library` | `%APPDATA%\Set Pronto\library` | `~/.config/Set Pronto/library` |
-| AI models (re-downloadable; **Modelos de IA** screen) | `~/Library/Caches/Set Pronto/models` | `%LOCALAPPDATA%\Set Pronto\Cache` | `~/.cache/Set Pronto` |
-| Logs (**Help → Open logs**) | `~/Library/Logs/Set Pronto` | `%APPDATA%\Set Pronto\logs` | `~/.config/Set Pronto/logs` |
+| Músicas e setlists | `~/Library/Application Support/Set Pronto/library` | `%APPDATA%\Set Pronto\library` | `~/.config/Set Pronto/library` |
+| Modelos de IA e baixador atualizado | `~/Library/Caches/Set Pronto` | `%LOCALAPPDATA%\Set Pronto\Cache` | `~/.cache/Set Pronto` |
+| Logs | `~/Library/Logs/Set Pronto` | `%APPDATA%\Set Pronto\logs` | `~/.config/Set Pronto/logs` |
 
-## Development
+**Sistema → Abrir pasta das músicas** abre a primeira delas.
 
-Requirements: Node 24, pnpm 12, [uv](https://docs.astral.sh/uv/). Contributor and agent rules: [AGENTS.md](AGENTS.md).
+## Para desenvolvedores
 
-```bash
-pnpm install                 # JS deps (also downloads the Electron binary)
-(cd backend && uv sync)      # Python 3.12 deps, including torch
-pnpm dev                     # run the app (backend runs from source)
+Veja [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (instalação do ambiente, testes, builds e releases) e
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-pnpm typecheck && pnpm test                         # desktop checks
-(cd backend && uv run pytest && uv run ruff check .) # backend checks
-```
+## Licença
 
-Building installers locally (on the OS you are targeting; PyInstaller does not cross-compile):
-
-```bash
-pnpm fetch-binaries   # ffmpeg, ffprobe, yt-dlp (SHA-256 verified)
-pnpm build:backend    # frozen backend → apps/desktop/resources/backend (~570 MB, mostly torch)
-pnpm dist --mac --arm64   # or --win / --linux; output in apps/desktop/release
-```
-
-### Releasing
-
-Push a tag (`git tag v0.1.0 && git push origin v0.1.0`). The tag sets the app version (`v0.1.0-rc1` → `0.1.0-rc1`). GitHub Actions builds macOS (Apple Silicon), Windows
-and Linux installers and attaches them to a **draft** release. Review it and publish.
-
-Signing is ready to switch on: add the `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`,
-`APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`, `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` secrets (see
-`apps/desktop/electron-builder.config.cjs`).
-
-## License
-
-[GPL-3.0](LICENSE). Bundled third-party software: [THIRD_PARTY_NOTICES.md](apps/desktop/resources/THIRD_PARTY_NOTICES.md).
+[GPL-3.0](LICENSE). Programas de terceiros incluídos: [THIRD_PARTY_NOTICES.md](apps/desktop/resources/THIRD_PARTY_NOTICES.md).

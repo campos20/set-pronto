@@ -7,6 +7,9 @@ Guidance for AI coding agents (and humans) working on **Set Pronto**.
 A local desktop app (Electron + Python sidecar) that prepares songs for live shows:
 import → remove vocals → pitch/tempo → edit → setlists (normalized) → live player → export.
 No server, no accounts, no cloud. Architecture, data model and milestones: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The README is the **user guide, in pt-BR**, for a non-technical reader; developer docs are in
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Keep README screenshots in `docs/screenshots/` current when the UI changes
+(the smoke test writes fresh ones).
 
 **The end user is a non-technical musician on a MacBook Pro M1 with 8 GB RAM.** Every
 decision favors simplicity, clear feedback and safe defaults. Technical concepts (LUFS,
@@ -77,6 +80,8 @@ uv run set-pronto-backend selftest # all processing modules import (also run on 
   exercised in `set-pronto-backend selftest`, not just imported.
 - **Tests**: audio-pipeline logic (normalization math, edit-list rendering, cache keys) needs
   unit tests with short generated fixtures; no large binary fixtures in git.
+- **Network**: the only outbound calls are model downloads (after consent), YouTube downloads, yt-dlp updates and
+  app update checks. Tests must never hit the network (use fakes, e.g. `tests/fake_ytdlp.py`).
 - **Git**: small, readable commits with an imperative subject. Update README and ARCHITECTURE
   when a milestone changes behavior or structure. Never commit models, binaries or build output.
 - **License**: GPL-3.0. Check new dependencies for compatibility.

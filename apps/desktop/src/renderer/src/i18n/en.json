@@ -63,7 +63,14 @@
     "export_failed": "The export failed.",
     "export_folder_missing": "The chosen folder does not exist.",
     "export_folder_unwritable": "Could not write to the chosen folder.",
-    "export_format_unknown": "Unknown format."
+    "export_format_unknown": "Unknown format.",
+    "url_invalid": "That does not look like a YouTube video link.",
+    "youtube_unavailable": "This video is not available (private, removed or restricted).",
+    "youtube_failed": "Could not download from YouTube. Try “Update the downloader” in System.",
+    "download_too_large": "The file is too large.",
+    "downloader_missing": "The downloader is missing. Reinstall the app.",
+    "downloader_update_failed": "Could not update the downloader.",
+    "jobs_running": "Wait for the running tasks to finish."
   },
   "common": {
     "cancel": "Cancel",
@@ -205,7 +212,9 @@
     "status_cancelled": "Cancelled",
     "type_render": "Prepare “{{name}}”",
     "type_analyze": "Detect beats in “{{name}}”",
-    "type_export": "Export “{{name}}”"
+    "type_export": "Export “{{name}}”",
+    "type_youtube_import": "Download from YouTube",
+    "type_update_downloader": "Update the downloader"
   },
   "eta": {
     "unknown": "Estimating time…",
@@ -356,5 +365,56 @@
     "exporting": "Exporting…",
     "done": "Files exported!",
     "open_folder": "Show in folder"
+  },
+  "youtube": {
+    "label": "YouTube link",
+    "placeholder": "Or paste a YouTube link…",
+    "download": "Download",
+    "or": "or",
+    "downloading": "Downloading from YouTube…",
+    "rights_title": "Before downloading from YouTube",
+    "rights_body": "You are responsible for having the right to use the content you download (for example your own song, freely licensed or with permission). Set Pronto only downloads the audio for use on your computer.",
+    "rights_confirm": "I understand, download"
+  },
+  "onboarding": {
+    "step1": "Add a song (a file or a YouTube link).",
+    "step2": "Remove the vocals, adjust the key and edit if needed.",
+    "step3": "Build a setlist and play the show."
+  },
+  "system": {
+    "storage": "Disk space",
+    "storage_usage": "Songs: {{library}} · AI models: {{models}}",
+    "cleanup": "Free up space ({{size}})",
+    "cleanup_nothing": "Nothing to clean up",
+    "cleanup_title": "Free up space?",
+    "cleanup_confirm": "Free up",
+    "cleanup_body": "Deletes {{size}} of files no longer in use (old key, tempo and edit versions, previews and deleted songs). Your songs, removed vocals and setlists stay intact.",
+    "cleaned": "{{size}} freed.",
+    "downloader": "YouTube downloader",
+    "downloader_version": "Version {{version}}",
+    "downloader_updated": "updated",
+    "downloader_hint": "If YouTube downloads stop working, update the downloader.",
+    "downloader_update": "Update the downloader",
+    "downloader_now": "Updated to version {{version}}.",
+    "downloader_latest": "Already on the newest version.",
+    "updates": "Set Pronto updates",
+    "help": "Help",
+    "help_hint": "If something goes wrong, copy the diagnostic info and send it with the logs.",
+    "copy_diagnostics": "Copy diagnostic info",
+    "copied": "Copied"
+  },
+  "updates": {
+    "check": "Check now",
+    "restart": "Restart and update",
+    "download_page": "Download new version",
+    "ready": "New version {{version}} ready.",
+    "available": "New version {{version}} available.",
+    "status_idle": "Not checked yet.",
+    "status_checking": "Checking…",
+    "status_none": "You have the newest version.",
+    "status_available": "Version {{version}} available.",
+    "status_downloading": "Downloading version {{version}}… {{percent}}%",
+    "status_ready": "Version {{version}} ready to install.",
+    "status_error": "Could not check right now."
   }
 }

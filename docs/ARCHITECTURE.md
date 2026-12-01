@@ -146,7 +146,25 @@ means patching library internals; not done.
 - **Export**: job writing `<folder>/<setlist>/01 - Title.ext` as WAV 24-bit 44.1 kHz (default), WAV 16-bit
   (triangular dither), WAV 24-bit 48 kHz, or MP3 320; never overwrites an existing non-empty folder.
 
-## 6. Editor
+## 6. YouTube, updates and maintenance
+
+- **YouTube import** (`youtube/download.py`): only single-video YouTube links are accepted (playlists are reduced to
+  the video; look-alike hosts are rejected). The bundled yt-dlp downloads the best audio without re-encoding
+  (`bestaudio[ext=m4a]` first), then the regular import runs with `origin = youtube` and the canonical URL. Titles
+  drop "(Official Video)"-style suffixes; channels drop " - Topic"/"VEVO". yt-dlp errors map to friendly codes. The UI
+  shows a one-time rights notice.
+- **Update downloader**: YouTube breaks downloaders often, so this deliberately ignores the 14-day rule. It installs
+  the latest yt-dlp release into `<cache>/bin` after verifying it against the release's `SHA2-256SUMS` and test-running
+  it; that copy is preferred over the bundled one. The app bundle is never modified (it would break the macOS signature).
+- **App updates** (`main/updates.ts`, rules in `update-policy.ts`): electron-updater against published GitHub
+  Releases. Windows/Linux download in the background and install only when the user chooses to restart, never while
+  the show player is open. Unsigned macOS cannot self-install, so it only shows a "new version" notice with a link.
+  Development builds never check.
+- **Free up space** (`library/cleanup.py`): removes only files no current song setting or setlist target points at
+  (old stretched/final/normalized renders, previews, temporary decodes, sources and separations of deleted songs).
+  Separations of songs still in the library are kept. Refuses to run while separations/renders are running.
+
+## 7. Editor
 
 - Works on the **timeline** the user hears (after key/tempo). Edits are converted to source time
   (`× tempo`) only when saved, so they survive later tempo changes.
@@ -157,7 +175,7 @@ means patching library internals; not done.
   matching the render). Undo/redo is a reducer where a drag counts as one step. Autosave is debounced (600 ms).
 - The pure operations (`editlist.ts`, `history.ts`) are unit-tested; the smoke test drives the real editor.
 
-## 7. Data model
+## 8. Data model
 
 | Table | Key columns |
 |---|---|
@@ -178,7 +196,7 @@ source, so importing the same file twice reuses it.
 Edit list: `{version: 1, segments: [{src_start, src_end, fade_in_s, fade_out_s}]}`. Undo/redo is a command stack
 in the renderer. On startup, `running` jobs go back to `queued`.
 
-## 8. Milestones
+## 9. Milestones
 
 1. **Skeleton and distribution.** Electron, sidecar lifecycle, i18n, logging, migrations, PyInstaller build that
    includes torch, bundled ffmpeg/yt-dlp, CI plus tag releases for all OSes. Done when: the .dmg runs on the M1 and
@@ -186,9 +204,12 @@ in the renderer. On startup, `running` jobs go back to `queued`.
 2. **Import, vocal removal, Model Manager, job queue.** ✅
 3. **Pitch/tempo and editor.** ✅
 4. **Setlists, normalization, live player, export.** ✅
-5. **YouTube import, updates, polish, README with screenshots.**
+5. **YouTube import, updates, polish, README with screenshots.** ✅
 
 ## Risks
+
+- yt-dlp warns that YouTube extraction without a JavaScript runtime is deprecated. Downloads work today; if they stop,
+  "Update downloader" is the first fix and bundling a runtime (Deno) the next step.
 
 - PyInstaller size and time with torch/numba/onnxruntime (measured in M1).
 - Roformer ("Best") on 8 GB: shown with a low-memory warning below 16 GB (`min_ram_gb`); not yet measured on 8 GB.

@@ -13,6 +13,14 @@ export type AppInfo = {
   isPackaged: boolean
 }
 
+export type UpdateState = (
+  | { status: 'idle' | 'checking' | 'none' }
+  | { status: 'available'; version: string; mode: 'off' | 'notify' | 'install'; url: string }
+  | { status: 'downloading'; version: string; percent: number }
+  | { status: 'ready'; version: string }
+  | { status: 'error'; message: string }
+) & { canRestart: boolean }
+
 export type SetProntoBridge = {
   getBackendState(): Promise<BackendState>
   onBackendState(callback: (state: BackendState) => void): () => void
@@ -30,4 +38,11 @@ export type SetProntoBridge = {
   showInFolder(path: string): Promise<void>
   /** Keep the display awake while the live player is open. */
   setShowMode(active: boolean): Promise<void>
+  getUpdateState(): Promise<UpdateState>
+  onUpdateState(callback: (state: UpdateState) => void): () => void
+  checkForUpdates(): Promise<void>
+  installUpdate(): Promise<void>
+  openReleasePage(): Promise<void>
+  /** Copy text to the clipboard (diagnostic info). */
+  copyText(text: string): Promise<void>
 }
