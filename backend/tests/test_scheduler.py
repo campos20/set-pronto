@@ -27,7 +27,8 @@ class Harness:
 
     def _command(self, job_id):
         payload = repo.get_job(self.database.conn(), job_id)["payload"]
-        return [sys.executable, FAKE, payload["behavior"], ROOT]
+        behavior = "ok" if payload.get("force_cpu") else payload["behavior"]
+        return [sys.executable, FAKE, behavior, ROOT]
 
     def add(self, behavior, job_type="import", depends_on=None):
         return repo.create_job(
@@ -128,3 +129,16 @@ def test_running_jobs_resume_after_restart(tmp_path):
         assert second.wait(job, "done")["attempts"] == 2
     finally:
         second.scheduler.stop()
+
+
+def test_crashed_separation_is_retried_once_on_cpu(h):
+    sep = h.add("crash", job_type="separate")
+    job = h.wait(sep, "done")
+    assert job["payload"]["force_cpu"] is True
+    assert job["attempts"] == 2
+
+
+def test_handled_separation_errors_are_not_retried(h):
+    sep = h.add("fail", job_type="separate")
+    job = h.wait(sep, "failed")
+    assert job["error_code"] == "audio_unreadable" and job["attempts"] == 1

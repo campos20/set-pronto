@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { BackendState, SetProntoBridge } from '../shared/types'
 
 const bridge: SetProntoBridge = {
@@ -10,7 +10,11 @@ const bridge: SetProntoBridge = {
   },
   restartBackend: () => ipcRenderer.invoke('backend:restart'),
   openLogs: () => ipcRenderer.invoke('app:open-logs'),
-  getAppInfo: () => ipcRenderer.invoke('app:get-info')
+  openLibraryFolder: () => ipcRenderer.invoke('app:open-library'),
+  getAppInfo: () => ipcRenderer.invoke('app:get-info'),
+  pickAudioFiles: () => ipcRenderer.invoke('dialog:pick-audio'),
+  getPathForFile: (file) => webUtils.getPathForFile(file),
+  setLanguage: (language) => ipcRenderer.send('app:set-language', language)
 }
 
 contextBridge.exposeInMainWorld('setPronto', bridge)

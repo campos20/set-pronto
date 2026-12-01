@@ -1,11 +1,20 @@
 import type { components } from './schema'
 
-export type SystemInfo = components['schemas']['SystemInfo']
+type S = components['schemas']
+export type SystemInfo = S['SystemInfo']
+export type Song = S['Song']
+export type SongUpdate = S['SongUpdate']
+export type Model = S['Model']
+export type Job = S['Job']
+export type ImportResult = S['ImportResult']
+export type SeparationRequestResult = S['SeparationRequestResult']
+export type Stem = 'original' | 'instrumental' | 'vocals'
 
 export class ApiError extends Error {
   constructor(
     public readonly errorCode: string,
-    public readonly status: number
+    public readonly status: number,
+    public readonly details: Record<string, unknown> = {}
   ) {
     super(errorCode)
   }
@@ -13,22 +22,44 @@ export class ApiError extends Error {
 
 export type Connection = { baseUrl: string; token: string }
 
-export async function apiGet<T>(conn: Connection, path: string): Promise<T> {
+export async function api<T>(conn: Connection, method: string, path: string, body?: unknown): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`${conn.baseUrl}${path}`, { headers: { 'X-Set-Pronto-Token': conn.token } })
+    res = await fetch(`${conn.baseUrl}${path}`, {
+      method,
+      headers: {
+        'X-Set-Pronto-Token': conn.token,
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {})
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    })
   } catch {
     throw new ApiError('network', 0)
   }
   if (!res.ok) {
     let code = 'internal_error'
+    let details: Record<string, unknown> = {}
     try {
-      const body = (await res.json()) as { error_code?: string }
-      if (body.error_code) code = body.error_code
+      const data = (await res.json()) as { error_code?: string; details?: Record<string, unknown> }
+      if (data.error_code) code = data.error_code
+      details = data.details ?? {}
     } catch {
       // non-JSON error body
     }
-    throw new ApiError(code, res.status)
+    throw new ApiError(code, res.status, details)
   }
+  if (res.status === 204) return undefined as T
   return (await res.json()) as T
+}
+
+export const apiGet = <T>(conn: Connection, path: string) => api<T>(conn, 'GET', path)
+
+/** URL usable by <audio> (which cannot send headers): token goes in the query string. */
+export function mediaUrl(conn: Connection, path: string): string {
+  const sep = path.includes('?') ? '&' : '?'
+  return `${conn.baseUrl}${path}${sep}token=${encodeURIComponent(conn.token)}`
+}
+
+export function errorCode(err: unknown): string {
+  return err instanceof ApiError ? err.errorCode : 'internal_error'
 }

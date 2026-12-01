@@ -150,3 +150,16 @@ def requeue(conn: sqlite3.Connection, job_id: str) -> None:
         "WHERE id = ?",
         (job_id,),
     )
+
+
+def set_payload(conn: sqlite3.Connection, job_id: str, payload: dict[str, Any]) -> None:
+    conn.execute("UPDATE jobs SET payload_json = ? WHERE id = ?", (json.dumps(payload), job_id))
+
+
+def requeue_running(conn: sqlite3.Connection, job_id: str) -> None:
+    """Put a job that just stopped back in the queue (automatic retry)."""
+    conn.execute(
+        "UPDATE jobs SET status = 'queued', progress = 0, eta_s = NULL, started_at = NULL "
+        "WHERE id = ? AND status = 'running'",
+        (job_id,),
+    )

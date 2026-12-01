@@ -88,6 +88,47 @@ def cmd_device(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_selftest(_: argparse.Namespace) -> int:
+    """Import the whole separation stack (catches modules a frozen build is missing)."""
+    import importlib
+
+    modules = [
+        "torch",
+        "onnxruntime",
+        "librosa",
+        "soundfile",
+        "mutagen",
+        "requests",
+        "audio_separator.separator",
+        "audio_separator.separator.architectures.mdx_separator",
+        "audio_separator.separator.architectures.mdxc_separator",
+        "set_pronto.jobs.handlers.import_audio",
+        "set_pronto.jobs.handlers.model_download",
+        "set_pronto.jobs.handlers.separate",
+    ]
+    failed = {}
+    for name in modules:
+        try:
+            importlib.import_module(name)
+        except Exception as exc:  # report everything, not just the first failure
+            failed[name] = f"{type(exc).__name__}: {exc}"
+    from importlib import resources
+
+    for data in ("models.json", "model-data.json", "model-checksums.json"):
+        try:
+            resources.files("audio_separator").joinpath(data).read_text("utf-8")
+        except Exception as exc:
+            failed[f"audio_separator/{data}"] = str(exc)
+    from .separation.registry import load_registry
+
+    try:
+        load_registry()
+    except Exception as exc:
+        failed["registry.yaml"] = str(exc)
+    _emit({"event": "selftest", "ok": not failed, "failed": failed})
+    return 0 if not failed else 1
+
+
 def cmd_openapi(_: argparse.Namespace) -> int:
     from .api.app import create_app
     from .core.paths import AppPaths
@@ -121,6 +162,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p_device = sub.add_parser("device", help="print compute device info as JSON")
     p_device.set_defaults(func=cmd_device)
+
+    p_selftest = sub.add_parser("selftest", help="check that all processing modules load")
+    p_selftest.set_defaults(func=cmd_selftest)
 
     p_openapi = sub.add_parser("openapi", help="print the OpenAPI schema")
     p_openapi.set_defaults(func=cmd_openapi)

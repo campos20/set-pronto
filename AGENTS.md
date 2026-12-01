@@ -30,12 +30,15 @@ pnpm gen:api                       # regenerate renderer API types after changin
 pnpm fetch-binaries                # download ffmpeg + yt-dlp for this platform into resources/bin
 pnpm build:backend                 # PyInstaller onedir → apps/desktop/resources/backend
 pnpm dist                          # installers for the current OS (needs the two above)
+pnpm --filter desktop build && pnpm --filter desktop smoke <audio> <work-dir>
+                                   # drive the real app: import → remove vocals → play (Playwright)
 
 cd backend
 uv sync                            # Python deps
 uv run pytest                      # backend tests
 uv run ruff check . && uv run ruff format --check .
 uv run set-pronto-backend serve --port 8765 --token dev   # run the sidecar alone
+uv run set-pronto-backend selftest # all processing modules import (also run on the frozen build)
 ```
 
 ## Rules
@@ -50,6 +53,9 @@ uv run set-pronto-backend serve --port 8765 --token dev   # run the sidecar alon
   - Loudness normalization is the **last** step; with stems, compute gain on the mix and apply it to every stem.
 - **Jobs**: heavy work (separation, rendering) runs as a job in a `run-job` subprocess, never in
   the API process or the renderer. Only one heavy job at a time (8 GB RAM target).
+- **New job types**: add a handler in `backend/set_pronto/jobs/handlers/`, register it in
+  `jobs/runner.py` (HANDLERS) and `jobs/protocol.py` (JOB_CLASSES), and label it in the jobs i18n keys.
+- **New models**: add them to `separation/registry.yaml` with pinned revision + SHA-256 + size; never point at a branch.
 - **Imports**: torch, audio-separator, librosa, etc. are imported lazily inside job code so the
   API starts fast.
 - **Security**: the backend binds to 127.0.0.1 only and requires the per-launch token

@@ -38,7 +38,9 @@ def run(ctx) -> dict[str, Any]:
     work_dir = final_dir.with_name(key + ".tmp")
     shutil.rmtree(work_dir, ignore_errors=True)
 
-    adapter = AudioSeparatorAdapter(model, ctx.paths.models)
+    adapter = AudioSeparatorAdapter(
+        model, ctx.paths.models, force_cpu=bool(ctx.payload.get("force_cpu"))
+    )
     stems = adapter.separate(source_path, work_dir, lambda f: ctx.progress(0.9 * f))
 
     for name, path in stems.items():

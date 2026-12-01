@@ -41,3 +41,12 @@ if (!info.torch_version) {
   console.error('torch failed to load in the frozen backend')
   process.exit(1)
 }
+
+// The whole separation stack must import (catches modules PyInstaller missed).
+try {
+  const self = execFileSync(exe, ['selftest'], { encoding: 'utf8' }).trim().split(/\r?\n/).pop()
+  console.log(`Selftest: ${self}`)
+} catch (err) {
+  console.error(`Selftest failed:\n${err.stdout ?? err}`)
+  process.exit(1)
+}

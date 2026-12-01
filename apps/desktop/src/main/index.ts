@@ -1,10 +1,17 @@
-import { app, BrowserWindow, ipcMain, Menu, shell, type MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell, type MenuItemConstructorOptions } from 'electron'
 import { join } from 'node:path'
 import type { AppInfo } from '../shared/types'
+import { JobWatcher } from './job-watcher'
 import { log, logDir } from './logger'
 import { Sidecar } from './sidecar'
 
+// Separate profile for tests/parallel dev runs; must happen before the single-instance lock.
+if (process.env.SET_PRONTO_USER_DATA_DIR) app.setPath('userData', process.env.SET_PRONTO_USER_DATA_DIR)
+
 const sidecar = new Sidecar()
+const jobWatcher = new JobWatcher()
+
+const AUDIO_EXTENSIONS = ['mp3', 'wav', 'flac', 'm4a', 'aac', 'ogg', 'aif', 'aiff']
 let mainWindow: BrowserWindow | null = null
 
 function createWindow(): void {
@@ -64,6 +71,20 @@ function registerIpc(): void {
   ipcMain.handle('backend:get-state', () => sidecar.getState())
   ipcMain.handle('backend:restart', () => sidecar.restart())
   ipcMain.handle('app:open-logs', () => openLogs())
+  ipcMain.handle('app:open-library', () =>
+    shell.openPath(process.env.SET_PRONTO_LIBRARY_DIR ?? join(app.getPath('userData'), 'library'))
+  )
+  ipcMain.on('app:set-language', (_, language: string) => jobWatcher.setLanguage(language))
+  ipcMain.handle('dialog:pick-audio', async () => {
+    const options: Electron.OpenDialogOptions = {
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Audio', extensions: AUDIO_EXTENSIONS }]
+    }
+    const result = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, options)
+      : await dialog.showOpenDialog(options)
+    return result.canceled ? [] : result.filePaths
+  })
   ipcMain.handle(
     'app:get-info',
     (): AppInfo => ({
@@ -74,7 +95,10 @@ function registerIpc(): void {
       isPackaged: app.isPackaged
     })
   )
-  sidecar.on('state', (state) => mainWindow?.webContents.send('backend:state', state))
+  sidecar.on('state', (state) => {
+    mainWindow?.webContents.send('backend:state', state)
+    jobWatcher.onBackendState(state)
+  })
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -101,7 +125,10 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
   })
-  app.on('before-quit', () => sidecar.stop())
+  app.on('before-quit', () => {
+    jobWatcher.stop()
+    sidecar.stop()
+  })
 }
 
 process.on('uncaughtException', (err) => log.error('Uncaught exception', err))

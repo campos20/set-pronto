@@ -25,6 +25,9 @@ CommandFactory = Callable[[str], list[str]]
 PROGRESS_DB_INTERVAL_S = 0.5
 # Job types whose completion changes what the library shows.
 LIBRARY_JOB_TYPES = {"import", "separate"}
+# A native crash (segfault in onnxruntime/CoreML, MPS...) cannot be caught inside the job,
+# so these jobs are retried once automatically with the GPU disabled.
+CPU_RETRY_JOB_TYPES = {"separate"}
 
 
 def default_command(job_id: str) -> list[str]:
@@ -182,6 +185,8 @@ class Scheduler:
                 error_code=error.get("error_code"),
                 error_message=error.get("message"),
             )
+        elif self._retry_on_cpu(job_id, code):
+            return
         else:
             jobs_repo.finish(
                 conn, job_id, "failed", error_code="job_crashed", error_message=f"exit code {code}"
@@ -191,6 +196,18 @@ class Scheduler:
         if job and job["status"] == "done" and job["type"] in LIBRARY_JOB_TYPES:
             self.publish({"type": "library_changed"})
         self.wake()
+
+    def _retry_on_cpu(self, job_id: str, code: int) -> bool:
+        conn = self.db.conn()
+        job = jobs_repo.get_job(conn, job_id)
+        if job["type"] not in CPU_RETRY_JOB_TYPES or job["payload"].get("force_cpu"):
+            return False
+        log.warning("Job %s crashed (exit %s); retrying on CPU", job_id, code)
+        jobs_repo.set_payload(conn, job_id, {**job["payload"], "force_cpu": True})
+        jobs_repo.requeue_running(conn, job_id)
+        self._publish_job(job_id)
+        self.wake()
+        return True
 
     # ---- user actions -------------------------------------------------------------------------
 

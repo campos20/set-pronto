@@ -73,14 +73,55 @@ normalized/<render_key>__<target>.wav
 
 ## 3. Models
 
-`backend/set_pronto/separation/registry.yaml` holds, per model: `id, label_key, hf_repo, files, sha256, size,
-arch, outputs, tier (fast|best), mode (instrumental|karaoke), license, min_ram_gb`.
+`backend/set_pronto/separation/registry.yaml` lists each model: `id, version, label_key, mode (instrumental|karaoke),
+tier (fast|best), engine, arch, entry_file, outputs, engine_passes, min_ram_gb, license, source_url, files`.
+Adding an entry makes it appear in the Model Manager without UI changes. The registry allows one model per mode/tier.
 
-Adapter: `separate(audio_path, out_dir, device, progress_cb) -> {stem: path}`. Files are downloaded from the HF Hub
-with `huggingface_hub` (progress, consent, checksums) into the models cache. Device order: CUDA → MPS → CPU;
-on MPS out-of-memory, retry on CPU.
+| Mode | Fast (default) | Best |
+|---|---|---|
+| instrumental | UVR-MDX-NET-Inst_HQ_4 (ONNX, 59 MB) | BS-Roformer viperx ep_317 (639 MB) |
+| karaoke (keep backing vocals) | UVR_MDXNET_KARA_2 (ONNX, 53 MB) | Mel-Roformer karaoke aufr33/viperx (913 MB) |
 
-## 4. Data model
+**Sources.** Weights come from the Hugging Face Hub (`nomadkaraoke/public_uvr_models`, maintained by the
+audio-separator author), pinned to a commit. The Roformer YAML configs and the three UVR parameter tables
+audio-separator needs are only published on GitHub, so they are pinned to immutable URLs (release assets / a commit).
+Every file has a SHA-256 in the registry, verified before the file is moved into place. Downloads resume after
+interruption (`.part` + HTTP Range). Files sit flat in `<cache>/models`, where audio-separator finds them and never
+downloads anything itself, so separation works offline.
+
+**Adapter.** `SeparatorAdapter.separate(audio_path, out_dir, progress) -> {stem: path}`. The audio-separator adapter
+reports progress by intercepting the engine's `tqdm` loops (`engine_passes` splits it across passes).
+
+**Device.** Torch: CUDA → MPS → CPU. ONNX: CoreML only with ≥ 12 GB RAM. Measured with Inst_HQ_4 on Apple Silicon,
+peak RSS does not depend on song length:
+
+| Provider | 2-min song | Peak RSS |
+|---|---|---|
+| CPU | 55 s | 2.6 GB |
+| CoreML | 31 s | 4.0 GB |
+
+4 GB on an 8 GB machine risks heavy swapping, so 8 GB Macs use CPU. A GPU out-of-memory error retries on CPU.
+
+**Known inefficiency.** audio-separator's MDX path runs a second "match mix" inference pass whose output is unused with
+default settings (the secondary stem comes from subtraction). Skipping it would save roughly a third of MDX time but
+means patching library internals; not done.
+
+## 4. Jobs
+
+- Table `jobs` is the queue. `Scheduler` (API process) starts each job as `set-pronto-backend run-job <id>`: one heavy
+  slot (separation, rendering) and two light slots (import, model download). Jobs can depend on others
+  (`depends_on`): a separation waits for its model download; if a dependency fails, dependents fail with
+  `dependency_failed` and are requeued when it is retried.
+- Runner → scheduler protocol: JSON lines prefixed with `@@set-pronto@@ ` on the runner's original stdout; everything
+  else libraries print goes to stderr (the backend log).
+- Progress is throttled (4/s from the runner, DB writes every 0.5 s) and pushed to clients via SSE `GET /events`
+  (`job`, `job_progress`, `library_changed`). ETA is linear on elapsed time.
+- Cancel kills the subprocess. On quit, running jobs are killed but stay `running`; the next start requeues them.
+  Handlers are idempotent (work in `*.tmp`, rename at the end).
+- Electron's main process follows `/events` on its own: keeps the computer awake (`powerSaveBlocker`) while any job is
+  active and shows a notification when the last job of a batch finishes and the window is not focused.
+
+## 5. Data model
 
 | Table | Key columns |
 |---|---|
@@ -94,15 +135,19 @@ on MPS out-of-memory, retry on CPU.
 | `installed_models` | model_id, files, size_bytes, installed_at |
 | `settings` | key, value_json |
 
+Library layout: `sources/<sha256><ext>` (original, never modified), `stems/<key>/{instrumental,vocals}.wav`,
+`peaks/source-<sha>.json` and `peaks/stem-<key>-<stem>.json` (min/max at 50 per second). Songs keep a reference to their
+source, so importing the same file twice reuses it.
+
 Edit list: `{version: 1, segments: [{src_start, src_end, fade_in_s, fade_out_s}]}`. Undo/redo is a command stack
 in the renderer. On startup, `running` jobs go back to `queued`.
 
-## 5. Milestones
+## 6. Milestones
 
 1. **Skeleton and distribution.** Electron, sidecar lifecycle, i18n, logging, migrations, PyInstaller build that
    includes torch, bundled ffmpeg/yt-dlp, CI plus tag releases for all OSes. Done when: the .dmg runs on the M1 and
    shows "Backend OK · Device: MPS".
-2. **Import, vocal removal, Model Manager, job queue.**
+2. **Import, vocal removal, Model Manager, job queue.** ✅
 3. **Pitch/tempo and editor.**
 4. **Setlists, normalization, live player, export.**
 5. **YouTube import, updates, polish, README with screenshots.**
@@ -110,5 +155,5 @@ in the renderer. On startup, `running` jobs go back to `queued`.
 ## Risks
 
 - PyInstaller size and time with torch/numba/onnxruntime (measured in M1).
-- Roformer ("Best") on 8 GB: chunking, a warning, or hidden below 16 GB.
+- Roformer ("Best") on 8 GB: shown with a low-memory warning below 16 GB (`min_ram_gb`); not yet measured on 8 GB.
 - pylibrb wheel availability. Fallback: the rubberband CLI.

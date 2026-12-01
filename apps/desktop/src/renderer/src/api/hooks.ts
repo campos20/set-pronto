@@ -1,0 +1,117 @@
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { createContext, useContext, useEffect } from 'react'
+import { api, apiGet, type Connection, type Job, type Model, type Song, type SongUpdate } from './client'
+
+export const ConnectionContext = createContext<Connection | null>(null)
+
+export function useConnection(): Connection {
+  const conn = useContext(ConnectionContext)
+  if (!conn) throw new Error('useConnection outside a ready backend')
+  return conn
+}
+
+export const keys = {
+  songs: ['songs'] as const,
+  models: ['models'] as const,
+  jobs: ['jobs'] as const
+}
+
+export function useSongs() {
+  const conn = useConnection()
+  return useQuery({ queryKey: keys.songs, queryFn: () => apiGet<Song[]>(conn, '/songs') })
+}
+
+export function useModels() {
+  const conn = useConnection()
+  return useQuery({ queryKey: keys.models, queryFn: () => apiGet<Model[]>(conn, '/models') })
+}
+
+export function useJobs() {
+  const conn = useConnection()
+  return useQuery({ queryKey: keys.jobs, queryFn: () => apiGet<Job[]>(conn, '/jobs') })
+}
+
+export function useApiMutation<TVars, TResult = unknown>(
+  fn: (conn: Connection, vars: TVars) => Promise<TResult>,
+  invalidate: readonly (readonly string[])[] = [keys.songs, keys.jobs]
+) {
+  const conn = useConnection()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (vars: TVars) => fn(conn, vars),
+    onSettled: () => invalidate.forEach((k) => void qc.invalidateQueries({ queryKey: k }))
+  })
+}
+
+export const songsApi = {
+  importPaths: (conn: Connection, paths: string[]) => api(conn, 'POST', '/songs/import', { paths }),
+  update: (conn: Connection, v: { id: string; fields: SongUpdate }) => api<Song>(conn, 'PATCH', `/songs/${v.id}`, v.fields),
+  remove: (conn: Connection, id: string) => api(conn, 'DELETE', `/songs/${id}`),
+  separate: (conn: Connection, v: { id: string; allowDownload: boolean }) =>
+    api(conn, 'POST', `/songs/${v.id}/separate`, { allow_download: v.allowDownload })
+}
+
+export const modelsApi = {
+  download: (conn: Connection, id: string) => api(conn, 'POST', `/models/${id}/download`),
+  remove: (conn: Connection, id: string) => api(conn, 'DELETE', `/models/${id}`)
+}
+
+export const jobsApi = {
+  cancel: (conn: Connection, id: string) => api(conn, 'POST', `/jobs/${id}/cancel`),
+  retry: (conn: Connection, id: string) => api(conn, 'POST', `/jobs/${id}/retry`)
+}
+
+type BackendEvent =
+  | { type: 'job'; job: Job }
+  | { type: 'job_progress'; job_id: string; progress: number; eta_s: number | null }
+  | { type: 'library_changed' }
+
+function applyEvent(qc: QueryClient, event: BackendEvent): void {
+  if (event.type === 'job_progress') {
+    qc.setQueryData<Job[]>(keys.jobs, (jobs) =>
+      jobs?.map((j) => (j.id === event.job_id ? { ...j, progress: event.progress, eta_s: event.eta_s } : j))
+    )
+    qc.setQueryData<Song[]>(keys.songs, (songs) =>
+      songs?.map((s) =>
+        s.separation.job_id === event.job_id
+          ? { ...s, separation: { ...s.separation, status: 'running', progress: event.progress, eta_s: event.eta_s } }
+          : s
+      )
+    )
+    return
+  }
+  if (event.type === 'job') {
+    const job = event.job
+    qc.setQueryData<Job[]>(keys.jobs, (jobs) => {
+      if (!jobs) return jobs
+      const rest = jobs.filter((j) => j.id !== job.id)
+      return [job, ...rest]
+    })
+    if (job.type === 'separate' || job.type === 'import') void qc.invalidateQueries({ queryKey: keys.songs })
+    if (job.type === 'model_download') {
+      void qc.invalidateQueries({ queryKey: keys.models })
+      void qc.invalidateQueries({ queryKey: keys.songs })
+    }
+    return
+  }
+  void qc.invalidateQueries({ queryKey: keys.songs })
+}
+
+/** Live updates from the backend (EventSource reconnects by itself). */
+export function useBackendEvents(conn: Connection | null): void {
+  const qc = useQueryClient()
+  useEffect(() => {
+    if (!conn) return
+    const source = new EventSource(`${conn.baseUrl}/events?token=${encodeURIComponent(conn.token)}`)
+    source.onmessage = (msg) => {
+      try {
+        applyEvent(qc, JSON.parse(msg.data) as BackendEvent)
+      } catch {
+        // ignore malformed events
+      }
+    }
+    // After a reconnect, refresh everything we may have missed.
+    source.onopen = () => void qc.invalidateQueries()
+    return () => source.close()
+  }, [conn, qc])
+}
