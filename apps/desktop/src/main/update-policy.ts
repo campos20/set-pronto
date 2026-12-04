@@ -1,9 +1,12 @@
 // Pure update rules (unit-tested): what the app may do about updates on this platform.
 
+import { compareSemver, isSemver } from '../shared/semver'
+
 export type UpdateMode = 'off' | 'notify' | 'install'
 
 export type UpdateState =
   | { status: 'idle' }
+  | { status: 'disabled' } // development builds: never checked
   | { status: 'checking' }
   | { status: 'none' }
   | { status: 'available'; version: string; mode: UpdateMode; url: string }
@@ -20,6 +23,11 @@ export function updateMode(isPackaged: boolean, platform: NodeJS.Platform, signe
   if (!isPackaged) return 'off'
   if (platform === 'darwin') return signedMac ? 'install' : 'notify'
   return 'install'
+}
+
+/** Only a strictly newer SemVer version counts as an update (never a downgrade or a re-install). */
+export function isNewer(current: string, candidate: string): boolean {
+  return isSemver(current) && isSemver(candidate) && compareSemver(candidate, current) > 0
 }
 
 /** Never offer to restart while the live player is open. */

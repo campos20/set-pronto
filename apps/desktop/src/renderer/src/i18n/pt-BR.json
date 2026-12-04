@@ -415,7 +415,6 @@
     "downloader_update": "Atualizar o baixador",
     "downloader_now": "Atualizado para a versão {{version}}.",
     "downloader_latest": "Já está na versão mais nova.",
-    "updates": "Atualizações do Set Pronto",
     "help": "Ajuda",
     "help_hint": "Se algo der errado, copie as informações de diagnóstico e envie junto com os logs.",
     "copy_diagnostics": "Copiar informações de diagnóstico",
@@ -433,7 +432,8 @@
     "status_available": "Versão {{version}} disponível.",
     "status_downloading": "Baixando a versão {{version}}… {{percent}}%",
     "status_ready": "Versão {{version}} pronta para instalar.",
-    "status_error": "Não foi possível verificar agora."
+    "status_error": "Não foi possível verificar agora.",
+    "status_disabled": "Esta é uma versão de desenvolvimento: atualizações só são verificadas no app instalado."
   },
   "mixer": {
     "title": "Volume de cada parte",
@@ -455,5 +455,13 @@
     "drums": "Bateria",
     "bass": "Baixo",
     "other": "Outros instrumentos"
+  },
+  "about": {
+    "title": "Sobre o Set Pronto",
+    "version": "Versão {{version}}",
+    "development": "Versão de desenvolvimento",
+    "prerelease": "Pré-lançamento",
+    "license": "Software livre (GPL-3.0)",
+    "open": "Sobre o Set Pronto e atualizações"
   }
 }

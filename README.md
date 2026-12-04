@@ -129,6 +129,7 @@ volume do show. Partes silenciadas ficam de fora.
 | Remover a voz está muito lento | Use a qualidade **Rápida** (padrão). A "melhor qualidade" é bem mais lenta. |
 | Mudei o volume de uma parte e o setlist deixou de estar pronto | É normal: clique em **Preparar para o show** de novo. É rápido, porque só a mistura é refeita. |
 | Algo deu errado | **Sistema → Copiar informações de diagnóstico** e **Abrir logs**, e envie os dois para quem cuida do app. |
+| Qual versão eu tenho? | Aparece no canto de baixo da barra lateral e em **Sistema → Sobre o Set Pronto**, onde também dá para **Verificar agora** se há versão nova. |
 | Saiu uma versão nova | No Windows e no Linux, o app baixa sozinho e mostra **Reiniciar e atualizar**. No Mac, ele mostra **Baixar nova versão**; instale como da primeira vez. |
 
 ## Onde ficam os arquivos

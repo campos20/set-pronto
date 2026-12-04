@@ -34,6 +34,7 @@ pnpm fetch-binaries                # download ffmpeg, yt-dlp, rubberband (macOS/
 apps/desktop/scripts/build-rubberband-linux.sh   # Linux only: build rubberband from pinned sources
 pnpm build:backend                 # PyInstaller onedir → apps/desktop/resources/backend
 pnpm dist                          # installers for the current OS (needs the two above)
+pnpm set-version 1.2.0             # SemVer app version, copied to the backend (release tags are v<version>)
 pnpm --filter desktop build && pnpm --filter desktop smoke <audio> <work-dir>
                                    # drive the real app: import → remove vocals → play (Playwright)
 

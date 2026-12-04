@@ -8,6 +8,7 @@ import { ModelsView } from './features/models/ModelsView'
 import { SetlistsView } from './features/setlists/SetlistsView'
 import { StatusScreen } from './features/status/StatusScreen'
 import { SystemPanel } from './features/system/SystemPanel'
+import { useAppInfo } from './features/system/useAppInfo'
 import { UpdateBanner } from './features/system/UpdateBanner'
 import { LANGUAGES, setLanguage, type LanguageCode } from './i18n'
 
@@ -40,6 +41,7 @@ function Shell() {
         ))}
         <div className="sidebar-footer">
           <LanguagePicker />
+          <AppVersion onClick={() => setView('system')} />
         </div>
       </nav>
       <main className="content">
@@ -97,5 +99,17 @@ export function App() {
     <ConnectionContext.Provider value={conn}>
       <Shell />
     </ConnectionContext.Provider>
+  )
+}
+
+/** Always-visible version; opens the System page (about and updates). */
+function AppVersion({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation()
+  const info = useAppInfo()
+  if (!info) return null
+  return (
+    <button className="version-link tiny muted" onClick={onClick} title={t('about.open')}>
+      {t('about.version', { version: info.version })}
+    </button>
   )
 }

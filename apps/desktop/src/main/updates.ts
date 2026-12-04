@@ -1,7 +1,7 @@
 import { app, BrowserWindow, shell } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { log } from './logger'
-import { RELEASES_URL, canOfferRestart, updateMode, type UpdateMode, type UpdateState } from './update-policy'
+import { RELEASES_URL, canOfferRestart, isNewer, updateMode, type UpdateMode, type UpdateState } from './update-policy'
 
 const FIRST_CHECK_DELAY_MS = 15_000
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
@@ -16,6 +16,7 @@ export class Updates {
   constructor(private readonly window: () => BrowserWindow | null) {
     // Signed macOS builds would set SET_PRONTO_SIGNED at build time (see electron-builder config).
     this.mode = updateMode(app.isPackaged, process.platform, process.env.SET_PRONTO_SIGNED === '1')
+    if (this.mode === 'off') this.state = { status: 'disabled' }
   }
 
   start(): void {
@@ -25,9 +26,14 @@ export class Updates {
     autoUpdater.autoInstallOnAppQuit = false // only when the user chooses to restart
     autoUpdater.on('checking-for-update', () => this.set({ status: 'checking' }))
     autoUpdater.on('update-not-available', () => this.set({ status: 'none' }))
-    autoUpdater.on('update-available', (info) =>
+    autoUpdater.on('update-available', (info) => {
+      if (!isNewer(app.getVersion(), info.version)) {
+        log.warn(`Ignoring update ${info.version}: not newer than ${app.getVersion()}`)
+        this.set({ status: 'none' })
+        return
+      }
       this.set({ status: 'available', version: info.version, mode: this.mode, url: RELEASES_URL })
-    )
+    })
     autoUpdater.on('download-progress', (p) => {
       const version = 'version' in this.state ? this.state.version : ''
       this.set({ status: 'downloading', version, percent: Math.round(p.percent) })
@@ -43,7 +49,7 @@ export class Updates {
 
   async check(): Promise<void> {
     if (this.mode === 'off') {
-      this.set({ status: 'none' })
+      this.set({ status: 'disabled' })
       return
     }
     if (this.state.status === 'downloading' || this.state.status === 'ready') return

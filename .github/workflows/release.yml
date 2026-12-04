@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag like v1.0.0 to build installers on every OS and publish them as a GitHub Release.
-# Tags with a hyphen (v1.0.0-rc1) become pre-releases (the in-app updater ignores them); plain tags
+# Push a SemVer tag like v1.0.0 to build installers on every OS and publish them as a GitHub Release.
+# Tags with a hyphen (v1.0.0-rc.1) become pre-releases (the in-app updater ignores them); plain tags
 # become the latest release. Besides the versioned files (needed by the updater), each release gets
 # fixed-name copies, so this link always points at the newest Mac installer:
 #   https://github.com/campos20/set-pronto/releases/latest/download/Set-Pronto-mac.dmg
@@ -21,6 +21,10 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Fail before creating anything if the tag is not v<SemVer> (e.g. v1.2.0, v1.2.0-rc.1).
+      - name: Check the tag is a SemVer version
+        run: node apps/desktop/scripts/set-version.mjs "$GITHUB_REF_NAME"
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -78,15 +82,15 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends ninja-build
           scripts/build-rubberband-linux.sh
-      - run: pnpm build:backend
-
       # electron-builder publishes to the release tagged v<package.json version>, so the version must
-      # match the pushed tag (v0.1.0-rc1 → 0.1.0-rc1).
+      # match the pushed tag (v0.1.0-rc.1 → 0.1.0-rc.1). The script refuses tags that are not SemVer
+      # and also stamps the backend, so it runs before the backend is frozen.
       - name: Set app version from tag
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         working-directory: apps/desktop
-        run: npm pkg set "version=${GITHUB_REF_NAME#v}"
+        run: node scripts/set-version.mjs "$GITHUB_REF_NAME"
+      - run: pnpm build:backend
 
       # Signing hooks: add these secrets to sign (see electron-builder.config.cjs). Only non-empty
       # values are exported: electron-builder treats an empty CSC_LINK as a file path and fails.

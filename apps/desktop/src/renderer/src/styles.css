@@ -345,3 +345,8 @@ select, .btn {
 .btn-danger-soft { border-color: var(--danger); color: var(--danger); }
 .live-mixer { width: min(36rem, 100%); margin-top: 1rem; padding: 0.75rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .live-mixer .mixer-strip { grid-template-columns: 9rem 1fr 3.5rem auto; }
+
+/* About: version and updates */
+.about-version { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-size: 1.1rem; margin: 0.5rem 0; }
+.version-link { display: block; margin-top: 0.75rem; padding: 0; background: none; border: none; cursor: pointer; text-align: left; }
+.version-link:hover { color: var(--text); text-decoration: underline; }

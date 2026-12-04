@@ -10,6 +10,7 @@
     "gen:api": "pnpm --filter desktop gen:api",
     "fetch-binaries": "pnpm --filter desktop fetch-binaries",
     "build:backend": "pnpm --filter desktop build:backend",
-    "dist": "pnpm --filter desktop dist"
+    "dist": "pnpm --filter desktop dist",
+    "set-version": "pnpm --filter desktop set-version"
   }
 }

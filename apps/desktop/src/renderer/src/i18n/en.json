@@ -415,7 +415,6 @@
     "downloader_update": "Update the downloader",
     "downloader_now": "Updated to version {{version}}.",
     "downloader_latest": "Already on the newest version.",
-    "updates": "Set Pronto updates",
     "help": "Help",
     "help_hint": "If something goes wrong, copy the diagnostic info and send it with the logs.",
     "copy_diagnostics": "Copy diagnostic info",
@@ -433,7 +432,8 @@
     "status_available": "Version {{version}} available.",
     "status_downloading": "Downloading version {{version}}… {{percent}}%",
     "status_ready": "Version {{version}} ready to install.",
-    "status_error": "Could not check right now."
+    "status_error": "Could not check right now.",
+    "status_disabled": "This is a development build: updates are only checked in the installed app."
   },
   "mixer": {
     "title": "Volume of each part",
@@ -455,5 +455,13 @@
     "drums": "Drums",
     "bass": "Bass",
     "other": "Other instruments"
+  },
+  "about": {
+    "title": "About Set Pronto",
+    "version": "Version {{version}}",
+    "development": "Development build",
+    "prerelease": "Pre-release",
+    "license": "Free software (GPL-3.0)",
+    "open": "About Set Pronto and updates"
   }
 }
