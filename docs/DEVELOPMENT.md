@@ -72,6 +72,9 @@ Signing is ready to switch on: add the `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `
 
 ## Installing unsigned builds
 
+- **macOS 14 (Sonoma) or newer, Apple Silicon only.** PyTorch 2.15 and ONNX Runtime 1.32 ship macOS 14+ builds only
+  (ONNX Runtime fails to load on macOS 13: `Symbol not found … built for macOS 14.0`); the app declares
+  `minimumSystemVersion: 14.0`, so macOS refuses to open it on older versions.
 - **macOS:** open the `.dmg`, drag Set Pronto to Applications, then `xattr -cr "/Applications/Set Pronto.app"`.
   If macOS still blocks it: System Settings → Privacy & Security → Open Anyway.
 - **Windows:** SmartScreen → More info → Run anyway. Installs per user.

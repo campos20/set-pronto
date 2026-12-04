@@ -25,7 +25,7 @@ xattr -cr "/Applications/Set Pronto.app"
 ```
 
 Se ainda assim não abrir: **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim**.
-Macs com processador Intel não são compatíveis.
+Precisa do **macOS 14 (Sonoma) ou mais novo**: em versões antigas, a remoção de voz não funciona. Para atualizar: **Ajustes do Sistema → Geral → Atualização de Software**. Macs com processador Intel não são compatíveis.
 
 **Windows.** Abra o `.exe`. Se aparecer "O Windows protegeu o computador", clique em **Mais informações →
 Executar assim mesmo**.
