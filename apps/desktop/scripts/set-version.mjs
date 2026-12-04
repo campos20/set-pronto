@@ -29,5 +29,6 @@ const edit = (path, pattern, replacement) => {
 edit('apps/desktop/package.json', /("version": )"[^"]*"/, `$1"${version}"`)
 edit('backend/set_pronto/__init__.py', /__version__ = "[^"]*"/, `__version__ = "${version}"`)
 edit('backend/pyproject.toml', /^version = "[^"]*"$/m, `version = "${version}"`)
-// The lock file records the project's own version too (keeps `uv sync --frozen` consistent).
-edit('backend/uv.lock', /(name = "set-pronto-backend"\nversion = )"[^"]*"/, `$1"${version}"`)
+// The lock file records the project's own version too (keeps `uv sync --frozen` consistent). `\r?` because
+// Windows checkouts have CRLF line endings.
+edit('backend/uv.lock', /(name = "set-pronto-backend"\r?\nversion = )"[^"]*"/, `$1"${version}"`)
