@@ -19,6 +19,7 @@ SONG_FIELDS = {
     "tempo_ratio",
     "preserve_formants",
     "edits_json",
+    "stem_volumes_json",
 }
 
 

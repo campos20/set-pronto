@@ -55,9 +55,12 @@ class PassProgress:
 @contextlib.contextmanager
 def _engine_progress(passes: int, report: ProgressFn) -> Iterator[None]:
     """Route audio-separator's tqdm loops to our progress callback."""
-    from audio_separator.separator.architectures import mdx_separator, mdxc_separator
+    from types import SimpleNamespace
 
-    modules = [mdx_separator, mdxc_separator]
+    from audio_separator.separator.architectures import mdx_separator, mdxc_separator
+    from audio_separator.separator.uvr_lib_v5.demucs import apply as demucs_apply
+
+    modules = [mdx_separator, mdxc_separator, demucs_apply]
     originals = [m.tqdm for m in modules]
     tracker = PassProgress(passes, report)
 
@@ -69,8 +72,10 @@ def _engine_progress(passes: int, report: ProgressFn) -> Iterator[None]:
             tracker.update((i + 1) / total)
         tracker.pass_finished()
 
-    for m in modules:
-        m.tqdm = tracking_tqdm
+    mdx_separator.tqdm = tracking_tqdm
+    mdxc_separator.tqdm = tracking_tqdm
+    # Demucs calls `tqdm.tqdm(...)` on the module once per shift and per model of the bag.
+    demucs_apply.tqdm = SimpleNamespace(tqdm=tracking_tqdm)
     try:
         yield
     finally:

@@ -1,7 +1,7 @@
 # Set Pronto
 
-Prepare suas músicas para o show: tire a voz, ajuste o tom e o andamento, corte o que não precisa, monte o
-setlist com o volume igualado e toque tudo num modo feito para o palco. Funciona no seu computador, sem conta e
+Prepare suas músicas para o show: tire a voz (ou separe os instrumentos), ajuste o tom e o andamento, corte o
+que não precisa, monte o setlist com o volume igualado e toque tudo num modo feito para o palco. Funciona no seu computador, sem conta e
 sem internet (só a primeira vez, para baixar o modelo de IA).
 
 ![Modo show](docs/screenshots/5-modo-show.png)
@@ -51,6 +51,18 @@ Na aba **Voz**, escolha **Remover toda a voz** (fica só o instrumental) ou **Re
 Num Mac com 8 GB de memória, cada música de 4 minutos deve levar uns 2 a 3 minutos. Você pode continuar usando o app
 enquanto isso; ele avisa quando terminar.
 
+#### Ou separe os instrumentos
+
+Quer abaixar só a bateria, tirar o baixo para tocar por cima ou deixar a voz baixinha como guia? Escolha
+**Separar os instrumentos** e clique em **Separar instrumentos**. A música é dividida em quatro partes: **Voz**,
+**Bateria**, **Baixo** e **Outros instrumentos** (na primeira vez, o app baixa um modelo de 84 MB).
+
+Depois, em **Volume de cada parte**, toque a música e mova a barra de cada parte. **Silenciar** tira a parte
+da mistura e **Só esta** deixa ouvir uma parte sozinha (só para escutar; não muda o show). Os volumes ficam
+salvos na música e valem para o show e para a exportação.
+
+![Separar os instrumentos](docs/screenshots/6-instrumentos.png)
+
 ### 3. Ajuste o tom e o andamento
 
 Na aba **Tom e andamento**, use **−** e **+** para mudar o tom (em semitons) e a barra para mudar o andamento.
@@ -94,11 +106,19 @@ Com o setlist pronto, clique em **Tocar o show**. A tela mostra a música atual,
 - Para não parar a música sem querer, o app pergunta antes de trocar de música ou sair.
 - **Travar** deixa só tocar/pausar e próxima.
 - A tela não apaga enquanto o modo show estiver aberto.
+- Em músicas com instrumentos separados, **Volume de cada parte** aparece embaixo dos botões: dá para mexer
+  no volume durante o show. Vale só para aquele show; da próxima vez volta o volume salvo na música.
+
+![Volume de cada parte no show](docs/screenshots/7-volume-no-show.png)
 
 ### 7. Exporte (se quiser)
 
 No setlist pronto, **Exportar arquivos…** cria uma pasta com as músicas numeradas (`01 - Música.wav`, …) em WAV ou
 MP3, para usar em outro aparelho.
+
+Se o setlist tem músicas com instrumentos separados, marque **Exportar também cada instrumento separado**: cada
+uma dessas músicas ganha uma pasta com um arquivo por parte (`01 - Música/01 - Música - Bateria.wav`, …), no
+volume do show. Partes silenciadas ficam de fora.
 
 ## Problemas comuns
 
@@ -107,6 +127,7 @@ MP3, para usar em outro aparelho.
 | Os downloads do YouTube pararam de funcionar | **Sistema → Atualizar o baixador**. |
 | O disco está ficando cheio | **Sistema → Liberar espaço** apaga só versões antigas que não estão em uso. |
 | Remover a voz está muito lento | Use a qualidade **Rápida** (padrão). A "melhor qualidade" é bem mais lenta. |
+| Mudei o volume de uma parte e o setlist deixou de estar pronto | É normal: clique em **Preparar para o show** de novo. É rápido, porque só a mistura é refeita. |
 | Algo deu errado | **Sistema → Copiar informações de diagnóstico** e **Abrir logs**, e envie os dois para quem cuida do app. |
 | Saiu uma versão nova | No Windows e no Linux, o app baixa sozinho e mostra **Reiniciar e atualizar**. No Mac, ele mostra **Baixar nova versão**; instale como da primeira vez. |
 

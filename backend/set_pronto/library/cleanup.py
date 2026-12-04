@@ -61,17 +61,23 @@ def make_plan(services: Any) -> CleanupPlan:
     for song in library_repo.list_songs(conn):
         live_sources.add(song["source_sha256"])
         plan = services._plan(song)
-        keep_renders.update({plan.stretched_key, plan.final_key})
+        keep_renders.update({plan.base_key, plan.stretched_key, plan.final_key})
+        for stem in plan.stems:  # stems mode: every stem's own stretched/final
+            keep_renders.update({stem.stretched_key, stem.final_key})
         keep_peaks.update({plan.stretched_peaks, plan.final_peaks, plan.base_peaks})
         for t in targets:
             keep_renders.add(pipeline.normalized_key(plan, t))
 
     out = CleanupPlan()
-    for kind in ("stretched", "final", "normalized"):
+    for kind in ("stretched", "final", "normalized", "stemmix"):
         folder = lib / "renders" / kind
         for f in folder.glob("*.wav") if folder.is_dir() else []:
             if f.stem not in keep_renders:
                 out.files.append(f)
+    normalized = lib / "renders" / "normalized"
+    for d in normalized.iterdir() if normalized.is_dir() else []:
+        if d.is_dir() and d.name not in keep_renders:  # normalized stems of a stems-mode song
+            out.dirs.append(d)
     for folder in (lib / "renders" / "preview", lib / "decoded"):
         if folder.is_dir():
             out.dirs.append(folder)
@@ -93,7 +99,7 @@ def make_plan(services: Any) -> CleanupPlan:
     if peaks_dir.is_dir():
         for f in peaks_dir.glob("*.json"):
             name = f.stem
-            if name.startswith(("stretched-", "final-")) and name not in keep_peaks:
+            if name.startswith(("stretched-", "final-", "stemmix-")) and name not in keep_peaks:
                 out.files.append(f)
     out.files = [f for f in dict.fromkeys(out.files) if f.exists()]
     out.dirs = [d for d in dict.fromkeys(out.dirs) if d.exists()]

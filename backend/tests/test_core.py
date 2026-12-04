@@ -31,6 +31,32 @@ def test_migrate_creates_schema_and_is_idempotent(tmp_path):
     assert db.migrate(conn) == v
 
 
+def test_stems_migration_keeps_songs_and_their_setlists(tmp_path):
+    """0002 rebuilds `songs`: rows referencing songs must survive (no cascade on DROP TABLE)."""
+    conn = db.connect(tmp_path / "x.sqlite3")
+    sql = next(text for number, _, text in db._migrations() if number == 1)
+    conn.executescript(f"BEGIN;\n{sql}\nPRAGMA user_version = 1;\nCOMMIT;")
+    conn.execute(
+        "INSERT INTO sources (sha256, ext, original_filename, origin) "
+        "VALUES ('s', '.wav', 'a', 'file')"
+    )
+    conn.execute(
+        "INSERT INTO songs (id, source_sha256, title, pitch_semitones) VALUES ('x', 's', 'A', 2)"
+    )
+    conn.execute("INSERT INTO setlists (id, name) VALUES ('l', 'Set')")
+    conn.execute(
+        "INSERT INTO setlist_items (id, setlist_id, song_id, position) VALUES ('i', 'l', 'x', 0)"
+    )
+    assert db.migrate(conn) >= 2
+    song = conn.execute("SELECT * FROM songs WHERE id = 'x'").fetchone()
+    assert song["pitch_semitones"] == 2 and song["stem_volumes_json"] == "{}"
+    assert conn.execute("SELECT COUNT(*) FROM setlist_items").fetchone()[0] == 1
+    conn.execute("UPDATE songs SET separation_mode = 'stems' WHERE id = 'x'")
+    assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+    conn.execute("DELETE FROM songs WHERE id = 'x'")  # cascades again once migrated
+    assert conn.execute("SELECT COUNT(*) FROM setlist_items").fetchone()[0] == 0
+
+
 def test_refuses_newer_schema(tmp_path):
     conn = db.connect(tmp_path / "x.sqlite3")
     conn.execute("PRAGMA user_version = 999")

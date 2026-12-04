@@ -291,7 +291,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Setlist Item Audio */
+        /**
+         * Setlist Item Audio
+         * @description The prepared song, or with `stem` one of its stems (stems mode) for the show mixer.
+         */
         get: operations["setlist_item_audio_setlists__setlist_id__items__item_id__audio_get"];
         put?: never;
         post?: never;
@@ -604,6 +607,18 @@ export interface components {
              * @enum {string}
              */
             format: "wav24" | "wav16" | "wav48" | "mp3";
+            /**
+             * Stems
+             * @default false
+             */
+            stems: boolean;
+            /**
+             * Stem Labels
+             * @default {}
+             */
+            stem_labels: {
+                [key: string]: string;
+            };
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -705,7 +720,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "instrumental" | "karaoke";
+            mode: "instrumental" | "karaoke" | "stems";
             /**
              * Tier
              * @enum {string}
@@ -781,6 +796,11 @@ export interface components {
             eta_s?: number | null;
             /** Error Code */
             error_code?: string | null;
+            /**
+             * Quick
+             * @default false
+             */
+            quick: boolean;
         };
         /** Segment */
         Segment: {
@@ -913,6 +933,11 @@ export interface components {
             /** Error Code */
             error_code?: string | null;
             loudness?: components["schemas"]["Loudness"] | null;
+            /**
+             * Stems
+             * @default []
+             */
+            stems: components["schemas"]["SetlistStem"][];
         };
         /** SetlistItemIn */
         SetlistItemIn: {
@@ -944,6 +969,16 @@ export interface components {
             tempo_ratio: number;
             /** Edited */
             edited: boolean;
+        };
+        /** SetlistStem */
+        SetlistStem: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "instrumental" | "vocals" | "drums" | "bass" | "other";
+            /** Volume */
+            volume: number;
         };
         /** SetlistSummary */
         SetlistSummary: {
@@ -991,7 +1026,7 @@ export interface components {
              * Separation Mode
              * @enum {string}
              */
-            separation_mode: "instrumental" | "keep_backing_vocals" | "original";
+            separation_mode: "instrumental" | "keep_backing_vocals" | "stems" | "original";
             /**
              * Quality
              * @enum {string}
@@ -1009,6 +1044,13 @@ export interface components {
             /** Bpm */
             bpm: number | null;
             edits: components["schemas"]["EditList"];
+            /**
+             * Stem Volumes
+             * @default {}
+             */
+            stem_volumes: {
+                [key: string]: number;
+            };
             /** Output Duration S */
             output_duration_s: number;
             stretched: components["schemas"]["RenderState"];
@@ -1023,7 +1065,7 @@ export interface components {
             /** Artist */
             artist?: string | null;
             /** Separation Mode */
-            separation_mode?: ("instrumental" | "keep_backing_vocals" | "original") | null;
+            separation_mode?: ("instrumental" | "keep_backing_vocals" | "stems" | "original") | null;
             /** Quality */
             quality?: ("fast" | "best") | null;
             /** Pitch Semitones */
@@ -1033,6 +1075,10 @@ export interface components {
             /** Preserve Formants */
             preserve_formants?: boolean | null;
             edits?: components["schemas"]["EditList"] | null;
+            /** Stem Volumes */
+            stem_volumes?: {
+                [key: string]: number;
+            } | null;
         };
         /** Storage */
         Storage: {
@@ -1436,7 +1482,7 @@ export interface operations {
     song_audio_songs__song_id__audio_get: {
         parameters: {
             query?: {
-                stem?: "original" | "instrumental" | "vocals" | "edit_base" | "final";
+                stem?: "original" | "instrumental" | "vocals" | "drums" | "bass" | "other" | "edit_base" | "final";
             };
             header?: never;
             path: {
@@ -1469,7 +1515,7 @@ export interface operations {
     song_peaks_songs__song_id__peaks_get: {
         parameters: {
             query?: {
-                stem?: "original" | "instrumental" | "vocals" | "edit_base" | "final";
+                stem?: "original" | "instrumental" | "vocals" | "drums" | "bass" | "other" | "edit_base" | "final";
             };
             header?: never;
             path: {
@@ -1807,7 +1853,9 @@ export interface operations {
     };
     setlist_item_audio_setlists__setlist_id__items__item_id__audio_get: {
         parameters: {
-            query?: never;
+            query?: {
+                stem?: ("instrumental" | "vocals" | "drums" | "bass" | "other") | null;
+            };
             header?: never;
             path: {
                 setlist_id: string;

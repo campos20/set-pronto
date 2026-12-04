@@ -102,6 +102,8 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         "audio_separator.separator",
         "audio_separator.separator.architectures.mdx_separator",
         "audio_separator.separator.architectures.mdxc_separator",
+        "audio_separator.separator.architectures.demucs_separator",
+        "audio_separator.separator.uvr_lib_v5.demucs.apply",
         "set_pronto.jobs.handlers.import_audio",
         "set_pronto.jobs.handlers.model_download",
         "set_pronto.jobs.handlers.separate",

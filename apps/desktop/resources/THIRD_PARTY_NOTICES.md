@@ -18,5 +18,6 @@ Set Pronto is licensed under the GNU General Public License v3.0 (see LICENSE).
 | Electron / Chromium | MIT / BSD-style | https://github.com/electron/electron |
 | React, i18next, TanStack Query | MIT | https://react.dev · https://www.i18next.com · https://tanstack.com/query |
 
-AI separation models are not bundled. They are downloaded on demand from the Hugging Face Hub, and each
-model's license is shown in the Model Manager.
+AI separation models are not bundled. They are downloaded on demand (vocal-removal models from the Hugging Face
+Hub, the Demucs instrument-separation models from Meta's public download server), and each model's license is
+shown in the Model Manager.

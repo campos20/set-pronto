@@ -128,6 +128,9 @@ class NormalizationResult:
     lufs_after: float
     true_peak_after: float
     gain_db: float
+    # Per-sample linear gain that was applied: with stems, apply it to every stem
+    # (`apply_gain_curve`) so they still sum to the normalized mix.
+    curve: np.ndarray
 
 
 def target_gain_db(lufs: float, target_lufs: float) -> float:
@@ -165,7 +168,7 @@ def normalize(
     curve, gain, lufs = _limited_gain(audio, sample_rate, target_lufs, true_peak_db_max)
     out = apply_gain_curve(audio, curve)
     return NormalizationResult(
-        out, lufs, tp, integrated_lufs(out, sample_rate), true_peak_db(out), gain
+        out, lufs, tp, integrated_lufs(out, sample_rate), true_peak_db(out), gain, curve
     )
 
 

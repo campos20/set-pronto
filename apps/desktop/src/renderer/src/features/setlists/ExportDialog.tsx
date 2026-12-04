@@ -6,13 +6,16 @@ import { ProgressBar } from '../../components/Progress'
 
 const FORMATS = ['wav24', 'wav16', 'wav48', 'mp3'] as const
 
-type Props = { open: boolean; setlistId: string; onClose: () => void }
+const STEM_NAMES = ['vocals', 'drums', 'bass', 'other'] as const
 
-export function ExportDialog({ open, setlistId, onClose }: Props) {
+type Props = { open: boolean; setlistId: string; hasStems: boolean; onClose: () => void }
+
+export function ExportDialog({ open, setlistId, hasStems, onClose }: Props) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
   const [format, setFormat] = useState<(typeof FORMATS)[number]>('wav24')
   const [folder, setFolder] = useState<string | null>(null)
+  const [stems, setStems] = useState(false)
   const [jobId, setJobId] = useState<string | null>(null)
   const exporter = useApiMutation(setlistsApi.exportTo, SETLIST_KEYS)
   const jobs = useJobs()
@@ -32,7 +35,12 @@ export function ExportDialog({ open, setlistId, onClose }: Props) {
 
   const start = () => {
     if (!folder) return
-    exporter.mutate({ id: setlistId, destDir: folder, format }, { onSuccess: (r) => setJobId(r.job_id) })
+    // Stem files are named in the user's language.
+    const stemLabels = Object.fromEntries(STEM_NAMES.map((n) => [n, t(`stems.${n}`)]))
+    exporter.mutate(
+      { id: setlistId, destDir: folder, format, stems: hasStems && stems, stemLabels },
+      { onSuccess: (r) => setJobId(r.job_id) }
+    )
   }
   const doneFolder = job?.status === 'done' ? String(job.result?.folder ?? '') : null
 
@@ -57,6 +65,15 @@ export function ExportDialog({ open, setlistId, onClose }: Props) {
           <span className="muted small path">{folder ?? t('export.no_folder')}</span>
         </div>
         <p className="muted small">{t('export.hint')}</p>
+        {hasStems && (
+          <label className="row-inline">
+            <input type="checkbox" checked={stems} onChange={(e) => setStems(e.target.checked)} disabled={!!jobId} />
+            <span>
+              {t('export.stems')}
+              <span className="muted small block">{t('export.stems_hint')}</span>
+            </span>
+          </label>
+        )}
         {job && job.status !== 'done' && job.status !== 'failed' && <ProgressBar value={job.status === 'running' ? job.progress : null} label={t('export.exporting')} />}
         {doneFolder && <p className="ok">✓ {t('export.done')}</p>}
         {(job?.status === 'failed' || exporter.error) && (

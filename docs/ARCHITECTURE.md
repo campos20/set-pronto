@@ -8,7 +8,7 @@ Status: approved v1 plan. Update this file when structure or behavior changes.
 |---|---|
 | Primary target | macOS arm64 (MacBook Pro M1, 8 GB RAM). Windows x64 and Linux x64 must build and run. No Intel macOS build: PyTorch has no x86_64 macOS wheels after 2.2. |
 | UI language | pt-BR default, English selectable. |
-| v1 scope | Vocal removal only: modes `instrumental` and `keep_backing_vocals` (karaoke models). The vocals stem is kept and can be played or exported as a guide. Stems-ready data model. |
+| Separation modes | `instrumental` and `keep_backing_vocals` (karaoke models): the vocals stem is kept and can be played as a guide. `stems`: vocals, drums, bass, other (Demucs), each with a saved volume per song, a live fader in the show and optional per-stem export. |
 | Live output | System default output (headphone out to PA). One output abstraction so a device picker can be added later. |
 | Working format | 44.1 kHz float32 WAV internally. |
 | Export | WAV 44.1 kHz 24-bit default. Options: 48 kHz, 16-bit, MP3 320. Numbered files per setlist. |
@@ -56,7 +56,7 @@ API types are generated from FastAPI's OpenAPI schema (`openapi-typescript`).
 original ──sha256──► sources/<sha>.<ext>                         (never modified)
   │ separate(model_id, model_ver)             key = sha + model + ver
   ▼
-stems/<key>/{instrumental,vocals}.wav
+stems/<key>/{instrumental,vocals}.wav   (stems mode: {vocals,drums,bass,other}.wav)
   │ pitch/tempo (Rubber Band CLI, R3)         key = stem + pitch + tempo + formant + RB version
   ▼
 stretched/<key>.wav
@@ -76,6 +76,15 @@ renders/normalized/<key>.wav                key = final + target LUFS + target T
   hear the final version (and later for setlists). Beat detection (librosa) runs as a light job after import.
 - With stems, gain is computed on the mix and applied to every stem.
 
+**Stems mode.** Every stem goes through `stretched` and `final` on its own, keyed exactly like a single file, so
+the keys do not depend on the volumes. The song's `base` and `stretched` are *mixes* of the stems at the song's
+volumes (`renders/stemmix/<key>.wav`, key = stem keys + volumes, written block by block in `audio/mix.py`); the
+editor, waveform and the song's `final` work on them unchanged. Previews mix 20 s excerpts of the stems.
+`normalized` sums the stems' finals at their volumes, normalizes that mix and applies the same gain curve to each
+stem: `renders/normalized/<key>/<stem>.wav` (unity gain), written before the mix `<key>.wav`, so an existing mix
+means every stem exists. The stems at their volumes sum to the normalized mix. Changing a volume costs a new mix and
+a new normalization, never a Rubber Band run. Muted stems are still stretched: the show mixer can bring them back.
+
 ## 3. Models
 
 `backend/set_pronto/separation/registry.yaml` lists each model: `id, version, label_key, mode (instrumental|karaoke),
@@ -86,16 +95,21 @@ Adding an entry makes it appear in the Model Manager without UI changes. The reg
 |---|---|---|
 | instrumental | UVR-MDX-NET-Inst_HQ_4 (ONNX, 59 MB) | BS-Roformer viperx ep_317 (639 MB) |
 | karaoke (keep backing vocals) | UVR_MDXNET_KARA_2 (ONNX, 53 MB) | Mel-Roformer karaoke aufr33/viperx (913 MB) |
+| stems (vocals, drums, bass, other) | Demucs v4 `htdemucs` (84 MB, MIT) | Demucs v4 `htdemucs_ft` (4 × 84 MB, MIT, ~4× slower) |
 
 **Sources.** Weights come from the Hugging Face Hub (`nomadkaraoke/public_uvr_models`, maintained by the
-audio-separator author), pinned to a commit. The Roformer YAML configs and the three UVR parameter tables
+audio-separator author), pinned to a commit. Demucs weights come from Meta's download server
+(`dl.fbaipublicfiles.com/demucs/…`, file names carry their hash) and their small bag-of-models YAML from UVR's
+GitHub release; all pinned by SHA-256 like every other file. The Roformer YAML configs and the three UVR parameter tables
 audio-separator needs are only published on GitHub, so they are pinned to immutable URLs (release assets / a commit).
 Every file has a SHA-256 in the registry, verified before the file is moved into place. Downloads resume after
 interruption (`.part` + HTTP Range). Files sit flat in `<cache>/models`, where audio-separator finds them and never
 downloads anything itself, so separation works offline.
 
 **Adapter.** `SeparatorAdapter.separate(audio_path, out_dir, progress) -> {stem: path}`. The audio-separator adapter
-reports progress by intercepting the engine's `tqdm` loops (`engine_passes` splits it across passes).
+reports progress by intercepting the engine's `tqdm` loops (`engine_passes` splits it across passes; Demucs runs one
+loop per shift (2) per model of the bag). Measured on Apple Silicon (M-series, MPS): `htdemucs` separates an 8 s clip
+in ~10 s including model load.
 
 **Device.** Torch: CUDA → MPS → CPU. ONNX: CoreML only with ≥ 12 GB RAM. Measured with Inst_HQ_4 on Apple Silicon,
 peak RSS does not depend on song length:
@@ -141,10 +155,19 @@ means patching library internals; not done.
   separation, the setlist shows the separation's progress.
 - **Live player** is driven by a pure state machine (`features/player/machine.ts`): `ready → playing ⇄ paused`,
   then `gap` (auto-advance countdown: play now / wait) or cue the next song (stop and wait), `finished` after the last
-  one. Interrupting a playing song or leaving asks first; a lock leaves only play/pause and next. Two `<audio>`
-  elements alternate so the next song is already loaded. While open, Electron prevents display sleep.
+  one. Interrupting a playing song or leaving asks first; a lock leaves only play/pause and next. Two decks
+  (`features/player/decks.ts`) alternate so the next song is already loaded: a streamed `<audio>` for single-file
+  songs, or for stems-mode songs every normalized stem as a Web Audio buffer started on the same audio-clock instant
+  (`lib/multitrack.ts`; separate `<audio>` elements could drift apart). The show mixer (`features/player/mixer.ts`,
+  unit-tested) starts each song at its saved volumes; live changes are per song, not saved, locked by the lock, and
+  never interrupt the music. Decoded stems cost ~85 MB per stem for a 4-minute song (current + next song ≈ 700 MB
+  with four stems), so a deck releases its buffers as soon as its song is no longer current or next. While open,
+  Electron prevents display sleep.
 - **Export**: job writing `<folder>/<setlist>/01 - Title.ext` as WAV 24-bit 44.1 kHz (default), WAV 16-bit
-  (triangular dither), WAV 24-bit 48 kHz, or MP3 320; never overwrites an existing non-empty folder.
+  (triangular dither), WAV 24-bit 48 kHz, or MP3 320; never overwrites an existing non-empty folder. Optionally,
+  every stems-mode song also gets `01 - Title/01 - Title - <Stem>.ext`, each stem at its show volume (ffmpeg
+  `volume` filter, before dithering) so the files sum to the song; muted stems are left out. Stem file names come
+  from the renderer, in the user's language.
 
 ## 6. YouTube, updates and maintenance
 
@@ -180,7 +203,7 @@ means patching library internals; not done.
 | Table | Key columns |
 |---|---|
 | `sources` | `sha256` PK, ext, original_filename, origin, origin_url, duration_s, sample_rate, channels, imported_at |
-| `songs` | `id`, `source_sha256`, title, artist, separation_mode, quality, pitch_semitones, tempo_ratio, preserve_formants, edits_json, bpm, timestamps |
+| `songs` | `id`, `source_sha256`, title, artist, separation_mode, quality, pitch_semitones, tempo_ratio, preserve_formants, edits_json, stem_volumes_json, bpm, timestamps |
 | `separations` | UNIQUE(source_sha256, model_id, model_version), status, stems_json |
 | `renders` | `cache_key` PK, song_id, kind, path, params_json, lufs/tp before/after, gain_db, last_used_at |
 | `setlists` | `id`, name, between_songs, gap_s, target_lufs, target_tp |
@@ -189,7 +212,11 @@ means patching library internals; not done.
 | `installed_models` | model_id, files, size_bytes, installed_at |
 | `settings` | key, value_json |
 
-Library layout: `sources/<sha256><ext>` (original, never modified), `stems/<key>/{instrumental,vocals}.wav`,
+Migrations run with foreign keys off (checked with `PRAGMA foreign_key_check` before each commit) because SQLite
+can only change a CHECK constraint by rebuilding the table, and dropping `songs` with keys on would cascade.
+
+Library layout: `sources/<sha256><ext>` (original, never modified), `stems/<key>/{instrumental,vocals}.wav` (stems
+mode: one file per stem), `renders/stemmix/<key>.wav`, `renders/normalized/<key>/<stem>.wav`,
 `peaks/source-<sha>.json` and `peaks/stem-<key>-<stem>.json` (min/max at 50 per second). Songs keep a reference to their
 source, so importing the same file twice reuses it.
 
@@ -205,6 +232,7 @@ in the renderer. On startup, `running` jobs go back to `queued`.
 3. **Pitch/tempo and editor.** ✅
 4. **Setlists, normalization, live player, export.** ✅
 5. **YouTube import, updates, polish, README with screenshots.** ✅
+6. **Instrument separation (stems), per-stem volumes, show mixer, stems export.** ✅
 
 ## Risks
 
@@ -213,4 +241,6 @@ in the renderer. On startup, `running` jobs go back to `queued`.
 
 - PyInstaller size and time with torch/numba/onnxruntime (measured in M1).
 - Roformer ("Best") on 8 GB: shown with a low-memory warning below 16 GB (`min_ram_gb`); not yet measured on 8 GB.
+- Demucs on 8 GB (`min_ram_gb: 8`) and the show's decoded stems (~700 MB for two 4-minute, 4-stem songs) are not yet
+  measured on the M1 8 GB target.
 - Rubber Band on Linux is built from source in CI (static, WAV-only libsndfile); it only runs where CI runs it.

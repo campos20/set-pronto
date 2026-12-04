@@ -181,7 +181,11 @@ export function SetlistDetail({ setlist, onPlay, onDeleted, onDuplicated }: Prop
                 <span className="muted small">
                   {[
                     item.song.artist,
-                    item.song.separation_mode !== 'original' ? t('setlists.badge_no_vocals') : null,
+                    item.song.separation_mode === 'stems'
+                      ? t('setlists.stems_chip')
+                      : item.song.separation_mode !== 'original'
+                        ? t('setlists.badge_no_vocals')
+                        : null,
                     item.song.pitch_semitones ? t('setlists.badge_key', { st: item.song.pitch_semitones > 0 ? `+${item.song.pitch_semitones}` : item.song.pitch_semitones }) : null,
                     item.song.tempo_ratio !== 1 ? `${Math.round(item.song.tempo_ratio * 100)}%` : null,
                     item.song.edited ? t('setlists.badge_edited') : null,
@@ -273,7 +277,7 @@ export function SetlistDetail({ setlist, onPlay, onDeleted, onDuplicated }: Prop
           })
         }}
       />
-      <ExportDialog open={exporting} setlistId={setlist.id} onClose={() => setExporting(false)} />
+      <ExportDialog open={exporting} setlistId={setlist.id} hasStems={setlist.items.some((i) => i.stems.length > 0)} onClose={() => setExporting(false)} />
       <ConfirmDialog
         open={consent !== null}
         title={t('separation.consent_title')}
