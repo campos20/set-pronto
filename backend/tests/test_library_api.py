@@ -79,6 +79,8 @@ def test_models_listing(client):
         ("instrumental", "best"),
         ("karaoke", "fast"),
         ("karaoke", "best"),
+        ("stems", "fast"),
+        ("stems", "best"),
     }
     assert all(not m["installed"] and m["size_on_disk"] == 0 for m in models)
     assert client.delete("/models/nope").json()["error_code"] == "model_unknown"

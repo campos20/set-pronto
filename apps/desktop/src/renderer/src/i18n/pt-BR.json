@@ -107,7 +107,9 @@
     "running": "Removendo voz… {{pct}}%",
     "queued": "Na fila",
     "waiting_model": "Baixando modelo…",
-    "failed": "Erro"
+    "failed": "Erro",
+    "ready_stems": "Separada",
+    "running_stems": "Separando… {{pct}}%"
   },
   "player": {
     "play": "Tocar",
@@ -157,8 +159,6 @@
     "quality_best": "Melhor qualidade (bem mais lenta)",
     "best_slow": "A melhor qualidade pode levar vários minutos por música e baixa um modelo grande.",
     "best_low_memory": "Este computador tem pouca memória para a melhor qualidade: pode ficar muito lento. Recomendamos a qualidade rápida.",
-    "start": "Remover voz",
-    "start_karaoke": "Remover voz principal",
     "queued": "Aguardando a vez…",
     "running": "Removendo a voz…",
     "downloading_model": "Baixando o modelo de IA (só na primeira vez)…",
@@ -170,11 +170,21 @@
     "consent_confirm": "Baixar ({{size}}) e remover voz",
     "cancel_title": "Cancelar a remoção de voz?",
     "cancel_body": "O progresso desta música será perdido.",
-    "cancel_confirm": "Sim, cancelar"
+    "cancel_confirm": "Sim, cancelar",
+    "mode_stems": "Separar os instrumentos",
+    "mode_stems_hint": "Voz, bateria, baixo e o resto, cada um com seu volume no show.",
+    "start_instrumental": "Remover voz",
+    "start_keep_backing_vocals": "Remover voz principal",
+    "start_stems": "Separar instrumentos",
+    "start_original": "Remover voz",
+    "running_stems": "Separando os instrumentos…",
+    "done_stems": "Pronto! Ajuste o volume de cada parte abaixo.",
+    "consent_body_stems": "Para separar os instrumentos, o Set Pronto precisa baixar um modelo de inteligência artificial ({{size}}). Isso usa a internet.",
+    "consent_confirm_stems": "Baixar ({{size}}) e separar"
   },
   "models": {
     "title": "Modelos de IA",
-    "intro": "Os modelos fazem a separação da voz. São baixados uma vez e ficam guardados no computador.",
+    "intro": "Os modelos separam a voz e os instrumentos. São baixados uma vez e ficam guardados no computador.",
     "disk_used": "Espaço usado: {{size}}",
     "mode_instrumental": "Remove toda a voz",
     "mode_karaoke": "Mantém backing vocals",
@@ -195,7 +205,10 @@
     "mdx_inst_hq4": "Remoção de voz — rápida",
     "mdx_karaoke_2": "Voz principal (karaokê) — rápida",
     "bs_roformer_viperx": "Remoção de voz — melhor qualidade",
-    "mel_roformer_karaoke": "Voz principal (karaokê) — melhor qualidade"
+    "mel_roformer_karaoke": "Voz principal (karaokê) — melhor qualidade",
+    "mode_stems": "Separa voz, bateria, baixo e o resto",
+    "htdemucs": "Separar instrumentos — rápida",
+    "htdemucs_ft": "Separar instrumentos — melhor qualidade"
   },
   "jobs": {
     "title": "Tarefas",
@@ -293,7 +306,8 @@
     "go_vocals": "Ir para “Voz”",
     "needs_apply": "O tom ou o andamento mudou e ainda não foi aplicado.",
     "apply_now": "Aplicar agora",
-    "go_pitch": "Ir para “Tom e andamento”"
+    "go_pitch": "Ir para “Tom e andamento”",
+    "mixing": "Juntando as partes da música…"
   },
   "setlists": {
     "new": "Novo setlist",
@@ -350,7 +364,8 @@
     "ready_short": "Pronto",
     "play_show": "Tocar o show",
     "export": "Exportar arquivos…",
-    "consent_confirm": "Baixar ({{size}}) e preparar"
+    "consent_confirm": "Baixar ({{size}}) e preparar",
+    "stems_chip": "Instrumentos separados"
   },
   "export": {
     "title": "Exportar o setlist",
@@ -365,7 +380,9 @@
     "start": "Exportar",
     "exporting": "Exportando…",
     "done": "Arquivos exportados!",
-    "open_folder": "Mostrar na pasta"
+    "open_folder": "Mostrar na pasta",
+    "stems": "Exportar também cada instrumento separado",
+    "stems_hint": "Para músicas com instrumentos separados: uma pasta por música, com um arquivo por parte, no volume do show."
   },
   "youtube": {
     "label": "Link do YouTube",
@@ -398,7 +415,6 @@
     "downloader_update": "Atualizar o baixador",
     "downloader_now": "Atualizado para a versão {{version}}.",
     "downloader_latest": "Já está na versão mais nova.",
-    "updates": "Atualizações do Set Pronto",
     "help": "Ajuda",
     "help_hint": "Se algo der errado, copie as informações de diagnóstico e envie junto com os logs.",
     "copy_diagnostics": "Copiar informações de diagnóstico",
@@ -416,6 +432,36 @@
     "status_available": "Versão {{version}} disponível.",
     "status_downloading": "Baixando a versão {{version}}… {{percent}}%",
     "status_ready": "Versão {{version}} pronta para instalar.",
-    "status_error": "Não foi possível verificar agora."
+    "status_error": "Não foi possível verificar agora.",
+    "status_disabled": "Esta é uma versão de desenvolvimento: atualizações só são verificadas no app instalado."
+  },
+  "mixer": {
+    "title": "Volume de cada parte",
+    "hint": "Esses volumes valem para o show e para a exportação. Mudou? O setlist prepara a música de novo.",
+    "volume_of": "Volume: {{stem}}",
+    "mute": "Silenciar",
+    "unmute": "Ativar",
+    "solo": "Só esta",
+    "solo_hint": "Ouvir só esta parte (não muda o show)",
+    "loading": "Carregando…",
+    "seek": "Posição na música",
+    "reset": "Voltar ao volume salvo",
+    "live_title": "Volume de cada parte",
+    "live_hint": "Vale só para este show; da próxima vez volta o volume salvo na música.",
+    "load_error": "Não foi possível carregar as partes desta música."
+  },
+  "stems": {
+    "vocals": "Voz",
+    "drums": "Bateria",
+    "bass": "Baixo",
+    "other": "Outros instrumentos"
+  },
+  "about": {
+    "title": "Sobre o Set Pronto",
+    "version": "Versão {{version}}",
+    "development": "Versão de desenvolvimento",
+    "prerelease": "Pré-lançamento",
+    "license": "Software livre (GPL-3.0)",
+    "open": "Sobre o Set Pronto e atualizações"
   }
 }

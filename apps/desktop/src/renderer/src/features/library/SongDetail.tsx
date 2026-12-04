@@ -9,6 +9,7 @@ import { Editor } from '../editor/Editor'
 import { PitchTempoCard } from '../editor/PitchTempoCard'
 import { EditorGate } from '../editor/EditorGate'
 import { SeparationCard } from './SeparationCard'
+import { StemMixer } from './StemMixer'
 
 type Tab = 'vocals' | 'pitch' | 'edit'
 
@@ -20,6 +21,7 @@ export function SongDetail({ song, onDeleted }: { song: Song; onDeleted: () => v
   const tabs: Tab[] = ['vocals', 'pitch', 'edit']
   const ready = song.separation.status === 'ready'
   const available: Stem[] = ready ? ['original', 'instrumental', 'vocals'] : ['original']
+  const stemsMixer = ready && song.separation_mode === 'stems'
 
   return (
     <article className="song-detail" aria-labelledby="song-title">
@@ -55,7 +57,11 @@ export function SongDetail({ song, onDeleted }: { song: Song; onDeleted: () => v
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="tab-panel">
         {tab === 'vocals' && (
           <>
-            <StemPlayer songId={song.id} available={available} preferred={ready ? 'instrumental' : 'original'} />
+            {stemsMixer ? (
+              <StemMixer song={song} />
+            ) : (
+              <StemPlayer songId={song.id} available={available} preferred={ready ? 'instrumental' : 'original'} />
+            )}
             <SeparationCard song={song} />
           </>
         )}

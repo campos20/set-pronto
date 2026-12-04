@@ -84,6 +84,14 @@ class Services:
         )
         if ready:
             return {"status": "ready"}
+        # Stems mode with pitch/tempo already applied to every stem (or not needed): only a
+        # mix of the stems is missing, which the UI may start without asking.
+        quick = (
+            target == "stretched"
+            and plan.is_stems
+            and not plan.needs_separation
+            and (not plan.needs_stretch or pipeline.stems_stretched_ready(plan))
+        )
         conn = self.db.conn()
         active = jobs_repo.find_jobs(conn, "render", ACTIVE, song_id=song["id"], key=key)
         if active:
@@ -101,7 +109,7 @@ class Services:
                 "job_id": failed[0]["id"],
                 "error_code": failed[0]["error_code"],
             }
-        return {"status": "blocked" if plan.needs_separation else "none"}
+        return {"status": "blocked" if plan.needs_separation else "none", "quick": quick}
 
     def song_view(self, song: Any) -> dict[str, Any]:
         model = self.registry.model_for(song["separation_mode"], song["quality"])
@@ -123,6 +131,7 @@ class Services:
             "preserve_formants": settings.preserve_formants,
             "bpm": song["bpm"],
             "edits": json.loads(settings.edits_json),
+            "stem_volumes": pipeline.stem_volumes(model, settings.stem_volumes_json),
             "output_duration_s": settings.edits.output_duration(
                 source_duration, settings.tempo_ratio
             ),
@@ -154,6 +163,12 @@ class Services:
             ):
                 raise AppError("edits_out_of_range")
             fields["edits_json"] = edits.model_dump_json()
+        if fields.get("stem_volumes") is not None:
+            song = library_repo.get_song(self.db.conn(), song_id)
+            volumes = pipeline.parse_volumes(song["stem_volumes_json"])
+            volumes.update({k: round(float(v), 3) for k, v in fields.pop("stem_volumes").items()})
+            fields["stem_volumes_json"] = json.dumps(volumes, sort_keys=True)
+        fields.pop("stem_volumes", None)
         if "preserve_formants" in fields and fields["preserve_formants"] is not None:
             fields["preserve_formants"] = int(bool(fields["preserve_formants"]))
         library_repo.update_song(self.db.conn(), song_id, fields)
@@ -210,7 +225,12 @@ class Services:
         state = self._render_state(song, plan, target)
         if state["status"] in ("ready", "queued", "running"):
             return {"status": state["status"], "job_id": state.get("job_id")}
-        if target == "stretched" and not plan.needs_stretch and not plan.needs_separation:
+        if (
+            target == "stretched"
+            and not plan.needs_stretch
+            and not plan.needs_separation
+            and not plan.is_stems  # stems mode: the mix of the stems must be written first
+        ):
             return {"status": "ready", "job_id": None}
 
         depends_on: list[str] = []
@@ -296,7 +316,10 @@ class Services:
         if dest.is_file():
             return dest
         excerpt = out_dir / f"{key}.src.wav"
-        audio.extract_excerpt(plan.base_path, excerpt, start_s, duration_s)
+        if plan.is_stems:
+            self._stems_excerpt(plan, excerpt, start_s, duration_s)
+        else:
+            audio.extract_excerpt(plan.base_path, excerpt, start_s, duration_s)
         try:
             if needs_stretch(semitones, tempo_ratio):
                 rb.stretch(excerpt, dest, semitones, tempo_ratio, preserve_formants, engine="fine")
@@ -308,6 +331,24 @@ class Services:
         for old in previews[:-10]:
             old.unlink(missing_ok=True)
         return dest
+
+    @staticmethod
+    def _stems_excerpt(plan: pipeline.Plan, dest: Path, start_s: float, duration_s: float) -> None:
+        """Stems mode: the excerpt of every stem, mixed at the song's volumes (a few seconds, so
+        it is fine in the API process; the whole-song mix is written by render jobs)."""
+        from ..audio.mix import mix_files
+
+        parts = []
+        try:
+            for stem in plan.stems:
+                assert stem.base_path is not None
+                part = dest.with_name(f"{dest.stem}.{stem.name}.wav")
+                audio.extract_excerpt(stem.base_path, part, start_s, duration_s)
+                parts.append((part, stem.volume))
+            mix_files(parts, dest)
+        finally:
+            for part, _ in parts:
+                part.unlink(missing_ok=True)
 
     # ---- import -------------------------------------------------------------------------------
 

@@ -6,7 +6,10 @@ import { useApiMutation, useConnection, useJobs } from '../../api/hooks'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ProgressBar } from '../../components/Progress'
 import { formatBytes } from '../../lib/format'
+import { isPrerelease, useAppInfo } from './useAppInfo'
 import { useUpdates } from './useUpdates'
+
+const PLATFORMS: Record<string, string> = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }
 
 type Storage = { library_bytes: number; models_bytes: number; cleanable_bytes: number }
 type Downloader = { version: string | null; updated: boolean }
@@ -19,6 +22,7 @@ export function SystemPanel() {
   const downloader = useQuery({ queryKey: ['downloader'], queryFn: () => apiGet<Downloader>(conn, '/system/downloader') })
   const jobs = useJobs()
   const updates = useUpdates()
+  const appInfo = useAppInfo()
   const [confirmClean, setConfirmClean] = useState(false)
   const [copied, setCopied] = useState(false)
   const cleanup = useApiMutation((c) => api<{ freed_bytes: number }>(c, 'POST', '/system/cleanup'), [['storage']])
@@ -50,6 +54,43 @@ export function SystemPanel() {
 
   return (
     <div className="system-grid">
+      <section className="card about" aria-labelledby="about-title">
+        <h3 id="about-title">{t('about.title')}</h3>
+        <p className="about-version">
+          <strong>{t('about.version', { version: appInfo?.version ?? '…' })}</strong>
+          {appInfo && !appInfo.isPackaged && <span className="chip">{t('about.development')}</span>}
+          {appInfo && isPrerelease(appInfo.version) && <span className="chip">{t('about.prerelease')}</span>}
+        </p>
+        {appInfo && (
+          <p className="muted small">
+            {PLATFORMS[appInfo.platform] ?? appInfo.platform} · {appInfo.platform === 'darwin' && appInfo.arch === 'arm64' ? 'Apple Silicon' : appInfo.arch} ·{' '}
+            {t('about.license')}
+          </p>
+        )}
+        <p className="muted small" role="status">
+          {t(`updates.status_${updates.status}`, { version: 'version' in updates ? updates.version : '', percent: 'percent' in updates ? updates.percent : 0 })}
+        </p>
+        <div className="row">
+          <button
+            className="btn"
+            onClick={() => void window.setPronto.checkForUpdates()}
+            disabled={updates.status === 'disabled' || updates.status === 'checking' || updates.status === 'downloading'}
+          >
+            {t('updates.check')}
+          </button>
+          {updates.status === 'ready' && updates.canRestart && (
+            <button className="btn btn-primary" onClick={() => void window.setPronto.installUpdate()}>
+              {t('updates.restart')}
+            </button>
+          )}
+          {updates.status === 'available' && updates.mode === 'notify' && (
+            <button className="btn btn-primary" onClick={() => void window.setPronto.openReleasePage()}>
+              {t('updates.download_page')}
+            </button>
+          )}
+        </div>
+      </section>
+
       <section className="card">
         <h3>{t('system.storage')}</h3>
         <p className="muted small">{t('system.storage_usage', { library: size(storage.data?.library_bytes), models: size(storage.data?.models_bytes) })}</p>
@@ -80,26 +121,6 @@ export function SystemPanel() {
           <p className="ok small">✓ {dlJob.result?.updated ? t('system.downloader_now', { version: String(dlJob.result.version) }) : t('system.downloader_latest')}</p>
         )}
         {dlJob?.status === 'failed' && <p className="warning small">{t(`errors.${dlJob.error_code}`, { defaultValue: t('errors.internal_error') })}</p>}
-      </section>
-
-      <section className="card">
-        <h3>{t('system.updates')}</h3>
-        <p className="muted small">{t(`updates.status_${updates.status}`, { version: 'version' in updates ? updates.version : '', percent: 'percent' in updates ? updates.percent : 0 })}</p>
-        <div className="row">
-          <button className="btn" onClick={() => void window.setPronto.checkForUpdates()} disabled={updates.status === 'checking' || updates.status === 'downloading'}>
-            {t('updates.check')}
-          </button>
-          {updates.status === 'ready' && updates.canRestart && (
-            <button className="btn btn-primary" onClick={() => void window.setPronto.installUpdate()}>
-              {t('updates.restart')}
-            </button>
-          )}
-          {updates.status === 'available' && updates.mode === 'notify' && (
-            <button className="btn btn-primary" onClick={() => void window.setPronto.openReleasePage()}>
-              {t('updates.download_page')}
-            </button>
-          )}
-        </div>
       </section>
 
       <section className="card">

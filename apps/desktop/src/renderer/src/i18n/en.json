@@ -107,7 +107,9 @@
     "running": "Removing vocals… {{pct}}%",
     "queued": "Queued",
     "waiting_model": "Downloading model…",
-    "failed": "Error"
+    "failed": "Error",
+    "ready_stems": "Separated",
+    "running_stems": "Separating… {{pct}}%"
   },
   "player": {
     "play": "Play",
@@ -157,8 +159,6 @@
     "quality_best": "Best quality (much slower)",
     "best_slow": "Best quality can take several minutes per song and downloads a large model.",
     "best_low_memory": "This computer has little memory for best quality: it may be very slow. We recommend fast quality.",
-    "start": "Remove vocals",
-    "start_karaoke": "Remove lead vocal",
     "queued": "Waiting for its turn…",
     "running": "Removing the vocals…",
     "downloading_model": "Downloading the AI model (first time only)…",
@@ -170,11 +170,21 @@
     "consent_confirm": "Download ({{size}}) and remove vocals",
     "cancel_title": "Cancel vocal removal?",
     "cancel_body": "Progress for this song will be lost.",
-    "cancel_confirm": "Yes, cancel"
+    "cancel_confirm": "Yes, cancel",
+    "mode_stems": "Separate the instruments",
+    "mode_stems_hint": "Vocals, drums, bass and the rest, each with its own volume in the show.",
+    "start_instrumental": "Remove vocals",
+    "start_keep_backing_vocals": "Remove lead vocal",
+    "start_stems": "Separate instruments",
+    "start_original": "Remove vocals",
+    "running_stems": "Separating the instruments…",
+    "done_stems": "Done! Set each part's volume below.",
+    "consent_body_stems": "To separate the instruments, Set Pronto needs to download an artificial intelligence model ({{size}}). This uses the internet.",
+    "consent_confirm_stems": "Download ({{size}}) and separate"
   },
   "models": {
     "title": "AI models",
-    "intro": "Models do the vocal separation. They are downloaded once and kept on this computer.",
+    "intro": "Models separate the vocals and the instruments. They are downloaded once and kept on this computer.",
     "disk_used": "Space used: {{size}}",
     "mode_instrumental": "Removes all vocals",
     "mode_karaoke": "Keeps backing vocals",
@@ -195,7 +205,10 @@
     "mdx_inst_hq4": "Vocal removal — fast",
     "mdx_karaoke_2": "Lead vocal (karaoke) — fast",
     "bs_roformer_viperx": "Vocal removal — best quality",
-    "mel_roformer_karaoke": "Lead vocal (karaoke) — best quality"
+    "mel_roformer_karaoke": "Lead vocal (karaoke) — best quality",
+    "mode_stems": "Splits vocals, drums, bass and the rest",
+    "htdemucs": "Separate instruments — fast",
+    "htdemucs_ft": "Separate instruments — best quality"
   },
   "jobs": {
     "title": "Tasks",
@@ -293,7 +306,8 @@
     "go_vocals": "Go to “Vocals”",
     "needs_apply": "The key or tempo changed and has not been applied yet.",
     "apply_now": "Apply now",
-    "go_pitch": "Go to “Key and tempo”"
+    "go_pitch": "Go to “Key and tempo”",
+    "mixing": "Putting the song's parts together…"
   },
   "setlists": {
     "new": "New setlist",
@@ -350,7 +364,8 @@
     "ready_short": "Ready",
     "play_show": "Play the show",
     "export": "Export files…",
-    "consent_confirm": "Download ({{size}}) and prepare"
+    "consent_confirm": "Download ({{size}}) and prepare",
+    "stems_chip": "Separated instruments"
   },
   "export": {
     "title": "Export the setlist",
@@ -365,7 +380,9 @@
     "start": "Export",
     "exporting": "Exporting…",
     "done": "Files exported!",
-    "open_folder": "Show in folder"
+    "open_folder": "Show in folder",
+    "stems": "Also export each instrument separately",
+    "stems_hint": "For songs with separated instruments: one folder per song, with a file per part at its show volume."
   },
   "youtube": {
     "label": "YouTube link",
@@ -398,7 +415,6 @@
     "downloader_update": "Update the downloader",
     "downloader_now": "Updated to version {{version}}.",
     "downloader_latest": "Already on the newest version.",
-    "updates": "Set Pronto updates",
     "help": "Help",
     "help_hint": "If something goes wrong, copy the diagnostic info and send it with the logs.",
     "copy_diagnostics": "Copy diagnostic info",
@@ -416,6 +432,36 @@
     "status_available": "Version {{version}} available.",
     "status_downloading": "Downloading version {{version}}… {{percent}}%",
     "status_ready": "Version {{version}} ready to install.",
-    "status_error": "Could not check right now."
+    "status_error": "Could not check right now.",
+    "status_disabled": "This is a development build: updates are only checked in the installed app."
+  },
+  "mixer": {
+    "title": "Volume of each part",
+    "hint": "These volumes are used in the show and when exporting. If you change them, the setlist prepares the song again.",
+    "volume_of": "Volume: {{stem}}",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "solo": "Solo",
+    "solo_hint": "Listen to this part alone (does not change the show)",
+    "loading": "Loading…",
+    "seek": "Position in the song",
+    "reset": "Back to the saved volume",
+    "live_title": "Volume of each part",
+    "live_hint": "For this show only; next time the song's saved volume comes back.",
+    "load_error": "Could not load this song's parts."
+  },
+  "stems": {
+    "vocals": "Vocals",
+    "drums": "Drums",
+    "bass": "Bass",
+    "other": "Other instruments"
+  },
+  "about": {
+    "title": "About Set Pronto",
+    "version": "Version {{version}}",
+    "development": "Development build",
+    "prerelease": "Pre-release",
+    "license": "Free software (GPL-3.0)",
+    "open": "About Set Pronto and updates"
   }
 }

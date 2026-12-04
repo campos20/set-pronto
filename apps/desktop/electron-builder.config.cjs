@@ -26,6 +26,9 @@ module.exports = {
   mac: {
     target: ['dmg', 'zip'], // zip is what electron-updater uses on macOS
     category: 'public.app-category.music',
+    // PyTorch 2.15 and ONNX Runtime 1.32 only ship macOS 14+ builds (ONNX Runtime crashes on load on
+    // macOS 13). Declaring it makes macOS refuse to open the app with a clear message instead.
+    minimumSystemVersion: '14.0',
     identity: hasMacCert ? undefined : '-',
     hardenedRuntime: hasMacCert,
     notarize: canNotarize

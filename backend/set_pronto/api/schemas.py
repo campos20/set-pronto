@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -12,7 +12,10 @@ SeparationStatus = Literal["not_needed", "none", "queued", "running", "ready", "
 RenderStatus = Literal["none", "blocked", "queued", "running", "ready", "failed"]
 JobStatus = Literal["queued", "running", "done", "failed", "cancelled"]
 # edit_base: the audio the editor works on (after pitch/tempo); final: after the edit list too.
-Stem = Literal["original", "instrumental", "vocals", "edit_base", "final"]
+# drums/bass/other: stems mode only (vocals is in every separation mode).
+Stem = Literal["original", "instrumental", "vocals", "drums", "bass", "other", "edit_base", "final"]
+StemName = Literal["instrumental", "vocals", "drums", "bass", "other"]
+SeparationMode = Literal["instrumental", "keep_backing_vocals", "stems", "original"]
 
 
 class SeparationState(BaseModel):
@@ -33,6 +36,8 @@ class RenderState(BaseModel):
     progress: float | None = None
     eta_s: float | None = None
     error_code: str | None = None
+    # Only a mix of already processed stems is missing (stems mode): quick, no need to ask.
+    quick: bool = False
 
 
 class Song(BaseModel):
@@ -41,7 +46,7 @@ class Song(BaseModel):
     artist: str | None
     duration_s: float | None
     original_filename: str
-    separation_mode: Literal["instrumental", "keep_backing_vocals", "original"]
+    separation_mode: SeparationMode
     quality: Literal["fast", "best"]
     created_at: str
     separation: SeparationState
@@ -50,6 +55,8 @@ class Song(BaseModel):
     preserve_formants: bool
     bpm: float | None
     edits: EditList
+    # Stems mode: volume of every stem in the show mix (1 = as separated, 0 = muted).
+    stem_volumes: dict[str, float] = {}
     output_duration_s: float
     stretched: RenderState
     final: RenderState
@@ -59,12 +66,14 @@ class Song(BaseModel):
 class SongUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     artist: str | None = Field(default=None, max_length=200)
-    separation_mode: Literal["instrumental", "keep_backing_vocals", "original"] | None = None
+    separation_mode: SeparationMode | None = None
     quality: Literal["fast", "best"] | None = None
     pitch_semitones: float | None = Field(default=None, ge=-12, le=12)
     tempo_ratio: float | None = Field(default=None, ge=0.5, le=1.5)
     preserve_formants: bool | None = None
     edits: EditList | None = None
+    # Stems mode: only the stems given change.
+    stem_volumes: dict[StemName, Annotated[float, Field(ge=0, le=2)]] | None = None
 
 
 class RenderRequest(BaseModel):
@@ -109,7 +118,7 @@ class SeparationRequestResult(BaseModel):
 class Model(BaseModel):
     id: str
     label_key: str
-    mode: Literal["instrumental", "karaoke"]
+    mode: Literal["instrumental", "karaoke", "stems"]
     tier: Literal["fast", "best"]
     arch: str
     license: str
@@ -170,6 +179,11 @@ class SetlistSong(BaseModel):
     edited: bool
 
 
+class SetlistStem(BaseModel):
+    name: StemName
+    volume: float
+
+
 class SetlistItem(BaseModel):
     id: str
     position: int
@@ -183,6 +197,8 @@ class SetlistItem(BaseModel):
     eta_s: float | None = None
     error_code: str | None = None
     loudness: Loudness | None = None
+    # Stems mode: the show plays every stem (audio ?stem=<name>) at these volumes; empty otherwise.
+    stems: list[SetlistStem] = []
 
 
 class Setlist(BaseModel):
@@ -245,6 +261,10 @@ class PrepareResult(BaseModel):
 class ExportRequest(BaseModel):
     dest_dir: str = Field(min_length=1)
     format: Literal["wav24", "wav16", "wav48", "mp3"] = "wav24"
+    # Also write every stem of stems-mode songs, in a folder per song.
+    stems: bool = False
+    # File names for the stems, in the user's language (defaults: English names).
+    stem_labels: dict[StemName, Annotated[str, Field(min_length=1, max_length=40)]] = {}
 
 
 # ---- YouTube, downloader, storage -----------------------------------------------------------

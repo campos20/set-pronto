@@ -21,7 +21,7 @@ export function SeparationCard({ song }: { song: Song }) {
 
   const model = models.data?.find((m) => m.id === s.model_id)
   const busy = s.status === 'queued' || s.status === 'running'
-  const lowMemory = song.quality === 'best' && models.data?.some((m) => m.tier === 'best' && m.low_memory_warning)
+  const lowMemory = song.quality === 'best' && model?.low_memory_warning
 
   const start = async (allowDownload: boolean) => {
     try {
@@ -34,8 +34,9 @@ export function SeparationCard({ song }: { song: Song }) {
     }
   }
 
+  const stems = song.separation_mode === 'stems'
   const setMode = (mode: Mode) => update.mutate({ id: song.id, fields: { separation_mode: mode } })
-  const modes: Mode[] = ['instrumental', 'keep_backing_vocals', 'original']
+  const modes: Mode[] = ['instrumental', 'keep_backing_vocals', 'stems', 'original']
 
   return (
     <section className="card" aria-labelledby="sep-title">
@@ -74,7 +75,7 @@ export function SeparationCard({ song }: { song: Song }) {
 
       {s.status === 'none' && (
         <button className="btn btn-primary btn-big" onClick={() => void start(false)} disabled={separate.isPending}>
-          {song.separation_mode === 'keep_backing_vocals' ? t('separation.start_karaoke') : t('separation.start')}
+          {t(`separation.start_${song.separation_mode}`)}
         </button>
       )}
 
@@ -85,9 +86,9 @@ export function SeparationCard({ song }: { song: Song }) {
               ? t('separation.downloading_model')
               : s.status === 'queued'
                 ? t('separation.queued')
-                : t('separation.running')}
+                : t(stems ? 'separation.running_stems' : 'separation.running')}
           </p>
-          <ProgressBar value={s.status === 'running' ? (s.progress ?? 0) : null} label={t('separation.running')} />
+          <ProgressBar value={s.status === 'running' ? (s.progress ?? 0) : null} label={t(stems ? 'separation.running_stems' : 'separation.running')} />
           <div className="row row-between">
             {s.status === 'running' ? <Eta seconds={s.eta_s} /> : <span />}
             <button className="btn btn-small" onClick={() => setConfirmCancel(true)}>
@@ -98,7 +99,7 @@ export function SeparationCard({ song }: { song: Song }) {
         </div>
       )}
 
-      {s.status === 'ready' && <p className="ok">✓ {t('separation.done')}</p>}
+      {s.status === 'ready' && <p className="ok">✓ {t(stems ? 'separation.done_stems' : 'separation.done')}</p>}
 
       {s.status === 'failed' && (
         <div className="error-box" role="alert">
@@ -118,11 +119,11 @@ export function SeparationCard({ song }: { song: Song }) {
       <ConfirmDialog
         open={consent !== null}
         title={t('separation.consent_title')}
-        confirmLabel={t('separation.consent_confirm', { size: formatBytes(consent?.bytes ?? 0, i18n.language) })}
+        confirmLabel={t(stems ? 'separation.consent_confirm_stems' : 'separation.consent_confirm', { size: formatBytes(consent?.bytes ?? 0, i18n.language) })}
         onConfirm={() => void start(true)}
         onCancel={() => setConsent(null)}
       >
-        <p>{t('separation.consent_body', { size: formatBytes(consent?.bytes ?? 0, i18n.language) })}</p>
+        <p>{t(stems ? 'separation.consent_body_stems' : 'separation.consent_body', { size: formatBytes(consent?.bytes ?? 0, i18n.language) })}</p>
         {model && <p className="muted small">{t(model.label_key)}</p>}
         <p className="muted small">{t('separation.consent_once')}</p>
       </ConfirmDialog>

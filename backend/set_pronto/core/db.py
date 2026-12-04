@@ -50,16 +50,26 @@ def migrate(conn: sqlite3.Connection) -> int:
         raise RuntimeError(
             f"Database schema v{current} is newer than this app (v{latest}). Update Set Pronto."
         )
-    for number, name, sql in migrations:
-        if number <= current:
-            continue
-        log.info("Applying migration %s", name)
-        try:
-            conn.executescript(f"BEGIN;\n{sql}\nPRAGMA user_version = {number};\nCOMMIT;")
-        except Exception:
-            if conn.in_transaction:
-                conn.execute("ROLLBACK")
-            raise
+    # Table rebuilds (SQLite cannot alter a CHECK constraint) drop the old table; with foreign keys
+    # on, that would cascade-delete the rows referencing it. Keys are checked before each commit.
+    conn.execute("PRAGMA foreign_keys=OFF")
+    try:
+        for number, name, sql in migrations:
+            if number <= current:
+                continue
+            log.info("Applying migration %s", name)
+            try:
+                conn.executescript(f"BEGIN;\n{sql}\nPRAGMA user_version = {number};")
+                broken = conn.execute("PRAGMA foreign_key_check").fetchall()
+                if broken:
+                    raise RuntimeError(f"Migration {name} broke foreign keys: {broken[:5]}")
+                conn.execute("COMMIT")
+            except Exception:
+                if conn.in_transaction:
+                    conn.execute("ROLLBACK")
+                raise
+    finally:
+        conn.execute("PRAGMA foreign_keys=ON")
     return schema_version(conn)
 
 

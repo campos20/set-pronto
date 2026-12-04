@@ -18,7 +18,8 @@
     "fetch-binaries": "node scripts/fetch-binaries.mjs",
     "build:backend": "node scripts/build-backend.mjs",
     "dist": "electron-vite build && electron-builder --config electron-builder.config.cjs --publish never",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "set-version": "node scripts/set-version.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",

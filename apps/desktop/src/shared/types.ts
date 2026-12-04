@@ -14,7 +14,7 @@ export type AppInfo = {
 }
 
 export type UpdateState = (
-  | { status: 'idle' | 'checking' | 'none' }
+  | { status: 'idle' | 'disabled' | 'checking' | 'none' }
   | { status: 'available'; version: string; mode: 'off' | 'notify' | 'install'; url: string }
   | { status: 'downloading'; version: string; percent: number }
   | { status: 'ready'; version: string }

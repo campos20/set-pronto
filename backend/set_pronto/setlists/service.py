@@ -106,6 +106,7 @@ class SetlistService:
                         "edited": bool(settings.edits.segments),
                     },
                     "duration_s": duration,
+                    "stems": [{"name": p.name, "volume": p.volume} for p in plan.stems],
                     **state,
                 }
             )
@@ -209,19 +210,35 @@ class SetlistService:
         self.s.scheduler.wake()
         return {"queued": queued}
 
-    def item_audio(self, setlist_id: str, item_id: str) -> Path:
+    def item_audio(self, setlist_id: str, item_id: str, stem: str | None = None) -> Path:
+        """The prepared song (normalized mix), or with `stem` one stem of a stems-mode song."""
         sl = repo.get(self.conn, setlist_id)
         item = repo.get_item(self.conn, setlist_id, item_id)
         song = library_repo.get_song(self.conn, item["song_id"])
-        key = pipeline.normalized_key(self.s._plan(song), _target(sl))
+        plan = self.s._plan(song)
+        key = pipeline.normalized_key(plan, _target(sl))
         path = pipeline.normalized_path(self.s.paths, key)
         if not path.is_file():
             raise NotFound("setlist_item_not_ready")
-        return path
+        if stem is None:
+            return path
+        if plan.stem(stem) is None:
+            raise NotFound("stem_not_ready")
+        stem_path = pipeline.normalized_stem_path(self.s.paths, key, stem)
+        if not stem_path.is_file():
+            raise NotFound("setlist_item_not_ready")
+        return stem_path
 
     # ---- export -------------------------------------------------------------------------------
 
-    def export(self, setlist_id: str, dest_dir: str, fmt: str) -> dict[str, Any]:
+    def export(
+        self,
+        setlist_id: str,
+        dest_dir: str,
+        fmt: str,
+        stems: bool = False,
+        stem_labels: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
         if fmt not in EXPORT_FORMATS:
             raise AppError("export_format_unknown")
         dest = Path(dest_dir)
@@ -232,10 +249,26 @@ class SetlistService:
             raise Conflict("setlist_empty")
         if view["ready_count"] < view["item_count"]:
             raise Conflict("setlist_not_ready")
-        files = [
-            {"path": str(self.item_audio(setlist_id, i["id"])), "title": i["song"]["title"]}
-            for i in view["items"]
-        ]
+        labels = stem_labels or {}
+        files = []
+        for i in view["items"]:
+            entry: dict[str, Any] = {
+                "path": str(self.item_audio(setlist_id, i["id"])),
+                "title": i["song"]["title"],
+            }
+            if stems and i["stems"]:
+                # Each stem at its volume in the show mix (the files sum to the song); muted
+                # stems are left out.
+                entry["stems"] = [
+                    {
+                        "path": str(self.item_audio(setlist_id, i["id"], st["name"])),
+                        "label": safe_filename(labels.get(st["name"]) or st["name"].capitalize()),
+                        "volume": st["volume"],
+                    }
+                    for st in i["stems"]
+                    if st["volume"] > 0
+                ]
+            files.append(entry)
         job_id = jobs_repo.create_job(
             self.conn,
             "export",

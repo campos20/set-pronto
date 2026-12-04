@@ -187,12 +187,21 @@ def prepare_setlist(setlist_id: str, body: schemas.PrepareRequest, request: Requ
     responses={409: {"model": schemas.ErrorBody}},
 )
 def export_setlist(setlist_id: str, body: schemas.ExportRequest, request: Request):
-    return setlists(request).export(setlist_id, body.dest_dir, body.format)
+    return setlists(request).export(
+        setlist_id, body.dest_dir, body.format, body.stems, dict(body.stem_labels)
+    )
 
 
 @router.get("/setlists/{setlist_id}/items/{item_id}/audio")
-def setlist_item_audio(setlist_id: str, item_id: str, request: Request):
-    return FileResponse(setlists(request).item_audio(setlist_id, item_id), media_type="audio/wav")
+def setlist_item_audio(
+    setlist_id: str,
+    item_id: str,
+    request: Request,
+    stem: Annotated[schemas.StemName | None, Query()] = None,
+):
+    """The prepared song, or with `stem` one of its stems (stems mode) for the show mixer."""
+    path = setlists(request).item_audio(setlist_id, item_id, stem)
+    return FileResponse(path, media_type="audio/wav")
 
 
 # ---- system: downloader and storage ------------------------------------------------------------

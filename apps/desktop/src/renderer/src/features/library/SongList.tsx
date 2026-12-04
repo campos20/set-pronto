@@ -5,13 +5,14 @@ import { formatDuration } from '../../lib/format'
 export function StatusChip({ song }: { song: Song }) {
   const { t } = useTranslation()
   const s = song.separation
+  const stems = song.separation_mode === 'stems'
   switch (s.status) {
     case 'ready':
-      return <span className="chip chip-ok">✓ {t('status_chip.ready')}</span>
+      return <span className="chip chip-ok">✓ {t(stems ? 'status_chip.ready_stems' : 'status_chip.ready')}</span>
     case 'not_needed':
       return <span className="chip">{t('status_chip.original')}</span>
     case 'running':
-      return <span className="chip chip-busy">{t('status_chip.running', { pct: Math.round((s.progress ?? 0) * 100) })}</span>
+      return <span className="chip chip-busy">{t(stems ? 'status_chip.running_stems' : 'status_chip.running', { pct: Math.round((s.progress ?? 0) * 100) })}</span>
     case 'queued':
       return <span className="chip chip-busy">{s.waiting_for_model ? t('status_chip.waiting_model') : t('status_chip.queued')}</span>
     case 'failed':

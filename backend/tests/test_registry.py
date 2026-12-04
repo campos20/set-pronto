@@ -42,7 +42,7 @@ def reg(*models):
 
 def test_bundled_registry_is_valid_and_complete():
     r = load_registry()
-    for mode in ("instrumental", "keep_backing_vocals"):
+    for mode in ("instrumental", "keep_backing_vocals", "stems"):
         for tier in ("fast", "best"):
             m = r.model_for(mode, tier)
             assert m is not None and m.size > 0
@@ -60,6 +60,10 @@ def test_hf_url_uses_pinned_revision():
     [
         {"entry_file": "other.onnx"},
         {"outputs": {"instrumental": "I"}},
+        {"outputs": {"instrumental": "I", "vocals": "V", "drums": "D"}},  # 2-stem modes: exactly 2
+        {"mode": "stems", "outputs": {"vocals": "V"}},  # stems: two or more
+        {"mode": "stems", "outputs": {"instrumental": "I", "vocals": "V"}},
+        {"mode": "stems", "outputs": {"vocals": "V", "kazoo": "K"}},  # unknown stem name
         {"files": [{"name": "m1.onnx", "sha256": SHA, "size": 10}]},  # no source
         {
             "files": [
@@ -82,6 +86,16 @@ def test_invalid_models_are_rejected(bad):
 def test_one_model_per_mode_and_tier():
     with pytest.raises(ValidationError):
         reg(model(), model(id="m2"))
+
+
+def test_stems_models_map_to_the_stems_mode():
+    stems = model(id="s1", mode="stems", outputs={"vocals": "Vocals", "drums": "Drums"})
+    r = reg(model(), stems)
+    assert r.model_for("stems", "fast").id == "s1"
+    assert set(r.model_for("stems", "fast").stems) == {"vocals", "drums"}
+    assert r.model_for("instrumental", "fast").id == "m1"
+    with pytest.raises(NotFound):
+        r.model_for("stems", "best")
 
 
 def test_unknown_model():

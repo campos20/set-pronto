@@ -12,9 +12,12 @@ from pydantic import BaseModel, Field, model_validator
 from ..core.errors import NotFound
 from ..core.hashing import cache_key
 
-Mode = Literal["instrumental", "karaoke"]
+Mode = Literal["instrumental", "karaoke", "stems"]
 Tier = Literal["fast", "best"]
-SeparationMode = Literal["instrumental", "keep_backing_vocals", "original"]
+SeparationMode = Literal["instrumental", "keep_backing_vocals", "stems", "original"]
+MODES: tuple[Mode, ...] = ("instrumental", "karaoke", "stems")
+# Stem names a model may produce (also the API's stem names and the stems' file names).
+STEM_NAMES = ("instrumental", "vocals", "drums", "bass", "other")
 
 HF_RESOLVE = "https://huggingface.co/{repo}/resolve/{revision}/{path}"
 
@@ -72,9 +75,20 @@ class ModelSpec(BaseModel):
         names = [f.name for f in self.files]
         if self.entry_file not in names:
             raise ValueError(f"{self.id}: entry_file must be one of its files")
-        if not {"instrumental", "vocals"} <= set(self.outputs):
+        unknown = set(self.outputs) - set(STEM_NAMES)
+        if unknown:
+            raise ValueError(f"{self.id}: unknown stem names {sorted(unknown)}")
+        if self.mode == "stems":
+            if len(self.outputs) < 2 or "instrumental" in self.outputs:
+                raise ValueError(f"{self.id}: a stems model maps two or more instrument stems")
+        elif set(self.outputs) != {"instrumental", "vocals"}:
             raise ValueError(f"{self.id}: outputs must map 'instrumental' and 'vocals'")
         return self
+
+    @property
+    def stems(self) -> list[str]:
+        """Stem names in registry order (the order the mixer shows them)."""
+        return list(self.outputs)
 
     @property
     def size(self) -> int:
@@ -96,7 +110,7 @@ class Registry(BaseModel):
         ids = [m.id for m in self.models]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate model ids")
-        for mode in ("instrumental", "karaoke"):
+        for mode in MODES:
             for tier in ("fast", "best"):
                 if sum(1 for m in self.models if m.mode == mode and m.tier == tier) > 1:
                     raise ValueError(f"more than one model for {mode}/{tier}")
@@ -115,7 +129,9 @@ class Registry(BaseModel):
         """Model used for a song's settings. None when no separation is needed ('original')."""
         if separation_mode == "original":
             return None
-        mode: Mode = "karaoke" if separation_mode == "keep_backing_vocals" else "instrumental"
+        mode: Mode = {"keep_backing_vocals": "karaoke", "stems": "stems"}.get(
+            separation_mode, "instrumental"
+        )  # type: ignore[assignment]
         for m in self.models:
             if m.mode == mode and m.tier == tier:
                 return m

@@ -1,5 +1,6 @@
 // End-to-end smoke test of the built app (pnpm build first). Drives the real window with Playwright:
-// import → remove vocals (consent + real model download) → play the result → models and tasks views.
+// import → remove vocals (consent + real model download) → play the result → … → separate the
+// instruments, mix them, play the show with the live mixer, export the stems → models and tasks views.
 //
 //   node scripts/smoke.mjs <audio-file> <work-dir>
 //
@@ -45,6 +46,23 @@ const shot = async (name) => {
   console.log(`  📸 ${name}`)
 }
 const step = (msg) => console.log(`→ ${msg}`)
+const api = (method, path, body) =>
+  page.evaluate(
+    async ([method, path, body]) => {
+      const s = await window.setPronto.getBackendState()
+      const res = await fetch(`${s.baseUrl}${path}`, {
+        method,
+        headers: { 'X-Set-Pronto-Token': s.token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined
+      })
+      return res.status === 204 ? null : res.json()
+    },
+    [method, path, body]
+  )
+// The show player publishes its position (it plays through Web Audio, not <audio> elements).
+const livePosition = () => page.evaluate(() => Number(document.querySelector('.live')?.dataset.position ?? 0))
+const waitLivePosition = (seconds) =>
+  page.waitForFunction((s) => Number(document.querySelector('.live')?.dataset.position ?? 0) > s, seconds, { timeout: 30_000 })
 
 try {
   step('waiting for the backend')
@@ -175,17 +193,79 @@ try {
   await page.getByRole('button', { name: /^▶ (Tocar o show|Play the show)$/ }).click()
   await page.locator('.live').waitFor()
   await page.keyboard.press('Space')
-  await page.waitForFunction(() => [...document.querySelectorAll('.live audio')].some((a) => !a.paused && a.currentTime > 1), null, { timeout: 15_000 })
+  await waitLivePosition(1)
   await shot('11-live')
   await page.keyboard.press('ArrowRight')
   await page.getByRole('dialog').waitFor()
   await shot('12-live-confirm')
   await page.getByRole('dialog').getByRole('button', { name: /^(Cancelar|Cancel)$/ }).click()
-  const stillPlaying = await page.evaluate(() => [...document.querySelectorAll('.live audio')].some((a) => !a.paused))
-  if (!stillPlaying) throw new Error('cancelling the confirmation stopped the music')
+  const before = await livePosition()
+  await page.waitForTimeout(800)
+  if ((await livePosition()) <= before) throw new Error('cancelling the confirmation stopped the music')
   await page.keyboard.press('Escape')
   await page.getByRole('dialog').getByRole('button', { name: /^(Sim, sair|Yes, leave)$/ }).click()
   await page.locator('.live').waitFor({ state: 'detached' })
+
+  step('stems: separate the instruments, mix them, play the show with the live mixer, export')
+  await page.getByRole('button', { name: /^(Músicas|Songs)$/ }).click()
+  await page.locator('.song-row').first().click()
+  await page.getByRole('tab', { name: /^(Voz|Vocals)$/ }).click()
+  await page.getByText(/^(Separar os instrumentos|Separate the instruments)$/).click()
+  const stemsReady = page.getByText(/Pronto! Ajuste o volume|Done! Set each part/)
+  if (!(await stemsReady.isVisible())) {
+    await page.getByRole('button', { name: /^(Separar instrumentos|Separate instruments)$/ }).click()
+    const consent = page.getByRole('dialog')
+    if (await consent.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false)) {
+      await consent.getByRole('button', { name: /^(Baixar|Download)/ }).click()
+    }
+    const failed = page.locator('.error-box')
+    await Promise.race([
+      stemsReady.waitFor({ timeout: 15 * 60_000 }),
+      failed.waitFor({ timeout: 15 * 60_000 }).then(async () => {
+        throw new Error(`stem separation failed: ${await failed.innerText()}`)
+      })
+    ])
+  }
+  await page.getByRole('slider', { name: /^Volume: (Baixo|Bass)$/ }).fill('60')
+  await page.getByRole('button', { name: /^(Silenciar|Mute)$/ }).nth(1).click() // drums
+  await page.getByRole('button', { name: /^(Tocar|Play)$/ }).click()
+  await page.waitForFunction(() => /^0:0[1-9]/.test(document.querySelector('.player-controls .time')?.textContent ?? ''), null, { timeout: 60_000 })
+  await shot('17-stems-mixer')
+  await page.getByRole('button', { name: /^(Pausar|Pause)$/ }).click()
+  await page.waitForTimeout(800) // volumes are saved shortly after the last change
+  const saved = await api('GET', '/songs')
+  const volumes = saved.find((x) => x.separation_mode === 'stems')?.stem_volumes
+  if (volumes?.drums !== 0 || volumes?.bass !== 0.6) throw new Error(`stem volumes not saved: ${JSON.stringify(volumes)}`)
+
+  await page.getByRole('button', { name: /^(Setlists)$/ }).click()
+  await page.locator('.song-row', { hasText: 'Show de teste' }).click()
+  await page.getByRole('button', { name: /^(Preparar para o show|Prepare for the show)$/ }).click()
+  await page.getByText(/^✓ (Tudo pronto para o show!|All set for the show!)/).waitFor({ timeout: 15 * 60_000 })
+  await page.getByRole('button', { name: /^▶ (Tocar o show|Play the show)$/ }).click()
+  await page.locator('.live-mixer').waitFor()
+  await page.keyboard.press('Space')
+  await waitLivePosition(1)
+  await page.getByRole('slider', { name: /^Volume: (Voz|Vocals)$/ }).fill('50')
+  await shot('18-live-mixer')
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Escape')
+  await page.locator('.live').waitFor({ state: 'detached' })
+
+  const setlist = (await api('GET', '/setlists')).find((x) => x.name === 'Show de teste')
+  const exportDir = join(work, 'export')
+  mkdirSync(exportDir, { recursive: true })
+  const { job_id } = await api('POST', `/setlists/${setlist.id}/export`, { dest_dir: exportDir, stems: true, stem_labels: { drums: 'Bateria', bass: 'Baixo' } })
+  let job
+  for (let i = 0; i < 600 && !['done', 'failed'].includes(job?.status); i++) {
+    await page.waitForTimeout(500)
+    job = (await api('GET', '/jobs')).find((j) => j.id === job_id)
+  }
+  if (job?.status !== 'done') throw new Error(`stems export: ${JSON.stringify(job)}`)
+  const stemFiles = job.result.files.filter((f) => f.includes('/'))
+  if (!stemFiles.some((f) => f.endsWith(' - Baixo.wav')) || stemFiles.some((f) => f.endsWith(' - Bateria.wav'))) {
+    throw new Error(`unexpected stem files: ${stemFiles.join(', ')}`)
+  }
+  console.log(`  exported ${job.result.files.length} files (${stemFiles.length} stems)`)
 
   step('YouTube link (fake downloader): rights notice, download, new song')
   await page.getByRole('button', { name: /^(Músicas|Songs)$/ }).click()
