@@ -22,7 +22,10 @@ module.exports = {
     { from: 'build/icon.png', to: 'icon.png' }, // window icon on Windows/Linux, About panel
     { from: '../../LICENSE', to: 'LICENSE' }
   ],
-  artifactName: '${productName}-${version}-${os}-${arch}.${ext}',
+  // No spaces: GitHub renames them to dots on upload ("Set.Pronto-…"), so a re-run could not find and
+  // replace the mac zip's blockmap (422 already_exists), and electron-updater looks for
+  // "<zip name>.blockmap" next to the zip.
+  artifactName: 'Set-Pronto-${version}-${os}-${arch}.${ext}',
   mac: {
     target: ['dmg', 'zip'], // zip is what electron-updater uses on macOS
     category: 'public.app-category.music',
