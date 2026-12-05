@@ -21,7 +21,7 @@ semitones, sample rate, model names) are hidden behind good defaults and an "Adv
 - `apps/desktop/resources/`: bundled at build time (`backend/` from PyInstaller, `bin/` from fetch-binaries; both git-ignored)
 - `backend/`: Python 3.12 FastAPI sidecar (`set_pronto/`), tests in `backend/tests/`
 - `apps/desktop/scripts/`: build helpers (API types, bundled binaries, backend freeze)
-- `.github/workflows/`: CI (tests) and release (installers on `v*` tags)
+- `.github/workflows/`: CI (tests), create-release (manual: commit a version, tag it) and release (installers on `v*` tags)
 
 ## Commands
 

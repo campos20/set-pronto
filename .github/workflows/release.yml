@@ -1,6 +1,6 @@
 name: Release
 
-# Push a SemVer tag like v1.0.0 to build installers on every OS and publish them as a GitHub Release.
+# Push a SemVer tag like v1.0.0 (or run "Create release") to build installers on every OS and publish them as a GitHub Release.
 # Tags with a hyphen (v1.0.0-rc.1) become pre-releases (the in-app updater ignores them); plain tags
 # become the latest release. Besides the versioned files (needed by the updater), each release gets
 # fixed-name copies, so this link always points at the newest Mac installer:

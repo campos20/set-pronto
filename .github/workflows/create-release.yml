@@ -1,0 +1,79 @@
+name: Create release
+
+# One click from the Actions tab: give a SemVer version (1.2.0, or 1.2.0-rc.1 for a pre-release). This
+# stamps it with scripts/set-version.mjs, commits "Release <version>" on main, tags v<version> and
+# starts release.yml for that tag, which builds the installers and publishes the release.
+#
+# A tag pushed with GITHUB_TOKEN does not trigger other workflows, so release.yml is started explicitly
+# (workflow_dispatch is the exception GitHub allows); it runs on the tag, just like a pushed tag.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (SemVer, without the v): 1.2.0, or 1.2.0-rc.1 for a pre-release'
+        required: true
+        type: string
+
+permissions:
+  contents: write # push the commit and the tag
+  actions: write # start release.yml
+
+concurrency:
+  group: create-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0 # all tags, to refuse one that exists
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # Validates SemVer (and strips a leading v), then writes the version to every file that records it.
+      - name: Set the version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          node apps/desktop/scripts/set-version.mjs "$INPUT_VERSION"
+          version=$(node -p "require('./apps/desktop/package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Refuse a version that was already released
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::$TAG already exists. Pick a new version, or delete the tag (and its draft release) first."
+            exit 1
+          fi
+
+      # No commit when main already has this version (e.g. bumped by hand with pnpm set-version).
+      - name: Commit, tag and push
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git commit -am "Release $VERSION"
+            git push origin HEAD:main
+          fi
+          git tag -a "$TAG" -m "Release $VERSION"
+          git push origin "$TAG"
+
+      - name: Start the release build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
+          echo "### Release $TAG started" >> "$GITHUB_STEP_SUMMARY"
+          echo "Follow it in [Release runs](https://github.com/$GITHUB_REPOSITORY/actions/workflows/release.yml)." >> "$GITHUB_STEP_SUMMARY"
