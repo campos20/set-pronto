@@ -1,176 +1,174 @@
 # Set Pronto
 
-Prepare suas músicas para o show: tire a voz (ou separe os instrumentos), ajuste o tom e o andamento, corte o
-que não precisa, monte o setlist com o volume igualado e toque tudo num modo feito para o palco. Também escreve a
-partitura com as cifras da música. Funciona no seu computador, sem conta e sem internet (só a primeira vez, para
-baixar os modelos de IA).
+Get your songs ready for the show: remove the vocals (or separate the instruments), change the key and tempo, cut
+what you don't need, build a setlist with matched volume and play it all in a mode made for the stage. It also
+writes a lead sheet with the song's chords. Everything runs on your computer, with no account and no internet (only
+the first time, to download the AI models).
 
-![Modo show](docs/screenshots/5-modo-show.png)
+![Show mode](docs/screenshots/5-modo-show.png)
 
-## Como instalar
+## Installing
 
-Baixe o instalador da versão mais nova:
+Download the installer for the latest version:
 
 - **Mac (Apple Silicon):** [Set-Pronto-mac.dmg](https://github.com/campos20/set-pronto/releases/latest/download/Set-Pronto-mac.dmg)
 - **Windows:** [Set-Pronto-windows.exe](https://github.com/campos20/set-pronto/releases/latest/download/Set-Pronto-windows.exe)
-- **Linux:** [Set-Pronto-linux.AppImage](https://github.com/campos20/set-pronto/releases/latest/download/Set-Pronto-linux.AppImage) ou [Set-Pronto-linux.deb](https://github.com/campos20/set-pronto/releases/latest/download/Set-Pronto-linux.deb)
+- **Linux:** [Set-Pronto-linux.AppImage](https://github.com/campos20/set-pronto/releases/latest/download/Set-Pronto-linux.AppImage) or [Set-Pronto-linux.deb](https://github.com/campos20/set-pronto/releases/latest/download/Set-Pronto-linux.deb)
 
-Versões de teste ficam em [Releases](https://github.com/campos20/set-pronto/releases), marcadas como *Pre-release*.
+Test versions are on [Releases](https://github.com/campos20/set-pronto/releases), marked as *Pre-release*.
 
-**Mac (Apple Silicon: M1, M2, M3…).** Abra o arquivo `.dmg` e arraste o **Set Pronto** para **Aplicativos**.
-Como o app ainda não é assinado pela Apple, na primeira vez o Mac pode dizer que ele "está danificado" ou "não
-pode ser aberto". Nesse caso, abra o **Terminal** e cole:
+**Mac (Apple Silicon: M1, M2, M3…).** Open the `.dmg` file and drag **Set Pronto** into **Applications**.
+Because the app is not signed by Apple yet, the first time you open it the Mac may say it "is damaged" or "can't be
+opened". If that happens, open **Terminal** and paste:
 
 ```bash
 xattr -cr "/Applications/Set Pronto.app"
 ```
 
-Se ainda assim não abrir: **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim**.
-Precisa do **macOS 14 (Sonoma) ou mais novo**: em versões antigas, a remoção de voz não funciona. Para atualizar: **Ajustes do Sistema → Geral → Atualização de Software**. Macs com processador Intel não são compatíveis.
+If it still doesn't open: **System Settings → Privacy & Security → Open Anyway**.
+It needs **macOS 14 (Sonoma) or newer**: on older versions, vocal removal doesn't work. To update: **System
+Settings → General → Software Update**. Macs with Intel processors are not supported.
 
-**Windows.** Abra o `.exe`. Se aparecer "O Windows protegeu o computador", clique em **Mais informações →
-Executar assim mesmo**.
+**Windows.** Open the `.exe`. If you see "Windows protected your PC", click **More info → Run anyway**.
 
-**Linux.** Use o `.AppImage` ou o `.deb`.
+**Linux.** Use the `.AppImage` or the `.deb`.
 
-## Como usar
+## Using it
 
-### 1. Adicione músicas
+### 1. Add songs
 
-Em **Músicas**, arraste arquivos (MP3, WAV, FLAC, M4A…) para a área tracejada, clique em **Escolher músicas…** ou
-cole um link do YouTube e clique em **Baixar**. Na primeira vez que usar o YouTube, o app lembra que você é
-responsável por ter o direito de usar o conteúdo.
+In **Songs**, drag files (MP3, WAV, FLAC, M4A…) onto the dashed area, click **Choose songs…** or paste a YouTube
+link and click **Download**. The first time you use YouTube, the app reminds you that you are responsible for
+having the right to use the content.
 
-### 2. Tire a voz
+### 2. Remove the vocals
 
-Na aba **Voz**, escolha **Remover toda a voz** (fica só o instrumental) ou **Remover só a voz principal**
-(mantém os backing vocals) e clique em **Remover voz**. Na primeira vez, o app pede para baixar o modelo de IA
-(59 MB). Depois, ouça o resultado: **Original**, **Sem voz** ou **Só a voz**.
+In the **Vocals** tab, choose **Remove all vocals** (only the instrumental is left) or **Remove the lead vocal
+only** (keeps the backing vocals) and click **Remove vocals**. The first time, the app asks to download the AI model
+(59 MB). Then listen to the result: **Original**, **No vocals** or **Vocals only**.
 
-![Tirar a voz](docs/screenshots/1-tirar-a-voz.png)
+![Remove the vocals](docs/screenshots/1-tirar-a-voz.png)
 
-Num Mac com 8 GB de memória, cada música de 4 minutos deve levar uns 2 a 3 minutos. Você pode continuar usando o app
-enquanto isso; ele avisa quando terminar.
+On a Mac with 8 GB of memory, each 4-minute song should take about 2 to 3 minutes. You can keep using the app in the
+meantime; it lets you know when it's done.
 
-#### Ou separe os instrumentos
+#### Or separate the instruments
 
-Quer abaixar só a bateria, tirar o baixo para tocar por cima ou deixar a voz baixinha como guia? Escolha
-**Separar os instrumentos** e clique em **Separar instrumentos**. A música é dividida em quatro partes: **Voz**,
-**Bateria**, **Baixo** e **Outros instrumentos** (na primeira vez, o app baixa um modelo de 84 MB).
+Want to turn down just the drums, take out the bass so you can play over it, or keep the vocals quiet as a guide?
+Choose **Separate the instruments** and click **Separate instruments**. The song is split into four parts:
+**Vocals**, **Drums**, **Bass** and **Other instruments** (the first time, the app downloads an 84 MB model).
 
-Depois, em **Volume de cada parte**, toque a música e suba ou desça o controle de cada parte, como numa mesa
-de som. A marca no meio do controle é o volume original (100%) e a barrinha colorida ao lado mostra o som
-da parte. **M** (mudo) tira a parte da mistura e **S** (solo) deixa ouvir uma parte sozinha (só para escutar;
-não muda o show). Clique duas vezes num controle para voltar a 100%. Os volumes ficam salvos na música e
-valem para o show e para a exportação.
+Then, in **Volume of each part**, play the song and raise or lower each part's slider, like on a mixing desk. The
+mark in the middle of the slider is the original volume (100%) and the colored bar next to it shows the part's
+sound. **M** (mute) takes the part out of the mix and **S** (solo) lets you hear one part on its own (just for
+listening; it doesn't change the show). Double-click a slider to go back to 100%. The volumes are saved with the
+song and are used in the show and when exporting.
 
-![Separar os instrumentos](docs/screenshots/6-instrumentos.png)
+![Separate the instruments](docs/screenshots/6-instrumentos.png)
 
-### 3. Ajuste o tom e o andamento
+### 3. Change the key and tempo
 
-Na aba **Tom e andamento**, use **−** e **+** para mudar o tom (em semitons) e a barra para mudar o andamento.
-Clique em **Ouvir prévia** para escutar 20 segundos antes de aplicar, e **Ouvir o original** para comparar.
-Quando estiver bom, clique em **Aplicar**. Mudanças muito grandes deixam o som artificial; o app avisa.
+In the **Key and tempo** tab, use **−** and **+** to change the key (in semitones) and the slider to change the
+tempo. Click **Listen to preview** to hear 20 seconds before applying, and **Listen to the original** to compare.
+When it sounds right, click **Apply**. Very large changes make the sound artificial; the app warns you.
 
-![Tom e andamento](docs/screenshots/2-tom-e-andamento.png)
+![Key and tempo](docs/screenshots/2-tom-e-andamento.png)
 
-### 4. Edite
+### 4. Edit
 
-Na aba **Editar**:
+In the **Edit** tab:
 
-- Clique na linha do tempo para posicionar o cursor e use **Começar aqui** e **Terminar aqui** para cortar o
-  início e o fim.
-- **Cortar** (tecla **S**) divide a música; arraste para selecionar um trecho e **Apagar** (tecla **Delete**)
-  tira esse trecho.
-- Para músicas que terminam em fade, posicione o cursor e use **Final com fade** ou **Final seco**.
-- Arraste os quadradinhos azuis no topo para ajustar fades.
-- A barra de cima funciona como num programa de gravação: **⏮** volta ao início, **▶** toca, **⟳** repete o
-  trecho selecionado, **Grudar** faz os cortes caírem no tempo da música, e **−**, **+** e **Ver tudo** mudam o
-  zoom.
-- Errou? **Cmd+Z** (Mac) ou **Ctrl+Z** (Windows) desfaz.
+- Click the timeline to place the cursor and use **Start here** and **End here** to cut the beginning and the end.
+- **Split** (key **S**) splits the song; drag to select a part and **Delete** (key **Delete**) removes that part.
+- For songs that end in a fade, place the cursor and use **Fade-out ending** or **Hard stop**.
+- Drag the small blue squares at the top to adjust fades.
+- The top bar works like in a recording program: **⏮** goes back to the start, **▶** plays, **⟳** loops the
+  selection, **Snap** makes cuts land on the song's beat, and **−**, **+** and **Fit** change the zoom.
+- Made a mistake? **Cmd+Z** (Mac) or **Ctrl+Z** (Windows) undoes it.
 
-Nada é apagado de verdade: as partes removidas ficam em cinza e podem voltar a qualquer momento. Clique em
-**Gerar e ouvir** para escutar a versão final.
+Nothing is really deleted: removed parts turn gray and can be brought back at any time. Click **Render and listen**
+to hear the final version.
 
-![Editar](docs/screenshots/3-editar.png)
+![Edit](docs/screenshots/3-editar.png)
 
-### 5. Monte o setlist
+### 5. Build the setlist
 
-Em **Setlists**, crie um setlist, adicione músicas e arraste para mudar a ordem. Escolha o que acontece entre as
-músicas: **Parar e esperar** (a próxima só começa quando você apertar ▶) ou **Seguir automaticamente** (depois
-de alguns segundos). Clique em **Preparar para o show**: o app faz tudo o que falta e deixa todas as músicas com
-o mesmo volume.
+In **Setlists**, create a setlist, add songs and drag them to change the order. Choose what happens between songs:
+**Stop and wait** (the next one only starts when you press ▶) or **Continue automatically** (after a few seconds).
+Click **Prepare for the show**: the app does everything that's left and gives every song the same volume.
 
 ![Setlist](docs/screenshots/4-setlist.png)
 
-### 6. Toque o show
+### 6. Play the show
 
-Com o setlist pronto, clique em **Tocar o show**. A tela mostra a música atual, quanto falta e qual é a próxima.
+When the setlist is ready, click **Play the show**. The screen shows the current song, how much time is left and
+what's next.
 
-- **Espaço** toca e pausa; **→** vai para a próxima e **←** volta.
-- Para não parar a música sem querer, o app pergunta antes de trocar de música ou sair.
-- **Travar** deixa só tocar/pausar e próxima.
-- A tela não apaga enquanto o modo show estiver aberto.
-- Em músicas com instrumentos separados, **Volume de cada parte** aparece à direita, embaixo da lista de músicas: dá para mexer
-  no volume durante o show, com os mesmos controles. Clique duas vezes num controle para voltar a 100%. Vale
-  só para aquele show; da próxima vez volta o volume salvo na música.
+- **Space** plays and pauses; **→** goes to the next song and **←** goes back.
+- So the music doesn't stop by accident, the app asks before changing songs or leaving.
+- **Lock** leaves only play/pause and next.
+- The screen doesn't turn off while show mode is open.
+- In songs with separated instruments, **Volume of each part** appears on the right, below the song list: you can
+  change the volumes during the show with the same controls. Double-click a slider to go back to 100%. This only
+  applies to that show; next time the volume saved with the song is back.
 
-![Volume de cada parte no show](docs/screenshots/7-volume-no-show.png)
+![Volume of each part during the show](docs/screenshots/7-volume-no-show.png)
 
-### 7. Exporte (se quiser)
+### 7. Export (optional)
 
-No setlist pronto, **Exportar arquivos…** cria uma pasta com as músicas numeradas (`01 - Música.wav`, …) em WAV ou
-MP3, para usar em outro aparelho.
+On a ready setlist, **Export files…** creates a folder with the numbered songs (`01 - Song.wav`, …) in WAV or MP3,
+to use on another device.
 
-Se o setlist tem músicas com instrumentos separados, marque **Exportar também cada instrumento separado**: cada
-uma dessas músicas ganha uma pasta com um arquivo por parte (`01 - Música/01 - Música - Bateria.wav`, …), no
-volume do show. Partes silenciadas ficam de fora.
+If the setlist has songs with separated instruments, check **Also export each instrument separately**: each of those
+songs gets a folder with one file per part (`01 - Song/01 - Song - Drums.wav`, …), at the show's volume. Muted
+parts are left out.
 
-### 8. Crie a partitura com cifras (se quiser)
+### 8. Create a lead sheet with chords (optional)
 
-Na aba **Partitura**, clique em **Criar partitura** e escolha onde salvar. O app ouve a música e escreve os
-acordes compasso por compasso, com o tom e o andamento, e marca com sinais de repetição e letras (A, B…) as partes
-que se repetem. Na primeira vez, ele baixa um modelo de IA pequeno (29 MB); depois, uma música de 4 minutos costuma
-levar menos de meio minuto.
+In the **Lead sheet** tab, click **Create lead sheet** and choose where to save it. The app listens to the song and
+writes the chords bar by bar, with the key and tempo, and marks the parts that repeat with repeat signs and letters
+(A, B…). The first time, it downloads a small AI model (29 MB); after that, a 4-minute song usually takes less than
+half a minute.
 
-A partitura segue o tom e o andamento que você escolheu, e as partes cortadas no editor ficam de fora. Mudou o tom?
-Clique em **Criar de novo**: é quase instantâneo.
+The lead sheet follows the key and tempo you chose, and the parts cut in the editor are left out. Changed the key?
+Click **Create again**: it's almost instant.
 
-O arquivo (`.musicxml`) abre no [MuseScore](https://musescore.org), que é gratuito. Lá você corrige o que precisar,
-escreve as notas dos seus solos, troca as letras das partes por nomes como "Refrão" e exporta em PDF
-(**Arquivo → Exportar → PDF**). É um rascunho: confira os acordes ouvindo a música. Por enquanto, todas as músicas
-são escritas em compasso 4/4.
+The file (`.musicxml`) opens in [MuseScore](https://musescore.org), which is free. There you can fix whatever you
+need, write the notes of your solos, replace the part letters with names like "Chorus" and export a PDF
+(**File → Export → PDF**). It's a draft: check the chords by listening to the song. For now, every song is written
+in 4/4 time.
 
-![Partitura](docs/screenshots/8-partitura.png)
+![Lead sheet](docs/screenshots/8-partitura.png)
 
-## Problemas comuns
+## Common problems
 
-| Problema | O que fazer |
+| Problem | What to do |
 |---|---|
-| Os downloads do YouTube pararam de funcionar | **Sistema → Atualizar o baixador**. |
-| O disco está ficando cheio | **Sistema → Liberar espaço** apaga só versões antigas que não estão em uso. |
-| Remover a voz está muito lento | Use a qualidade **Rápida** (padrão). A "melhor qualidade" é bem mais lenta. |
-| Mudei o volume de uma parte e o setlist deixou de estar pronto | É normal: clique em **Preparar para o show** de novo. É rápido, porque só a mistura é refeita. |
-| **Abrir partitura** não faz nada | Instale o [MuseScore](https://musescore.org) (gratuito), que abre arquivos `.musicxml`. |
-| Algo deu errado | **Sistema → Copiar informações de diagnóstico** e **Abrir logs**, e envie os dois para quem cuida do app. |
-| Qual versão eu tenho? | Aparece no canto de baixo da barra lateral e em **Sistema → Sobre o Set Pronto**, onde também dá para **Verificar agora** se há versão nova. |
-| Saiu uma versão nova | No Windows e no Linux, o app baixa sozinho e mostra **Reiniciar e atualizar**. No Mac, ele mostra **Baixar nova versão**; instale como da primeira vez. |
+| YouTube downloads stopped working | **System → Update the downloader**. |
+| The disk is getting full | **System → Free up space** deletes only old versions that aren't in use. |
+| Removing vocals is very slow | Use **Fast** quality (the default). "Best quality" is much slower. |
+| I changed a part's volume and the setlist is no longer ready | That's normal: click **Prepare for the show** again. It's quick, because only the mix is redone. |
+| **Open lead sheet** does nothing | Install [MuseScore](https://musescore.org) (free), which opens `.musicxml` files. |
+| Something went wrong | **System → Copy diagnostic info** and **Open logs**, and send both to whoever maintains the app. |
+| Which version do I have? | It's shown in **System → About Set Pronto**, where you can also **Check now** for a new version. |
+| I want the app in another language | **System → Language**. |
+| A new version is out | On Windows and Linux, the app downloads it by itself and shows **Restart and update**. On Mac, it shows **Download new version**; install it like the first time. |
 
-## Onde ficam os arquivos
+## Where files are kept
 
-| O quê | Mac | Windows | Linux |
+| What | Mac | Windows | Linux |
 |---|---|---|---|
-| Músicas e setlists | `~/Library/Application Support/Set Pronto/library` | `%APPDATA%\Set Pronto\library` | `~/.config/Set Pronto/library` |
-| Modelos de IA e baixador atualizado | `~/Library/Caches/Set Pronto` | `%LOCALAPPDATA%\Set Pronto\Cache` | `~/.cache/Set Pronto` |
+| Songs and setlists | `~/Library/Application Support/Set Pronto/library` | `%APPDATA%\Set Pronto\library` | `~/.config/Set Pronto/library` |
+| AI models and updated downloader | `~/Library/Caches/Set Pronto` | `%LOCALAPPDATA%\Set Pronto\Cache` | `~/.cache/Set Pronto` |
 | Logs | `~/Library/Logs/Set Pronto` | `%APPDATA%\Set Pronto\logs` | `~/.config/Set Pronto/logs` |
 
-**Sistema → Abrir pasta das músicas** abre a primeira delas.
+**System → Open songs folder** opens the first one.
 
-## Para desenvolvedores
+## For developers
 
-Veja [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (instalação do ambiente, testes, builds e releases) e
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (environment setup, tests, builds and releases) and
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Licença
+## License
 
-[GPL-3.0](LICENSE). Programas de terceiros incluídos: [THIRD_PARTY_NOTICES.md](apps/desktop/resources/THIRD_PARTY_NOTICES.md).
+[GPL-3.0](LICENSE). Bundled third-party programs: [THIRD_PARTY_NOTICES.md](apps/desktop/resources/THIRD_PARTY_NOTICES.md).

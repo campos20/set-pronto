@@ -8,9 +8,7 @@ import { ModelsView } from './features/models/ModelsView'
 import { SetlistsView } from './features/setlists/SetlistsView'
 import { StatusScreen } from './features/status/StatusScreen'
 import { SystemPanel } from './features/system/SystemPanel'
-import { useAppInfo } from './features/system/useAppInfo'
 import { UpdateBanner } from './features/system/UpdateBanner'
-import { LANGUAGES, setLanguage, type LanguageCode } from './i18n'
 
 type View = 'library' | 'setlists' | 'models' | 'system'
 
@@ -39,10 +37,6 @@ function Shell() {
             {t(`nav.${v}`)}
           </button>
         ))}
-        <div className="sidebar-footer">
-          <LanguagePicker />
-          <AppVersion onClick={() => setView('system')} />
-        </div>
       </nav>
       <main className="content">
         <div className="topbar">
@@ -61,22 +55,6 @@ function Shell() {
       </main>
       {jobsOpen && <JobsPanel onClose={() => setJobsOpen(false)} />}
     </div>
-  )
-}
-
-function LanguagePicker() {
-  const { t, i18n } = useTranslation()
-  return (
-    <label className="lang">
-      <span className="small muted">{t('settings.language')}</span>
-      <select value={i18n.language} onChange={(e) => setLanguage(e.target.value as LanguageCode)}>
-        {LANGUAGES.map((l) => (
-          <option key={l.code} value={l.code}>
-            {l.label}
-          </option>
-        ))}
-      </select>
-    </label>
   )
 }
 
@@ -99,17 +77,5 @@ export function App() {
     <ConnectionContext.Provider value={conn}>
       <Shell />
     </ConnectionContext.Provider>
-  )
-}
-
-/** Always-visible version; opens the System page (about and updates). */
-function AppVersion({ onClick }: { onClick: () => void }) {
-  const { t } = useTranslation()
-  const info = useAppInfo()
-  if (!info) return null
-  return (
-    <button className="version-link tiny muted" onClick={onClick} title={t('about.open')}>
-      {t('about.version', { version: info.version })}
-    </button>
   )
 }

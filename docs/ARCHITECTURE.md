@@ -187,7 +187,7 @@ means patching library internals; not done.
   the show player is open. Unsigned macOS cannot self-install, so it only shows a "new version" notice with a link.
   Development builds never check (state `disabled`). Only a strictly newer SemVer version counts (`isNewer`).
 - **Version**: SemVer, single source `apps/desktop/package.json`, copied to the backend by `scripts/set-version.mjs`
-  (also run by the release workflow from the tag). Shown in the sidebar and in the "About" card of the System page.
+  (also run by the release workflow from the tag). Shown in the "About" card of the System page.
 - **Free up space** (`library/cleanup.py`): removes only files no current song setting or setlist target points at
   (old stretched/final/normalized renders, previews, temporary decodes, sources and separations of deleted songs).
   Separations of songs still in the library are kept. Refuses to run while separations/renders are running.

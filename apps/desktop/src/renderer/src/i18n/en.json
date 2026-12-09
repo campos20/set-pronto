@@ -475,8 +475,7 @@
     "version": "Version {{version}}",
     "development": "Development build",
     "prerelease": "Pre-release",
-    "license": "Free software (GPL-3.0)",
-    "open": "About Set Pronto and updates"
+    "license": "Free software (GPL-3.0)"
   },
   "leadsheet": {
     "title": "Lead sheet",

@@ -8,7 +8,7 @@ A local desktop app (Electron + Python sidecar) that prepares songs for live sho
 import → remove vocals → pitch/tempo → edit → setlists (normalized) → live player → export, plus lead sheets
 (chords → MusicXML).
 No server, no accounts, no cloud. Architecture, data model and milestones: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-The README is the **user guide, in pt-BR**, for a non-technical reader; developer docs are in
+The README is the **user guide, in English**, for a non-technical reader; developer docs are in
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Keep README screenshots in `docs/screenshots/` current when the UI changes
 (the smoke test writes fresh ones).
 

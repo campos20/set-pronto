@@ -1,6 +1,6 @@
 # Developing Set Pronto
 
-The user guide (pt-BR) is the [README](../README.md). Architecture and decisions: [ARCHITECTURE.md](ARCHITECTURE.md).
+The user guide is the [README](../README.md). Architecture and decisions: [ARCHITECTURE.md](ARCHITECTURE.md).
 Contributor and agent rules: [AGENTS.md](../AGENTS.md).
 
 ## Setup
@@ -49,7 +49,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`, 
 (`1.2.0-rc.1`). Bump MAJOR when a change breaks the user's existing library or workflow, MINOR for new features,
 PATCH for fixes. The version lives in `apps/desktop/package.json` and is copied to the backend (`__init__.py`,
 `pyproject.toml`, `uv.lock`) by `pnpm set-version 1.2.0`, which refuses anything that is not SemVer; a unit test
-fails if the copies drift apart. The app shows it in the sidebar and in **Sistema → Sobre o Set Pronto**.
+fails if the copies drift apart. The app shows it in **System → About Set Pronto**.
 
 The release always carries the app's version from `apps/desktop/package.json`. To release, bump it with
 `pnpm set-version 1.2.0` (or `1.2.0-rc.1`), merge that into `main`, then open **Actions → Create release → Run
