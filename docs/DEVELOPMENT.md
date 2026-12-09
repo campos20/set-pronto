@@ -51,12 +51,12 @@ PATCH for fixes. The version lives in `apps/desktop/package.json` and is copied 
 `pyproject.toml`, `uv.lock`) by `pnpm set-version 1.2.0`, which refuses anything that is not SemVer; a unit test
 fails if the copies drift apart. The app shows it in the sidebar and in **Sistema → Sobre o Set Pronto**.
 
-To release, open **Actions → Create release → Run workflow** and enter the version (`1.2.0`, or `1.2.0-rc.1`).
-It runs `set-version`, commits `Release 1.2.0` on `main`, tags `v1.2.0` and starts the **Release** workflow for that
-tag (it refuses a version whose tag exists). Pushing a tag by hand (`git tag v1.0.0 && git push origin v1.0.0`) does
-the same without the commit. The tag sets the app version (`v1.0.0-rc.1` → `1.0.0-rc.1`):
-the workflow rejects tags that are not `v<SemVer>` before creating the release, then runs `set-version` before
-freezing the backend, so the app and its backend report the same version. GitHub Actions builds macOS (Apple Silicon), Windows and Linux installers and **publishes** the release once every
+The release always carries the app's version from `apps/desktop/package.json`. To release, bump it with
+`pnpm set-version 1.2.0` (or `1.2.0-rc.1`), merge that into `main`, then open **Actions → Create release → Run
+workflow** (no input). It reads the version on `main`, tags `v1.2.0` and starts the **Release** workflow for that tag;
+it refuses a version whose tag exists or whose backend copies drifted. Pushing a tag by hand (`git tag v1.2.0 && git
+push origin v1.2.0`) also works, but the **Release** workflow rejects a tag that is not `v<package.json version>`
+before creating anything. GitHub Actions builds macOS (Apple Silicon), Windows and Linux installers and **publishes** the release once every
 platform has built (if one fails, the release stays a draft for you to inspect):
 
 - Tags with a hyphen (`v1.0.0-rc.1`) become **pre-releases**: downloadable from the Releases page, ignored by the in-app
