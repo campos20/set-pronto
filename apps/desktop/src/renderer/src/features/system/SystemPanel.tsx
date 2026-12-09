@@ -5,6 +5,7 @@ import { api, apiGet, errorCode, type SystemInfo } from '../../api/client'
 import { useApiMutation, useConnection, useJobs } from '../../api/hooks'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ProgressBar } from '../../components/Progress'
+import { LANGUAGES, setLanguage, type LanguageCode } from '../../i18n'
 import { formatBytes } from '../../lib/format'
 import { isPrerelease, useAppInfo } from './useAppInfo'
 import { useUpdates } from './useUpdates'
@@ -89,6 +90,19 @@ export function SystemPanel() {
             </button>
           )}
         </div>
+      </section>
+
+      <section className="card">
+        <h3>
+          <label htmlFor="language-select">{t('settings.language')}</label>
+        </h3>
+        <select id="language-select" value={i18n.language} onChange={(e) => setLanguage(e.target.value as LanguageCode)}>
+          {LANGUAGES.map((l) => (
+            <option key={l.code} value={l.code}>
+              {l.label}
+            </option>
+          ))}
+        </select>
       </section>
 
       <section className="card">

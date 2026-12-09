@@ -150,7 +150,8 @@ in 4/4 time.
 | I changed a part's volume and the setlist is no longer ready | That's normal: click **Prepare for the show** again. It's quick, because only the mix is redone. |
 | **Open lead sheet** does nothing | Install [MuseScore](https://musescore.org) (free), which opens `.musicxml` files. |
 | Something went wrong | **System → Copy diagnostic info** and **Open logs**, and send both to whoever maintains the app. |
-| Which version do I have? | It's shown at the bottom of the sidebar and in **System → About Set Pronto**, where you can also **Check now** for a new version. |
+| Which version do I have? | It's shown in **System → About Set Pronto**, where you can also **Check now** for a new version. |
+| I want the app in another language | **System → Language**. |
 | A new version is out | On Windows and Linux, the app downloads it by itself and shows **Restart and update**. On Mac, it shows **Download new version**; install it like the first time. |
 
 ## Where files are kept

@@ -475,8 +475,7 @@
     "version": "Versão {{version}}",
     "development": "Versão de desenvolvimento",
     "prerelease": "Pré-lançamento",
-    "license": "Software livre (GPL-3.0)",
-    "open": "Sobre o Set Pronto e atualizações"
+    "license": "Software livre (GPL-3.0)"
   },
   "leadsheet": {
     "title": "Partitura com cifras",
