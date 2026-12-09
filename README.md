@@ -1,8 +1,9 @@
 # Set Pronto
 
 Prepare suas músicas para o show: tire a voz (ou separe os instrumentos), ajuste o tom e o andamento, corte o
-que não precisa, monte o setlist com o volume igualado e toque tudo num modo feito para o palco. Funciona no seu computador, sem conta e
-sem internet (só a primeira vez, para baixar o modelo de IA).
+que não precisa, monte o setlist com o volume igualado e toque tudo num modo feito para o palco. Também escreve a
+partitura com as cifras da música. Funciona no seu computador, sem conta e sem internet (só a primeira vez, para
+baixar os modelos de IA).
 
 ![Modo show](docs/screenshots/5-modo-show.png)
 
@@ -120,6 +121,23 @@ Se o setlist tem músicas com instrumentos separados, marque **Exportar também 
 uma dessas músicas ganha uma pasta com um arquivo por parte (`01 - Música/01 - Música - Bateria.wav`, …), no
 volume do show. Partes silenciadas ficam de fora.
 
+### 8. Crie a partitura com cifras (se quiser)
+
+Na aba **Partitura**, clique em **Criar partitura** e escolha onde salvar. O app ouve a música e escreve os
+acordes compasso por compasso, com o tom e o andamento, e marca com sinais de repetição e letras (A, B…) as partes
+que se repetem. Na primeira vez, ele baixa um modelo de IA pequeno (29 MB); depois, uma música de 4 minutos costuma
+levar menos de meio minuto.
+
+A partitura segue o tom e o andamento que você escolheu, e as partes cortadas no editor ficam de fora. Mudou o tom?
+Clique em **Criar de novo**: é quase instantâneo.
+
+O arquivo (`.musicxml`) abre no [MuseScore](https://musescore.org), que é gratuito. Lá você corrige o que precisar,
+escreve as notas dos seus solos, troca as letras das partes por nomes como "Refrão" e exporta em PDF
+(**Arquivo → Exportar → PDF**). É um rascunho: confira os acordes ouvindo a música. Por enquanto, todas as músicas
+são escritas em compasso 4/4.
+
+![Partitura](docs/screenshots/8-partitura.png)
+
 ## Problemas comuns
 
 | Problema | O que fazer |
@@ -128,6 +146,7 @@ volume do show. Partes silenciadas ficam de fora.
 | O disco está ficando cheio | **Sistema → Liberar espaço** apaga só versões antigas que não estão em uso. |
 | Remover a voz está muito lento | Use a qualidade **Rápida** (padrão). A "melhor qualidade" é bem mais lenta. |
 | Mudei o volume de uma parte e o setlist deixou de estar pronto | É normal: clique em **Preparar para o show** de novo. É rápido, porque só a mistura é refeita. |
+| **Abrir partitura** não faz nada | Instale o [MuseScore](https://musescore.org) (gratuito), que abre arquivos `.musicxml`. |
 | Algo deu errado | **Sistema → Copiar informações de diagnóstico** e **Abrir logs**, e envie os dois para quem cuida do app. |
 | Qual versão eu tenho? | Aparece no canto de baixo da barra lateral e em **Sistema → Sobre o Set Pronto**, onde também dá para **Verificar agora** se há versão nova. |
 | Saiu uma versão nova | No Windows e no Linux, o app baixa sozinho e mostra **Reiniciar e atualizar**. No Mac, ele mostra **Baixar nova versão**; instale como da primeira vez. |

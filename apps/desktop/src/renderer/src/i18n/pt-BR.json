@@ -70,7 +70,12 @@
     "download_too_large": "O arquivo é grande demais.",
     "downloader_missing": "O baixador não foi encontrado. Reinstale o app.",
     "downloader_update_failed": "Não foi possível atualizar o baixador.",
-    "jobs_running": "Espere as tarefas em andamento terminarem."
+    "jobs_running": "Espere as tarefas em andamento terminarem.",
+    "leadsheet_destination_invalid": "Escolha um arquivo .musicxml para salvar a partitura.",
+    "leadsheet_destination_missing": "A pasta escolhida não existe mais. Escolha outra.",
+    "leadsheet_write_failed": "Não foi possível salvar a partitura nessa pasta. Escolha outra.",
+    "leadsheet_no_chords": "Não encontramos acordes nesta música.",
+    "leadsheet_failed": "Não foi possível criar a partitura."
   },
   "common": {
     "cancel": "Cancelar",
@@ -184,7 +189,7 @@
   },
   "models": {
     "title": "Modelos de IA",
-    "intro": "Os modelos separam a voz e os instrumentos. São baixados uma vez e ficam guardados no computador.",
+    "intro": "Os modelos separam a voz e os instrumentos e reconhecem os acordes. São baixados uma vez e ficam guardados no computador.",
     "disk_used": "Espaço usado: {{size}}",
     "mode_instrumental": "Remove toda a voz",
     "mode_karaoke": "Mantém backing vocals",
@@ -208,7 +213,9 @@
     "mel_roformer_karaoke": "Voz principal (karaokê) — melhor qualidade",
     "mode_stems": "Separa voz, bateria, baixo e o resto",
     "htdemucs": "Separar instrumentos — rápida",
-    "htdemucs_ft": "Separar instrumentos — melhor qualidade"
+    "htdemucs_ft": "Separar instrumentos — melhor qualidade",
+    "mode_chords": "Reconhece os acordes (partitura)",
+    "chordnet": "Acordes para partitura"
   },
   "jobs": {
     "title": "Tarefas",
@@ -228,7 +235,8 @@
     "type_analyze": "Detectar batidas de “{{name}}”",
     "type_export": "Exportar “{{name}}”",
     "type_youtube_import": "Baixar do YouTube",
-    "type_update_downloader": "Atualizar o baixador"
+    "type_update_downloader": "Atualizar o baixador",
+    "type_leadsheet": "Partitura de “{{name}}”"
   },
   "eta": {
     "unknown": "Calculando o tempo…",
@@ -241,7 +249,8 @@
     "label": "Etapas da música",
     "vocals": "Voz",
     "pitch": "Tom e andamento",
-    "edit": "Editar"
+    "edit": "Editar",
+    "sheet": "Partitura"
   },
   "pitch": {
     "title": "Tom e andamento",
@@ -463,5 +472,26 @@
     "prerelease": "Pré-lançamento",
     "license": "Software livre (GPL-3.0)",
     "open": "Sobre o Set Pronto e atualizações"
+  },
+  "leadsheet": {
+    "title": "Partitura com cifras",
+    "intro": "O Set Pronto ouve a música e escreve os acordes compasso por compasso, marcando as partes que se repetem. Depois você abre o arquivo no MuseScore (gratuito) para corrigir, escrever seus solos e exportar em PDF.",
+    "follows_settings": "Os acordes seguem o tom e o andamento que você escolheu. Partes cortadas no editor ficam de fora.",
+    "draft": "É um rascunho: confira os acordes ouvindo a música.",
+    "start": "Criar partitura",
+    "again": "Criar de novo",
+    "save_title": "Salvar partitura",
+    "queued": "Esperando a vez…",
+    "running": "Ouvindo os acordes…",
+    "downloading_model": "Baixando o modelo de IA (só na primeira vez)…",
+    "keep_working": "Você pode continuar usando o app.",
+    "done": "Pronto! {{bars}} compassos, tom de {{key}}.",
+    "open": "Abrir partitura",
+    "show": "Mostrar na pasta",
+    "musescore_hint": "Para abrir e exportar em PDF, instale o MuseScore (grátis) em musescore.org. No MuseScore: Arquivo → Exportar → PDF.",
+    "open_failed": "Não foi possível abrir o arquivo. Instale o MuseScore (grátis) e tente de novo.",
+    "consent_title": "Baixar o modelo de IA?",
+    "consent_body": "Para reconhecer os acordes, o Set Pronto precisa baixar um modelo de inteligência artificial ({{size}}). Isso usa a internet.",
+    "consent_confirm": "Baixar ({{size}}) e criar partitura"
   }
 }

@@ -8,17 +8,18 @@ import { formatDuration } from '../../lib/format'
 import { Editor } from '../editor/Editor'
 import { PitchTempoCard } from '../editor/PitchTempoCard'
 import { EditorGate } from '../editor/EditorGate'
+import { LeadSheetCard } from '../leadsheet/LeadSheetCard'
 import { SeparationCard } from './SeparationCard'
 import { StemMixer } from './StemMixer'
 
-type Tab = 'vocals' | 'pitch' | 'edit'
+type Tab = 'vocals' | 'pitch' | 'edit' | 'sheet'
 
 export function SongDetail({ song, onDeleted }: { song: Song; onDeleted: () => void }) {
   const { t } = useTranslation()
   const remove = useApiMutation(songsApi.remove)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [tab, setTab] = useState<Tab>('vocals')
-  const tabs: Tab[] = ['vocals', 'pitch', 'edit']
+  const tabs: Tab[] = ['vocals', 'pitch', 'edit', 'sheet']
   const ready = song.separation.status === 'ready'
   const available: Stem[] = ready ? ['original', 'instrumental', 'vocals'] : ['original']
   const stemsMixer = ready && song.separation_mode === 'stems'
@@ -71,6 +72,7 @@ export function SongDetail({ song, onDeleted }: { song: Song; onDeleted: () => v
             <Editor song={song} />
           </EditorGate>
         )}
+        {tab === 'sheet' && <LeadSheetCard song={song} />}
       </div>
 
       <ConfirmDialog

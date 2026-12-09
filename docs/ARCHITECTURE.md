@@ -74,6 +74,7 @@ renders/normalized/<key>.wav                key = final + target LUFS + target T
 - Render jobs carry a snapshot of the song's settings, so editing a song while it renders never mixes settings.
   `stretched` is rendered when key/tempo are applied (the editor works on it); `final` when the user asks to
   hear the final version (and later for setlists). Beat detection (librosa) runs as a light job after import.
+  Lead sheets (§8) cache their chord analysis per source + chord model, like the other stages.
 - With stems, gain is computed on the mix and applied to every stem.
 
 **Stems mode.** Every stem goes through `stretched` and `final` on its own, keyed exactly like a single file, so
@@ -87,8 +88,9 @@ a new normalization, never a Rubber Band run. Muted stems are still stretched: t
 
 ## 3. Models
 
-`backend/set_pronto/separation/registry.yaml` lists each model: `id, version, label_key, mode (instrumental|karaoke),
-tier (fast|best), engine, arch, entry_file, outputs, engine_passes, min_ram_gb, license, source_url, files`.
+`backend/set_pronto/separation/registry.yaml` lists each model: `id, version, label_key, mode
+(instrumental|karaoke|stems|chords), tier (fast|best), engine, arch, entry_file, outputs, engine_passes, min_ram_gb,
+license, source_url, files`.
 Adding an entry makes it appear in the Model Manager without UI changes. The registry allows one model per mode/tier.
 
 | Mode | Fast (default) | Best |
@@ -96,6 +98,7 @@ Adding an entry makes it appear in the Model Manager without UI changes. The reg
 | instrumental | UVR-MDX-NET-Inst_HQ_4 (ONNX, 59 MB) | BS-Roformer viperx ep_317 (639 MB) |
 | karaoke (keep backing vocals) | UVR_MDXNET_KARA_2 (ONNX, 53 MB) | Mel-Roformer karaoke aufr33/viperx (913 MB) |
 | stems (vocals, drums, bass, other) | Demucs v4 `htdemucs` (84 MB, MIT) | Demucs v4 `htdemucs_ft` (4 × 84 MB, MIT, ~4× slower) |
+| chords (lead sheets, §8) | ISMIR 2019 large-vocabulary chord net, 5-model ensemble (29 MB, MIT) | — |
 
 **Sources.** Weights come from the Hugging Face Hub (`nomadkaraoke/public_uvr_models`, maintained by the
 audio-separator author), pinned to a commit. Demucs weights come from Meta's download server
@@ -200,7 +203,37 @@ means patching library internals; not done.
   matching the render). Undo/redo is a reducer where a drag counts as one step. Autosave is debounced (600 ms).
 - The pure operations (`editlist.ts`, `history.ts`) are unit-tested; the smoke test drives the real editor.
 
-## 8. Data model
+## 8. Lead sheets
+
+"Create lead sheet" writes a MusicXML file the user opens in MuseScore (free) to fix, add their solos and export a
+PDF: chord symbols on every bar, rests for the beats they last, key signature, tempo, repeats and section letters.
+
+- **Job** `leadsheet` (heavy, torch): `analysis` = beats (the `analyze` job's librosa beats, reused) + chord segments,
+  cached in `peaks/chords-<sha>-<model revision>-v<N>.json` (source time). The sheet is rebuilt from it with the
+  song's *current* settings on every request, so changing the key and asking again takes a moment.
+- **Chords** (`leadsheet/chordnet.py`): Junyan Jiang et al., "Large-Vocabulary Chord Transcription via Chord Structure
+  Decomposition" (ISMIR 2019, MIT, music-x-lab). Only the inference path is vendored (with its MIT notice): hybrid CQT
+  (22050 Hz, hop 512, 288 bins) → CNN + BiLSTM per checkpoint → averaged structured outputs (triad, bass, 7th, 9th,
+  11th, 13th) → HMM over the authors' "submission" chord list (25 qualities incl. inversions × 12 roots), with chord
+  changes allowed only on beats. Weights come from the authors' repo pinned to a commit (raw GitHub URLs + SHA-256),
+  loaded with `weights_only=True`. Runs on the CPU. Convolutions run in 1024-frame chunks (bit-for-bit the same as
+  the whole-song pass; instance norm still sees the whole song): a 5-minute song needs ~0.6 GB on top of the
+  ~0.5 GB of imports, instead of 2.2 GB, and takes 10–15 s (measured on Apple Silicon, not yet on the M1 8 GB).
+- **Sheet** (`leadsheet/sheet.py`, pure, unit-tested; 4/4 only): the beat grid is extended to the start and end
+  (trackers start late); the downbeat is the beat phase where most chord changes land; each bar gets its chords per
+  beat. Bars whose middle is in a removed part of the edit list are dropped, chords are transposed by the song's
+  pitch (rounded) and the BPM scaled by its tempo. Key: the major scale whose diatonic chords sound longest (V of the
+  relative minor counts half), minor when the relative minor chord outweighs the tonic. Spelling follows the key
+  (b3, #4, b6, b7 for borrowed notes). Consecutive identical 4- or 8-bar phrases become one repeat (an offset of up
+  to 3 bars is tried for intros); phrases that come back (≥ 75 % of bars equal) share a letter.
+- **Writer** (`leadsheet/musicxml.py`): MusicXML 4.0 partwise, one treble part, `<harmony>` per chord (kind + text,
+  slash bass, 7sus4 as an added b7), rehearsal marks, repeat barlines (`times`), a system break every 4 bars.
+- **UI**: "Lead sheet" tab. The renderer asks main for a native save dialog (`.musicxml`, starts in Documents) and
+  passes the path; "Open" uses `shell.openPath`, which main only allows for `.musicxml` files.
+- Not yet: other time signatures, D.S./coda detection, transcribing the user's solos (planned: the user marks bars in
+  the editor and only those are transcribed from the separated stem).
+
+## 9. Data model
 
 | Table | Key columns |
 |---|---|
@@ -225,7 +258,7 @@ source, so importing the same file twice reuses it.
 Edit list: `{version: 1, segments: [{src_start, src_end, fade_in_s, fade_out_s}]}`. Undo/redo is a command stack
 in the renderer. On startup, `running` jobs go back to `queued`.
 
-## 9. Milestones
+## 10. Milestones
 
 1. **Skeleton and distribution.** Electron, sidecar lifecycle, i18n, logging, migrations, PyInstaller build that
    includes torch, bundled ffmpeg/yt-dlp, CI plus tag releases for all OSes. Done when: the .dmg runs on the M1 and
@@ -235,6 +268,7 @@ in the renderer. On startup, `running` jobs go back to `queued`.
 4. **Setlists, normalization, live player, export.** ✅
 5. **YouTube import, updates, polish, README with screenshots.** ✅
 6. **Instrument separation (stems), per-stem volumes, show mixer, stems export.** ✅
+7. **Lead sheets.** Chords, bars, key and sections to MusicXML ✅. Next: notes for the bars the user marks.
 
 ## Risks
 

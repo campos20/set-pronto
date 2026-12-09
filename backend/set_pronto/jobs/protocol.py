@@ -27,6 +27,7 @@ JOB_CLASSES: dict[str, str] = {
     "export": LIGHT,
     "youtube_import": LIGHT,
     "update_downloader": LIGHT,
+    "leadsheet": HEAVY,  # chord recognition (torch)
 }
 SLOTS = {HEAVY: 1, LIGHT: 2}
 

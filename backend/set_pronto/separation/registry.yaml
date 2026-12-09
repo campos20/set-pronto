@@ -1,11 +1,13 @@
-# Separation model registry. Adding a model here makes it appear in the Model Manager; the UI needs no change.
+# Model registry: separation models and the chord recognition model for lead sheets.
+# Adding a model here makes it appear in the Model Manager; the UI needs no change.
 #
 # Every file is pinned: Hugging Face files by repo + revision (commit), other files by an immutable URL,
 # and all of them by SHA-256 (verified after download). Weights come from the Hugging Face Hub; the small
 # configs/metadata audio-separator needs are only published on GitHub.
 #
 # mode:  instrumental = remove all vocals; karaoke = remove the lead vocal, keep backing vocals;
-#        stems = split into instruments (vocals, drums, bass, other), mixed per song for the show
+#        stems = split into instruments (vocals, drums, bass, other), mixed per song for the show;
+#        chords = chord recognition for lead sheets (engine chordnet, no outputs, not a separation)
 # tier:  fast = CPU-friendly default; best = higher quality, much slower and heavier
 # outputs: our stem name -> stem name the engine writes. For karaoke models "vocals" is the lead vocal only.
 # engine_passes: inference loops per song, used to split progress (MDX-Net runs two; Demucs runs one
@@ -170,3 +172,38 @@ models:
         url: https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/htdemucs_ft.yaml
         sha256: 69470b8c1bbd674437b51bc9fb491327a10ab0396b702c93389b9cf750016346
         size: 149
+
+  # Chord recognition for lead sheets (not a separation model): 5-model ensemble, ~29 MB, CPU.
+  - id: chordnet-ismir2019
+    version: 1
+    label_key: models.chordnet
+    mode: chords
+    tier: fast
+    engine: chordnet
+    arch: CNN + BiLSTM, 5-model ensemble (ISMIR 2019)
+    entry_file: chordnet-ismir2019-s0.sdict
+    outputs: {}
+    min_ram_gb: 4
+    license: MIT (Music X Lab)
+    source_url: https://github.com/music-x-lab/ISMIR2019-Large-Vocabulary-Chord-Recognition
+    files:
+      - name: chordnet-ismir2019-s0.sdict
+        url: https://raw.githubusercontent.com/music-x-lab/ISMIR2019-Large-Vocabulary-Chord-Recognition/481f4ce703f8822b99f4037e9104ba1760e21ea3/cache_data/joint_chord_net_ismir_naive_v1.0_reweight%280.0%2C10.0%29_s0.best.sdict
+        sha256: 921b42d5d1cf9ce1c0c0e45a74d409b8066e0acec46058ef74e24ee0fb540761
+        size: 5746183
+      - name: chordnet-ismir2019-s1.sdict
+        url: https://raw.githubusercontent.com/music-x-lab/ISMIR2019-Large-Vocabulary-Chord-Recognition/481f4ce703f8822b99f4037e9104ba1760e21ea3/cache_data/joint_chord_net_ismir_naive_v1.0_reweight%280.0%2C10.0%29_s1.best.sdict
+        sha256: bcb75859e0efa256696cf5da396b320093317b9b1d9560c304f46c25fe1f8b17
+        size: 5746175
+      - name: chordnet-ismir2019-s2.sdict
+        url: https://raw.githubusercontent.com/music-x-lab/ISMIR2019-Large-Vocabulary-Chord-Recognition/481f4ce703f8822b99f4037e9104ba1760e21ea3/cache_data/joint_chord_net_ismir_naive_v1.0_reweight%280.0%2C10.0%29_s2.best.sdict
+        sha256: acddf85c3fff29954c4877021177d72e2cba9f729ce80c1010f054c477bf3f61
+        size: 5746179
+      - name: chordnet-ismir2019-s3.sdict
+        url: https://raw.githubusercontent.com/music-x-lab/ISMIR2019-Large-Vocabulary-Chord-Recognition/481f4ce703f8822b99f4037e9104ba1760e21ea3/cache_data/joint_chord_net_ismir_naive_v1.0_reweight%280.0%2C10.0%29_s3.best.sdict
+        sha256: 65d81a3ab73435aaaade586981b4cabdf57b8953d76052703e6968c32ef8421c
+        size: 5746175
+      - name: chordnet-ismir2019-s4.sdict
+        url: https://raw.githubusercontent.com/music-x-lab/ISMIR2019-Large-Vocabulary-Chord-Recognition/481f4ce703f8822b99f4037e9104ba1760e21ea3/cache_data/joint_chord_net_ismir_naive_v1.0_reweight%280.0%2C10.0%29_s4.best.sdict
+        sha256: 5ff6b0ec85640e17a09a9b3de68c93fdd45adc24488e8fa9be5715c28d561122
+        size: 5746227

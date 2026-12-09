@@ -76,6 +76,9 @@ def test_hf_url_uses_pinned_revision():
             ]
         },  # branch, not commit
         {"files": [{"name": "m1.onnx", "sha256": SHA, "size": 10, "url": "http://x"}]},
+        {"mode": "chords", "engine": "chordnet"},  # a chords model has no outputs
+        {"mode": "chords", "outputs": {}},  # ... and runs on the chordnet engine
+        {"engine": "chordnet"},  # chordnet does not separate
     ],
 )
 def test_invalid_models_are_rejected(bad):
@@ -96,6 +99,18 @@ def test_stems_models_map_to_the_stems_mode():
     assert r.model_for("instrumental", "fast").id == "m1"
     with pytest.raises(NotFound):
         r.model_for("stems", "best")
+
+
+def test_chord_model():
+    r = load_registry()
+    m = r.chord_model()
+    assert (m.mode, m.engine, m.outputs) == ("chords", "chordnet", {})
+    assert len(m.files) == 5 and all(f.url and "481f4ce7" in f.url for f in m.files)
+    assert r.shared_for(m) == []
+    chords = model(id="c1", mode="chords", engine="chordnet", outputs={})
+    assert reg(model(), chords).chord_model().id == "c1"
+    with pytest.raises(NotFound):
+        reg(model()).chord_model()
 
 
 def test_unknown_model():

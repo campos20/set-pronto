@@ -83,6 +83,16 @@ def separate(song_id: str, body: schemas.SeparationRequest, request: Request):
 
 
 @router.post(
+    "/songs/{song_id}/leadsheet",
+    response_model=schemas.LeadSheetRequestResult,
+    responses={400: {"model": schemas.ErrorBody}, 409: {"model": schemas.ErrorBody}},
+)
+def leadsheet(song_id: str, body: schemas.LeadSheetRequest, request: Request):
+    """Write a lead sheet (MusicXML: chords, bars, key, sections) to a file the user chose."""
+    return svc(request).request_leadsheet(song_id, body.dest_path, body.allow_download)
+
+
+@router.post(
     "/songs/{song_id}/render",
     response_model=schemas.RenderRequestResult,
     responses={409: {"model": schemas.ErrorBody}},

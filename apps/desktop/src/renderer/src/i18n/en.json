@@ -70,7 +70,12 @@
     "download_too_large": "The file is too large.",
     "downloader_missing": "The downloader is missing. Reinstall the app.",
     "downloader_update_failed": "Could not update the downloader.",
-    "jobs_running": "Wait for the running tasks to finish."
+    "jobs_running": "Wait for the running tasks to finish.",
+    "leadsheet_destination_invalid": "Choose a .musicxml file to save the lead sheet.",
+    "leadsheet_destination_missing": "The chosen folder no longer exists. Choose another one.",
+    "leadsheet_write_failed": "Could not save the lead sheet in that folder. Choose another one.",
+    "leadsheet_no_chords": "We could not find any chords in this song.",
+    "leadsheet_failed": "Could not create the lead sheet."
   },
   "common": {
     "cancel": "Cancel",
@@ -184,7 +189,7 @@
   },
   "models": {
     "title": "AI models",
-    "intro": "Models separate the vocals and the instruments. They are downloaded once and kept on this computer.",
+    "intro": "Models separate the vocals and the instruments and recognize chords. They are downloaded once and kept on this computer.",
     "disk_used": "Space used: {{size}}",
     "mode_instrumental": "Removes all vocals",
     "mode_karaoke": "Keeps backing vocals",
@@ -208,7 +213,9 @@
     "mel_roformer_karaoke": "Lead vocal (karaoke) — best quality",
     "mode_stems": "Splits vocals, drums, bass and the rest",
     "htdemucs": "Separate instruments — fast",
-    "htdemucs_ft": "Separate instruments — best quality"
+    "htdemucs_ft": "Separate instruments — best quality",
+    "mode_chords": "Recognizes chords (lead sheet)",
+    "chordnet": "Chords for lead sheets"
   },
   "jobs": {
     "title": "Tasks",
@@ -228,7 +235,8 @@
     "type_analyze": "Detect beats in “{{name}}”",
     "type_export": "Export “{{name}}”",
     "type_youtube_import": "Download from YouTube",
-    "type_update_downloader": "Update the downloader"
+    "type_update_downloader": "Update the downloader",
+    "type_leadsheet": "Lead sheet for “{{name}}”"
   },
   "eta": {
     "unknown": "Estimating time…",
@@ -241,7 +249,8 @@
     "label": "Song steps",
     "vocals": "Vocals",
     "pitch": "Key and tempo",
-    "edit": "Edit"
+    "edit": "Edit",
+    "sheet": "Lead sheet"
   },
   "pitch": {
     "title": "Key and tempo",
@@ -463,5 +472,26 @@
     "prerelease": "Pre-release",
     "license": "Free software (GPL-3.0)",
     "open": "About Set Pronto and updates"
+  },
+  "leadsheet": {
+    "title": "Lead sheet",
+    "intro": "Set Pronto listens to the song and writes the chords bar by bar, marking the parts that repeat. Then open the file in MuseScore (free) to fix it, write your solos and export a PDF.",
+    "follows_settings": "Chords follow the key and tempo you chose. Parts cut in the editor are left out.",
+    "draft": "It's a draft: check the chords while listening to the song.",
+    "start": "Create lead sheet",
+    "again": "Create again",
+    "save_title": "Save lead sheet",
+    "queued": "Waiting for its turn…",
+    "running": "Listening for the chords…",
+    "downloading_model": "Downloading the AI model (first time only)…",
+    "keep_working": "You can keep using the app.",
+    "done": "Done! {{bars}} bars, key of {{key}}.",
+    "open": "Open lead sheet",
+    "show": "Show in folder",
+    "musescore_hint": "To open it and export a PDF, install MuseScore (free) from musescore.org. In MuseScore: File → Export → PDF.",
+    "open_failed": "Could not open the file. Install MuseScore (free) and try again.",
+    "consent_title": "Download the AI model?",
+    "consent_body": "To recognize chords, Set Pronto needs to download an artificial intelligence model ({{size}}). This uses the internet.",
+    "consent_confirm": "Download ({{size}}) and create lead sheet"
   }
 }

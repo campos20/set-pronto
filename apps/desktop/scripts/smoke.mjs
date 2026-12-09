@@ -163,6 +163,23 @@ try {
   if (Math.abs(finalSeconds - expected) > 1.5) throw new Error(`final length ${finalSeconds}s, expected ≈${expected.toFixed(1)}s`)
   await shot('09-final')
 
+  step('lead sheet: chords to MusicXML (the save dialog is native, so through the API)')
+  {
+    const song = (await api('GET', '/songs'))[0]
+    const sheetDir = join(work, 'leadsheets')
+    mkdirSync(sheetDir, { recursive: true })
+    const destPath = join(sheetDir, 'smoke.musicxml')
+    const { job_id } = await api('POST', `/songs/${song.id}/leadsheet`, { dest_path: destPath, allow_download: true })
+    await page.getByRole('tab', { name: /^(Partitura|Lead sheet)$/ }).click()
+    await page.getByRole('button', { name: /^(Abrir partitura|Open lead sheet)$/ }).waitFor({ timeout: 5 * 60_000 })
+    const job = (await api('GET', '/jobs')).find((j) => j.id === job_id)
+    if (job?.status !== 'done' || !readFileSync(destPath, 'utf8').includes('<harmony>')) {
+      throw new Error(`lead sheet: ${JSON.stringify(job)}`)
+    }
+    console.log(`  lead sheet: ${job.result.bars} bars, key ${job.result.key}`)
+    await shot('09b-leadsheet')
+  }
+
   step('setlist: create, add the song twice, auto-advance')
   await page.getByRole('button', { name: /^(Setlists)$/ }).click()
   await page.getByRole('button', { name: /^\+ (Novo setlist|New setlist)$/ }).click()

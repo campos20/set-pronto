@@ -97,7 +97,12 @@ export const songsApi = {
   update: (conn: Connection, v: { id: string; fields: SongUpdate }) => api<Song>(conn, 'PATCH', `/songs/${v.id}`, v.fields),
   remove: (conn: Connection, id: string) => api(conn, 'DELETE', `/songs/${id}`),
   separate: (conn: Connection, v: { id: string; allowDownload: boolean }) =>
-    api(conn, 'POST', `/songs/${v.id}/separate`, { allow_download: v.allowDownload })
+    api(conn, 'POST', `/songs/${v.id}/separate`, { allow_download: v.allowDownload }),
+  leadsheet: (conn: Connection, v: { id: string; destPath: string; allowDownload: boolean }) =>
+    api<{ status: string; job_id: string }>(conn, 'POST', `/songs/${v.id}/leadsheet`, {
+      dest_path: v.destPath,
+      allow_download: v.allowDownload
+    })
 }
 
 export const modelsApi = {
@@ -126,6 +131,7 @@ function applyEvent(qc: QueryClient, event: BackendEvent): void {
         if (s.separation.job_id === event.job_id) return { ...s, separation: { ...s.separation, ...tick } }
         if (s.stretched.job_id === event.job_id) return { ...s, stretched: { ...s.stretched, ...tick } }
         if (s.final.job_id === event.job_id) return { ...s, final: { ...s.final, ...tick } }
+        if (s.leadsheet.job_id === event.job_id) return { ...s, leadsheet: { ...s.leadsheet, ...tick } }
         return s
       })
     )
@@ -138,7 +144,7 @@ function applyEvent(qc: QueryClient, event: BackendEvent): void {
       const rest = jobs.filter((j) => j.id !== job.id)
       return [job, ...rest]
     })
-    if (['separate', 'import', 'render', 'analyze'].includes(job.type)) void qc.invalidateQueries({ queryKey: keys.songs })
+    if (['separate', 'import', 'render', 'analyze', 'leadsheet'].includes(job.type)) void qc.invalidateQueries({ queryKey: keys.songs })
     if (['separate', 'render', 'model_download'].includes(job.type)) {
       void qc.invalidateQueries({ queryKey: keys.setlists })
       void qc.invalidateQueries({ queryKey: ['setlist'] })
