@@ -1,6 +1,6 @@
 # Developing Set Pronto
 
-The user guide (pt-BR) is the [README](../README.md). Architecture and decisions: [ARCHITECTURE.md](ARCHITECTURE.md).
+The user guide is the [README](../README.md). Architecture and decisions: [ARCHITECTURE.md](ARCHITECTURE.md).
 Contributor and agent rules: [AGENTS.md](../AGENTS.md).
 
 ## Setup
