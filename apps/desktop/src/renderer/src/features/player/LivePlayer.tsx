@@ -7,7 +7,7 @@ import { formatDuration } from '../../lib/format'
 import { MediaDeck, StemDeck, type Deck } from './decks'
 import { initialState, needsConfirmation, reduce, type PlayerConfig, type PlayerEvent } from './machine'
 import { ChannelStrip } from '../../components/ChannelStrip'
-import { isChanged, isMuted, levelsFor, reset, resetLevel, setLevel, toggleMute, volumesFor, type MixerState } from './mixer'
+import { isChanged, isMuted, levelsFor, reset, setLevel, toggleMute, volumesFor, type MixerState } from './mixer'
 
 type Props = { setlist: Setlist; onExit: () => void }
 type Pending = { kind: 'event'; event: PlayerEvent } | { kind: 'exit' }
@@ -322,10 +322,9 @@ function LiveMixer({ item, mixer, locked, onChange, meter }: MixerProps) {
             key={s.name}
             label={t(`stems.${s.name}`)}
             value={levels[s.name]}
-            defaultValue={s.volume}
-            resetHint={t('mixer.reset_hint_live')}
+            defaultValue={1}
+            resetHint={t('mixer.reset_hint')}
             onChange={(v) => onChange(setLevel(mixer, item.id, item.stems, s.name, v))}
-            onReset={() => onChange(resetLevel(mixer, item.id, item.stems, s.name))}
             muted={isMuted(mixer, item.id, s.name)}
             onMute={() => onChange(toggleMute(mixer, item.id, item.stems, s.name))}
             disabled={locked}

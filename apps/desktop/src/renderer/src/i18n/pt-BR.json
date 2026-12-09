@@ -462,8 +462,7 @@
     "live_hint": "Vale só para este show; da próxima vez volta o volume salvo na música.",
     "load_error": "Não foi possível carregar as partes desta música.",
     "transport": "Reprodução",
-    "reset_hint": "Clique duas vezes no controle para voltar a 100%",
-    "reset_hint_live": "Clique duas vezes no controle para voltar ao volume salvo da música"
+    "reset_hint": "Clique duas vezes no controle para voltar a 100%"
   },
   "stems": {
     "vocals": "Voz",

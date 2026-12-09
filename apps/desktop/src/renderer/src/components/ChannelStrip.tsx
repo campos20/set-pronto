@@ -8,12 +8,10 @@ const METER_FLOOR_DB = -48
 type Props = {
   label: string
   value: number // 0 … MAX_VOLUME (150 %), 1 = as recorded
-  /** Where a double-click puts the fader back (100 % on the song screen, the saved volume live). */
+  /** Where a double-click puts the fader back (100 %: as recorded). */
   defaultValue: number
   resetHint: string
   onChange: (value: number) => void
-  /** Double-click; defaults to onChange(defaultValue). */
-  onReset?: () => void
   muted: boolean
   onMute: () => void
   soloed?: boolean
@@ -52,7 +50,7 @@ export function ChannelStrip(props: Props) {
           aria-valuetext={`${pct}%`}
           aria-description={props.resetHint}
           onChange={(e) => props.onChange(Number(e.target.value) / 100)}
-          onDoubleClick={() => (props.onReset ? props.onReset() : props.onChange(props.defaultValue))}
+          onDoubleClick={() => props.onChange(props.defaultValue)}
         />
         {props.meter && <Meter read={props.meter} />}
       </div>

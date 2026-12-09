@@ -265,10 +265,9 @@ try {
   const vocals = page.getByRole('slider', { name: /^Volume: (Voz|Vocals)$/ })
   await vocals.fill('50')
   await shot('18-live-mixer')
-  // Double-click a fader: back to the volume saved for the song.
+  // Double-click a fader: back to 100%.
   await vocals.dblclick()
-  const savedVocals = Math.round((volumes.vocals ?? 1) * 100)
-  if (Number(await vocals.inputValue()) !== savedVocals) throw new Error(`double-click: ${await vocals.inputValue()} != ${savedVocals}`)
+  if (Number(await vocals.inputValue()) !== 100) throw new Error(`double-click: ${await vocals.inputValue()} != 100`)
   await page.keyboard.press('Space')
   await page.keyboard.press('Escape')
   await page.locator('.live').waitFor({ state: 'detached' })

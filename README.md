@@ -112,8 +112,8 @@ Com o setlist pronto, clique em **Tocar o show**. A tela mostra a música atual,
 - **Travar** deixa só tocar/pausar e próxima.
 - A tela não apaga enquanto o modo show estiver aberto.
 - Em músicas com instrumentos separados, **Volume de cada parte** aparece embaixo dos botões: dá para mexer
-  no volume durante o show, com os mesmos controles. Clique duas vezes num controle para voltar ao volume
-  salvo da música. Vale só para aquele show; da próxima vez volta o volume salvo na música.
+  no volume durante o show, com os mesmos controles. Clique duas vezes num controle para voltar a 100%. Vale
+  só para aquele show; da próxima vez volta o volume salvo na música.
 
 ![Volume de cada parte no show](docs/screenshots/7-volume-no-show.png)
 
