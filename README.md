@@ -58,9 +58,11 @@ Quer abaixar só a bateria, tirar o baixo para tocar por cima ou deixar a voz ba
 **Separar os instrumentos** e clique em **Separar instrumentos**. A música é dividida em quatro partes: **Voz**,
 **Bateria**, **Baixo** e **Outros instrumentos** (na primeira vez, o app baixa um modelo de 84 MB).
 
-Depois, em **Volume de cada parte**, toque a música e mova a barra de cada parte. **Silenciar** tira a parte
-da mistura e **Só esta** deixa ouvir uma parte sozinha (só para escutar; não muda o show). Os volumes ficam
-salvos na música e valem para o show e para a exportação.
+Depois, em **Volume de cada parte**, toque a música e suba ou desça o controle de cada parte, como numa mesa
+de som. A marca no meio do controle é o volume original (100%) e a barrinha colorida ao lado mostra o som
+da parte. **M** (mudo) tira a parte da mistura e **S** (solo) deixa ouvir uma parte sozinha (só para escutar;
+não muda o show). Clique duas vezes num controle para voltar a 100%. Os volumes ficam salvos na música e
+valem para o show e para a exportação.
 
 ![Separar os instrumentos](docs/screenshots/6-instrumentos.png)
 
@@ -82,7 +84,9 @@ Na aba **Editar**:
   tira esse trecho.
 - Para músicas que terminam em fade, posicione o cursor e use **Final com fade** ou **Final seco**.
 - Arraste os quadradinhos azuis no topo para ajustar fades.
-- **Grudar nas batidas** faz os cortes caírem no tempo da música.
+- A barra de cima funciona como num programa de gravação: **⏮** volta ao início, **▶** toca, **⟳** repete o
+  trecho selecionado, **Grudar** faz os cortes caírem no tempo da música, e **−**, **+** e **Ver tudo** mudam o
+  zoom.
 - Errou? **Cmd+Z** (Mac) ou **Ctrl+Z** (Windows) desfaz.
 
 Nada é apagado de verdade: as partes removidas ficam em cinza e podem voltar a qualquer momento. Clique em
@@ -108,7 +112,8 @@ Com o setlist pronto, clique em **Tocar o show**. A tela mostra a música atual,
 - **Travar** deixa só tocar/pausar e próxima.
 - A tela não apaga enquanto o modo show estiver aberto.
 - Em músicas com instrumentos separados, **Volume de cada parte** aparece embaixo dos botões: dá para mexer
-  no volume durante o show. Vale só para aquele show; da próxima vez volta o volume salvo na música.
+  no volume durante o show, com os mesmos controles. Clique duas vezes num controle para voltar ao volume
+  salvo da música. Vale só para aquele show; da próxima vez volta o volume salvo na música.
 
 ![Volume de cada parte no show](docs/screenshots/7-volume-no-show.png)
 

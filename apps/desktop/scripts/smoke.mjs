@@ -157,7 +157,7 @@ try {
   const finalSeconds = await finalDuration.jsonValue()
   console.log(`  final version: ${finalSeconds.toFixed(1)} s`)
   // Ended at 80% of the timeline (song length / 0.9 tempo); snapping may move it a little.
-  const timeline = (await page.evaluate(() => document.querySelector('.editor .time')?.textContent ?? '')).split('/')[1]
+  const timeline = (await page.evaluate(() => document.querySelector('.editor .lcd')?.textContent ?? '')).match(/\/\s*(\d+:\d{2})/)[1]
   const [m, sec] = timeline.trim().split(':').map(Number)
   const expected = 0.8 * (m * 60 + sec)
   if (Math.abs(finalSeconds - expected) > 1.5) throw new Error(`final length ${finalSeconds}s, expected ≈${expected.toFixed(1)}s`)
@@ -246,7 +246,7 @@ try {
   await page.getByRole('slider', { name: /^Volume: (Baixo|Bass)$/ }).fill('60')
   await page.getByRole('button', { name: /^(Silenciar|Mute)$/ }).nth(1).click() // drums
   await page.getByRole('button', { name: /^(Tocar|Play)$/ }).click()
-  await page.waitForFunction(() => /^0:0[1-9]/.test(document.querySelector('.player-controls .time')?.textContent ?? ''), null, { timeout: 60_000 })
+  await page.waitForFunction(() => /^0:0[1-9]/.test(document.querySelector('.transport .lcd')?.textContent ?? ''), null, { timeout: 60_000 })
   await shot('17-stems-mixer')
   await page.getByRole('button', { name: /^(Pausar|Pause)$/ }).click()
   await page.waitForTimeout(800) // volumes are saved shortly after the last change
@@ -262,8 +262,13 @@ try {
   await page.locator('.live-mixer').waitFor()
   await page.keyboard.press('Space')
   await waitLivePosition(1)
-  await page.getByRole('slider', { name: /^Volume: (Voz|Vocals)$/ }).fill('50')
+  const vocals = page.getByRole('slider', { name: /^Volume: (Voz|Vocals)$/ })
+  await vocals.fill('50')
   await shot('18-live-mixer')
+  // Double-click a fader: back to the volume saved for the song.
+  await vocals.dblclick()
+  const savedVocals = Math.round((volumes.vocals ?? 1) * 100)
+  if (Number(await vocals.inputValue()) !== savedVocals) throw new Error(`double-click: ${await vocals.inputValue()} != ${savedVocals}`)
   await page.keyboard.press('Space')
   await page.keyboard.press('Escape')
   await page.locator('.live').waitFor({ state: 'detached' })

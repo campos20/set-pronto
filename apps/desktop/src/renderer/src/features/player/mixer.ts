@@ -41,6 +41,12 @@ export function setLevel(state: MixerState, itemId: string, stems: StemLevel[], 
   return { ...state, [itemId]: { ...mix, levels: { ...mix.levels, [stem]: clamp(volume) } } }
 }
 
+/** One fader back to the song's saved volume (double-click on it); mute stays as it is. */
+export function resetLevel(state: MixerState, itemId: string, stems: StemLevel[], stem: string): MixerState {
+  const saved = stems.find((s) => s.name === stem)?.volume ?? 1
+  return setLevel(state, itemId, stems, stem, saved)
+}
+
 export function toggleMute(state: MixerState, itemId: string, stems: StemLevel[], stem: string): MixerState {
   const mix = songMix(state, itemId, stems)
   const muted = mix.muted.includes(stem) ? mix.muted.filter((m) => m !== stem) : [...mix.muted, stem]

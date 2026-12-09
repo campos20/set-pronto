@@ -246,8 +246,6 @@ select, .btn {
   border-radius: 4px; padding: 0 0.25rem; margin-left: 0.25rem;
 }
 .timeline { width: 100%; display: block; border-radius: var(--radius); cursor: text; touch-action: none; }
-.editor-footer { margin-top: 0; }
-.editor-footer .row-inline { flex-wrap: wrap; }
 
 /* ---- setlists ---- */
 .setlist-detail { display: grid; gap: 1rem; }
@@ -334,17 +332,74 @@ select, .btn {
   background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 10px; font-size: 0.9rem;
 }
 
-/* Stem mixer (song screen and live player) */
-.mixer-strips { display: grid; gap: 0.5rem; margin: 0.75rem 0; }
-.mixer-strip { display: grid; grid-template-columns: 10rem 1fr 3.5rem auto auto; gap: 0.75rem; align-items: center; }
-.mixer-strip input[type='range'] { width: 100%; accent-color: var(--accent); }
-.mixer-name { font-weight: 600; text-align: left; }
-.mixer-value { text-align: right; font-variant-numeric: tabular-nums; }
-.muted-strip .mixer-name, .muted-strip input[type='range'] { opacity: 0.45; }
+/* Stem mixer (song screen and live player): a console of DAW-style channel strips */
+.console { --fader-h: 11rem; display: flex; gap: 2px; margin: 0.75rem 0; padding: 0.5rem; overflow-x: auto; background: #14161c; border: 1px solid var(--border); border-radius: 10px; }
+.strip {
+  display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center; gap: 0.4rem;
+  width: 5.75rem; flex: none; padding: 0.5rem 0.25rem; background: var(--surface-2); border-radius: 6px;
+}
+.strip-value { font: 600 0.75rem ui-monospace, Menlo, monospace; color: var(--text); background: #0d0f13; border-radius: 4px; padding: 0.1rem 0.35rem; min-width: 3.2rem; text-align: center; }
+.strip-fader { position: relative; display: flex; gap: 6px; align-items: stretch; height: var(--fader-h); padding: 0 4px; }
+.strip-unity { position: absolute; left: -2px; right: -2px; height: 1px; background: var(--muted); opacity: 0.6; pointer-events: none; }
+.fader {
+  writing-mode: vertical-lr; direction: rtl; appearance: none; -webkit-appearance: none;
+  width: 22px; height: 100%; margin: 0; background: transparent; cursor: ns-resize;
+}
+.fader::-webkit-slider-runnable-track { width: 4px; margin: 0 auto; background: #0d0f13; border-radius: 2px; }
+.fader::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 22px; height: 30px; margin-left: -9px; border-radius: 3px;
+  background: linear-gradient(#cfd4de, #8e95a3 45%, #2b303b 50%, #8e95a3 55%, #cfd4de); border: 1px solid #0d0f13;
+}
+.fader:disabled { cursor: default; opacity: 0.5; }
+.fader:focus-visible { outline: none; }
+.fader:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--accent); }
+.meter { position: relative; width: 6px; background: #0d0f13; border-radius: 2px; overflow: hidden; }
+.meter-fill {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 0;
+  /* Colours stay put on the meter (green, then yellow near the top, red at full scale). */
+  background: linear-gradient(to top, #3ecf8e 0 70%, #f5b94a 85%, #ff6b6b 97%); background-size: 100% var(--fader-h); background-position: bottom;
+}
+.strip-buttons { display: flex; gap: 4px; }
+.strip-btn {
+  font: 700 0.75rem ui-monospace, Menlo, monospace; width: 1.75rem; height: 1.5rem; border-radius: 4px; cursor: pointer;
+  color: var(--muted); background: #14161c; border: 1px solid var(--border);
+}
+.strip-btn:disabled { cursor: default; opacity: 0.5; }
+.strip-mute.on { color: #111318; background: #4fb3ff; border-color: #4fb3ff; }
+.strip-solo.on { color: #111318; background: #f5d04a; border-color: #f5d04a; }
+.strip-name { max-width: 100%; font-size: 0.8rem; font-weight: 600; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-muted .strip-name, .strip-muted .fader { opacity: 0.45; }
+.strip-soloed { box-shadow: inset 0 0 0 1px #f5d04a; }
+
+/* Transport bar (editor and song mixer), like a DAW's */
+.transport {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.4rem 0.5rem;
+  background: #14161c; border: 1px solid var(--border); border-radius: 10px;
+}
+.transport-group { display: inline-flex; gap: 0.25rem; }
+.transport-btn {
+  font: inherit; min-width: 2.1rem; height: 2.1rem; padding: 0 0.5rem; border-radius: 6px; cursor: pointer;
+  color: var(--text); background: var(--surface-2); border: 1px solid var(--border);
+}
+.transport-btn:hover:not(:disabled) { border-color: var(--muted); }
+.transport-btn:disabled { opacity: 0.4; cursor: default; }
+.transport-btn.on { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+.transport-play { background: var(--accent); border-color: var(--accent); color: white; min-width: 2.6rem; }
+.transport-text { font-size: 0.85rem; }
+.lcd {
+  display: inline-block; white-space: pre; padding: 0.3rem 0.7rem; margin: 0 0.25rem;
+  font: 600 1rem ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums;
+  color: #9fd4ff; background: #0a0b0e; border: 1px solid var(--border); border-radius: 6px;
+}
+.lcd-dim { color: #5d7790; font-weight: 500; }
+.lcd-bpm { margin-left: 0.75rem; font-size: 0.85rem; }
+.transport-status { margin-left: auto; color: var(--muted); font-size: 0.8rem; }
+.transport .mixer-seek { flex: 1; }
 .mixer-seek { flex: 1; min-width: 8rem; accent-color: var(--accent); }
 .btn-danger-soft { border-color: var(--danger); color: var(--danger); }
+.live-mixer .console { --fader-h: 6.5rem; }
+.live-mixer .strip { gap: 0.3rem; padding: 0.35rem 0.25rem; }
 .live-mixer { width: min(36rem, 100%); margin-top: 1rem; padding: 0.75rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-.live-mixer .mixer-strip { grid-template-columns: 9rem 1fr 3.5rem auto; }
 
 /* About: version and updates */
 .about-version { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-size: 1.1rem; margin: 0.5rem 0; }

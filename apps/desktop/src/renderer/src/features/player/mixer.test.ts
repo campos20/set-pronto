@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isChanged, isMuted, levelsFor, MAX_VOLUME, reset, setLevel, toggleMute, volumesFor, type MixerState, type StemLevel } from './mixer'
+import { isChanged, isMuted, levelsFor, MAX_VOLUME, reset, resetLevel, setLevel, toggleMute, volumesFor, type MixerState, type StemLevel } from './mixer'
 
 const stems: StemLevel[] = [
   { name: 'vocals', volume: 1 },
@@ -37,5 +37,14 @@ describe('live mixer', () => {
     expect(isChanged(s, 'a', stems)).toBe(true)
     expect(volumesFor(reset(s, 'a'), 'a', stems)).toEqual({ vocals: 1, drums: 0, bass: 0.5 })
     expect(isChanged(reset(s, 'a'), 'a', stems)).toBe(false)
+  })
+
+  it('double-click puts one fader back at its saved volume and keeps the mute', () => {
+    let s: MixerState = setLevel({}, 'a', stems, 'bass', 1.2)
+    s = setLevel(s, 'a', stems, 'vocals', 0.3)
+    s = toggleMute(s, 'a', stems, 'bass')
+    s = resetLevel(s, 'a', stems, 'bass')
+    expect(levelsFor(s, 'a', stems)).toEqual({ vocals: 0.3, drums: 0, bass: 0.5 })
+    expect(isMuted(s, 'a', 'bass')).toBe(true)
   })
 })

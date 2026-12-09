@@ -240,13 +240,54 @@ export function Editor({ song }: { song: Song }) {
   const width = timelineWidth || 800
   return (
     <div className="editor" ref={box}>
-      <div className="editor-toolbar" role="toolbar" aria-label={t('editor.toolbar')}>
-        <button className="btn btn-primary btn-round" onClick={play} aria-label={playing ? t('player.pause') : t('player.play')}>
+      <div className="transport" role="toolbar" aria-label={t('editor.transport')}>
+        <button className="transport-btn" onClick={() => seek(0)} aria-label={t('editor.to_start')} title={t('editor.to_start')}>
+          ⏮
+        </button>
+        <button className="transport-btn transport-play" onClick={play} aria-label={playing ? t('player.pause') : t('player.play')}>
           {playing ? '❚❚' : '▶'}
         </button>
-        <span className="time">
-          {formatDuration(playhead)} / {formatDuration(duration)}
+        <button
+          className={`transport-btn${loop ? ' on' : ''}`}
+          onClick={() => setLoop((l) => !l)}
+          disabled={!selection}
+          aria-pressed={loop}
+          aria-label={t('editor.loop')}
+          title={t('editor.loop')}
+        >
+          ⟳
+        </button>
+        <span className="lcd">
+          <span>{formatDuration(playhead)}</span>
+          <span className="lcd-dim"> / {formatDuration(duration)}</span>
+          {hasBeats && <span className="lcd-dim lcd-bpm">{Math.round((beats.data?.bpm ?? 0) * tempo)} BPM</span>}
         </span>
+        <button
+          className={`transport-btn transport-text${snapOn ? ' on' : ''}`}
+          onClick={() => setSnapOn((v) => !v)}
+          aria-pressed={snapOn}
+          title={hasBeats ? t('editor.snap_beats', { bpm: Math.round((beats.data?.bpm ?? 0) * tempo) }) : t('editor.snap_time')}
+        >
+          {t('editor.snap')}
+        </button>
+        <div className="transport-group">
+          <button className="transport-btn" onClick={() => setView(zoomView(view, 1 / 1.5, width, duration, playhead))} aria-label={t('editor.zoom_out')} title={t('editor.zoom_out')}>
+            −
+          </button>
+          <button className="transport-btn" onClick={() => setView(zoomView(view, 1.5, width, duration, playhead))} aria-label={t('editor.zoom_in')} title={t('editor.zoom_in')}>
+            +
+          </button>
+          <button className="transport-btn transport-text" onClick={() => setView(fitView(duration, width))}>
+            {t('editor.zoom_fit')}
+          </button>
+        </div>
+        <span className="transport-status">
+          {t('editor.final_duration', { duration: formatDuration(E.outputDuration(segs)) })} ·{' '}
+          {saving === 'saving' ? t('editor.saving') : saving === 'error' ? t('editor.save_error') : t('editor.saved')}
+        </span>
+      </div>
+
+      <div className="editor-toolbar" role="toolbar" aria-label={t('editor.toolbar')}>
         <div className="toolbar-group">
           <button className="btn btn-small" onClick={() => apply(E.trimStart(segs, playhead))} title={t('editor.trim_start_hint')}>
             ⇤ {t('editor.trim_start')}
@@ -270,10 +311,10 @@ export function Editor({ song }: { song: Song }) {
           </button>
         </div>
         <div className="toolbar-group">
-          <button className="btn btn-small" onClick={() => dispatch({ type: 'undo' })} disabled={!history.past.length} aria-label={t('editor.undo')}>
+          <button className="btn btn-small" onClick={() => dispatch({ type: 'undo' })} disabled={!history.past.length} aria-label={t('editor.undo')} title={t('editor.undo')}>
             ↶
           </button>
-          <button className="btn btn-small" onClick={() => dispatch({ type: 'redo' })} disabled={!history.future.length} aria-label={t('editor.redo')}>
+          <button className="btn btn-small" onClick={() => dispatch({ type: 'redo' })} disabled={!history.future.length} aria-label={t('editor.redo')} title={t('editor.redo')}>
             ↷
           </button>
         </div>
@@ -300,31 +341,6 @@ export function Editor({ song }: { song: Song }) {
         }}
       />
 
-      <div className="editor-footer row row-between">
-        <div className="row-inline">
-          <label className="row-inline small">
-            <input type="checkbox" checked={snapOn} onChange={(e) => setSnapOn(e.target.checked)} />
-            {hasBeats ? t('editor.snap_beats', { bpm: Math.round((beats.data?.bpm ?? 0) * tempo) }) : t('editor.snap_time')}
-          </label>
-          <label className="row-inline small">
-            <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} disabled={!selection} />
-            {t('editor.loop')}
-          </label>
-          <button className="btn btn-small" onClick={() => setView(zoomView(view, 1 / 1.5, width, duration, playhead))} aria-label={t('editor.zoom_out')}>
-            −
-          </button>
-          <button className="btn btn-small" onClick={() => setView(zoomView(view, 1.5, width, duration, playhead))} aria-label={t('editor.zoom_in')}>
-            +
-          </button>
-          <button className="btn btn-small" onClick={() => setView(fitView(duration, width))}>
-            {t('editor.zoom_fit')}
-          </button>
-        </div>
-        <span className="muted small">
-          {t('editor.final_duration', { duration: formatDuration(E.outputDuration(segs)) })} ·{' '}
-          {saving === 'saving' ? t('editor.saving') : saving === 'error' ? t('editor.save_error') : t('editor.saved')}
-        </span>
-      </div>
       {!hasBeats && beats.data?.status === 'pending' && <p className="muted small">{t('editor.detecting_beats')}</p>}
 
       <section className="card">

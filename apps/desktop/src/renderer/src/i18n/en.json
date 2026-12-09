@@ -316,7 +316,10 @@
     "needs_apply": "The key or tempo changed and has not been applied yet.",
     "apply_now": "Apply now",
     "go_pitch": "Go to “Key and tempo”",
-    "mixing": "Putting the song's parts together…"
+    "mixing": "Putting the song's parts together…",
+    "transport": "Playback",
+    "to_start": "Go to the start",
+    "snap": "Snap"
   },
   "setlists": {
     "new": "New setlist",
@@ -457,7 +460,10 @@
     "reset": "Back to the saved volume",
     "live_title": "Volume of each part",
     "live_hint": "For this show only; next time the song's saved volume comes back.",
-    "load_error": "Could not load this song's parts."
+    "load_error": "Could not load this song's parts.",
+    "transport": "Playback",
+    "reset_hint": "Double-click the fader to go back to 100%",
+    "reset_hint_live": "Double-click the fader to go back to the song's saved volume"
   },
   "stems": {
     "vocals": "Vocals",

@@ -2,9 +2,9 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { mediaUrl, type Song } from '../../api/client'
 import { songsApi, useApiMutation, useConnection } from '../../api/hooks'
+import { ChannelStrip } from '../../components/ChannelStrip'
 import { formatDuration } from '../../lib/format'
 import { MultiTrack } from '../../lib/multitrack'
-import { MAX_VOLUME } from '../player/mixer'
 
 const SAVE_DELAY_MS = 500
 
@@ -101,11 +101,11 @@ export function StemMixer({ song }: { song: Song }) {
   return (
     <section className="card" aria-labelledby="mixer-title">
       <h3 id="mixer-title">{t('mixer.title')}</h3>
-      <div className="player-controls">
-        <button className="btn btn-primary btn-round" onClick={toggle} aria-label={playing ? t('player.pause') : t('player.play')}>
+      <div className="transport" role="toolbar" aria-label={t('mixer.transport')}>
+        <button className="transport-btn transport-play" onClick={toggle} aria-label={playing ? t('player.pause') : t('player.play')}>
           {playing ? '❚❚' : '▶'}
         </button>
-        <span className="time">{loading ? t('mixer.loading') : `${formatDuration(pos.time)} / ${formatDuration(pos.duration || song.duration_s)}`}</span>
+        <span className="lcd">{loading ? t('mixer.loading') : `${formatDuration(pos.time)} / ${formatDuration(pos.duration || song.duration_s)}`}</span>
         <input
           className="mixer-seek"
           type="range"
@@ -121,38 +121,23 @@ export function StemMixer({ song }: { song: Song }) {
           }}
         />
       </div>
-      <div className="mixer-strips">
-        {stems.map((name) => {
-          const label = t(`stems.${name}`)
-          const pct = Math.round((levels[name] ?? 1) * 100)
-          return (
-            <div key={name} className={`mixer-strip ${levels[name] === 0 ? 'muted-strip' : ''}`}>
-              <span className="mixer-name">{label}</span>
-              <input
-                type="range"
-                min={0}
-                max={MAX_VOLUME * 100}
-                step={5}
-                value={pct}
-                aria-label={t('mixer.volume_of', { stem: label })}
-                aria-valuetext={`${pct}%`}
-                onChange={(ev) => setLevel(name, Number(ev.target.value) / 100)}
-              />
-              <span className="mixer-value muted small">{pct}%</span>
-              <button className={`btn btn-small ${levels[name] === 0 ? 'btn-danger-soft' : ''}`} aria-pressed={levels[name] === 0} onClick={() => toggleMute(name)}>
-                {levels[name] === 0 ? t('mixer.unmute') : t('mixer.mute')}
-              </button>
-              <button
-                className={`btn btn-small ${solo === name ? 'btn-primary' : ''}`}
-                aria-pressed={solo === name}
-                title={t('mixer.solo_hint')}
-                onClick={() => setSolo((s) => (s === name ? null : name))}
-              >
-                {t('mixer.solo')}
-              </button>
-            </div>
-          )
-        })}
+      <div className="console">
+        {stems.map((name) => (
+          <ChannelStrip
+            key={name}
+            label={t(`stems.${name}`)}
+            value={levels[name] ?? 1}
+            defaultValue={1}
+            resetHint={t('mixer.reset_hint')}
+            onChange={(v) => setLevel(name, v)}
+            muted={levels[name] === 0}
+            onMute={() => toggleMute(name)}
+            soloed={solo === name}
+            onSolo={() => setSolo((s) => (s === name ? null : name))}
+            soloHint={t('mixer.solo_hint')}
+            meter={() => engine.current?.level(name) ?? 0}
+          />
+        ))}
       </div>
       {error && (
         <p className="warning small" role="alert">
