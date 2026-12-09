@@ -114,6 +114,37 @@ def _measure(part: ET.Element, number: int, m: Measure, sheet: LeadSheet) -> Non
         _sub(bl, "repeat", direction="backward", times=str(m.times))
 
 
+# A4 in tenths of a staff space (7.05 mm per 40 tenths, MuseScore's default staff size).
+MM_PER_40_TENTHS = 7.05
+PAGE_HEIGHT = round(297 / MM_PER_40_TENTHS * 40)
+PAGE_WIDTH = round(210 / MM_PER_40_TENTHS * 40)
+PAGE_MARGIN = 85
+
+
+def _defaults(score: ET.Element) -> None:
+    defaults = _sub(score, "defaults")
+    scaling = _sub(defaults, "scaling")
+    _sub(scaling, "millimeters", f"{MM_PER_40_TENTHS}")
+    _sub(scaling, "tenths", "40")
+    layout = _sub(defaults, "page-layout")
+    _sub(layout, "page-height", str(PAGE_HEIGHT))
+    _sub(layout, "page-width", str(PAGE_WIDTH))
+    margins = _sub(layout, "page-margins", type="both")
+    for side in ("left", "right", "top", "bottom"):
+        _sub(margins, f"{side}-margin", str(PAGE_MARGIN))
+
+
+def _credit(score: ET.Element, kind: str, text: str, x: float, y: float, **attrs: str) -> None:
+    credit = _sub(score, "credit", page="1")
+    _sub(credit, "credit-type", kind)
+    _sub(
+        credit,
+        "credit-words",
+        text,
+        **{"default-x": f"{x:g}", "default-y": f"{y:g}", "valign": "top", **attrs},
+    )
+
+
 def to_musicxml(sheet: LeadSheet) -> str:
     score = ET.Element("score-partwise", version="4.0")
     _sub(_sub(score, "work"), "work-title", sheet.title)
@@ -121,13 +152,15 @@ def to_musicxml(sheet: LeadSheet) -> str:
     if sheet.artist:
         _sub(ident, "creator", sheet.artist, type="composer")
     _sub(_sub(ident, "encoding"), "software", "Set Pronto")
-    credit = _sub(score, "credit", page="1")
-    _sub(credit, "credit-type", "title")
-    _sub(credit, "credit-words", sheet.title, justify="center", valign="top", **{"font-size": "24"})
+    _defaults(score)
+    # Credits need page coordinates (y from the bottom of the page): without them MuseScore puts
+    # the title in a frame after the last system instead of at the top.
+    top = PAGE_HEIGHT - PAGE_MARGIN
+    big = {"font-size": "24"}
+    _credit(score, "title", sheet.title, PAGE_WIDTH / 2, top, justify="center", **big)
     if sheet.artist:
-        credit = _sub(score, "credit", page="1")
-        _sub(credit, "credit-type", "composer")
-        _sub(credit, "credit-words", sheet.artist, justify="right", valign="top")
+        right = PAGE_WIDTH - PAGE_MARGIN
+        _credit(score, "composer", sheet.artist, right, top - 90, justify="right")
     part_list = _sub(score, "part-list")
     score_part = _sub(part_list, "score-part", id="P1")
     _sub(score_part, "part-name", "Lead", **{"print-object": "no"})

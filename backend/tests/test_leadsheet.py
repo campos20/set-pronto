@@ -250,6 +250,19 @@ def test_musicxml_structure():
     assert measures[0].findtext("direction/direction-type/rehearsal") == "A"
 
 
+def test_musicxml_title_is_at_the_top_of_the_page():
+    """MuseScore places credits by page coordinates (y from the bottom): without a page layout and
+    a default-y, the title ends up in a frame after the last system."""
+    root = ET.fromstring(musicxml.to_musicxml(_sheet()).split("\n", 2)[2])
+    order = [el.tag for el in root]
+    assert order.index("defaults") < order.index("credit") < order.index("part-list")
+    height = float(root.findtext("defaults/page-layout/page-height"))
+    credits = {c.findtext("credit-type"): c.find("credit-words") for c in root.iter("credit")}
+    assert credits["title"].text == "Minha <Música>" and credits["composer"].text == "Banda & Cia"
+    for words in credits.values():
+        assert float(words.get("default-y")) > 0.85 * height
+
+
 def test_musicxml_chord_symbols():
     root = ET.fromstring(musicxml.to_musicxml(_sheet()).split("\n", 2)[2])
     harmonies = root.findall(".//harmony")
