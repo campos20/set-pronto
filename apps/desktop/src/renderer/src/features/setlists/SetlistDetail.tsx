@@ -40,9 +40,19 @@ function ItemStatus({ item }: { item: SetlistItem }) {
     )
   }
   if (item.status === 'failed') {
-    return <span className="chip chip-error" title={t(`errors.${item.error_code}`, { defaultValue: '' })}>{t('status_chip.failed')}</span>
+    return (
+      <span className="item-status">
+        <span className="chip chip-error" title={t(`errors.${item.error_code}`, { defaultValue: '' })}>
+          {t('status_chip.failed')}
+        </span>
+      </span>
+    )
   }
-  return <span className="chip">{t('setlists.item_not_ready')}</span>
+  return (
+    <span className="item-status">
+      <span className="chip">{t('setlists.item_not_ready')}</span>
+    </span>
+  )
 }
 
 export function SetlistDetail({ setlist, onPlay, onDeleted, onDuplicated }: Props) {

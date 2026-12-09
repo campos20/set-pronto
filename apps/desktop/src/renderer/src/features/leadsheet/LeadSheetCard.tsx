@@ -66,7 +66,7 @@ export function LeadSheetCard({ song }: { song: Song }) {
       {ls.status === 'done' && ls.path && (
         <div>
           <p className="ok">✓ {t('leadsheet.done', { bars: ls.bars ?? 0, key: ls.key ?? '' })}</p>
-          <p className="muted small">{ls.path}</p>
+          <p className="muted small path">{ls.path}</p>
           <div className="row">
             <button className="btn btn-primary" onClick={() => void open()}>
               {t('leadsheet.open')}
