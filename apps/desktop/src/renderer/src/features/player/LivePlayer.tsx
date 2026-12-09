@@ -247,9 +247,6 @@ export function LivePlayer({ setlist, onExit }: Props) {
           </button>
         </div>
         <p className="muted small">{t('player.keys')}</p>
-        {item && item.stems.length > 0 && state.phase !== 'finished' && (
-          <LiveMixer item={item} mixer={mixer} locked={locked} onChange={setMixer} meter={(stem) => currentDeck()?.level(stem) ?? 0} />
-        )}
       </main>
 
       <aside className="live-next">
@@ -266,16 +263,21 @@ export function LivePlayer({ setlist, onExit }: Props) {
         )}
       </aside>
 
-      <ol className="live-list">
-        {items.map((it, i) => (
-          <li key={it.id} className={i === state.index ? 'current' : i < state.index ? 'done' : ''}>
-            <button className="live-list-btn" disabled={locked} onClick={() => dispatch({ type: 'jump', index: i })}>
-              <span>{i + 1}. {it.song.title}</span>
-              <span className="muted small">{formatDuration(it.duration_s)}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      <div className="live-side">
+        <ol className="live-list">
+          {items.map((it, i) => (
+            <li key={it.id} className={i === state.index ? 'current' : i < state.index ? 'done' : ''}>
+              <button className="live-list-btn" disabled={locked} onClick={() => dispatch({ type: 'jump', index: i })}>
+                <span>{i + 1}. {it.song.title}</span>
+                <span className="muted small">{formatDuration(it.duration_s)}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        {item && item.stems.length > 0 && state.phase !== 'finished' && (
+          <LiveMixer item={item} mixer={mixer} locked={locked} onChange={setMixer} meter={(stem) => currentDeck()?.level(stem) ?? 0} />
+        )}
+      </div>
 
       <ConfirmDialog
         open={pending !== null}

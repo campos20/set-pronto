@@ -42,6 +42,17 @@ describe('editing', () => {
     expect(segs).toEqual([{ start: 2, end: 7, fadeIn: 0, fadeOut: 0 }])
     expect(isUntouched(segs, 10)).toBe(false)
   })
+  it('start/end here in a removed part bring the audio back up to the cursor', () => {
+    const cut = trimEnd(trimStart(whole(), 4), 7) // kept 4..7
+    expect(trimStart(cut, 1)).toEqual([{ start: 1, end: 7, fadeIn: 0, fadeOut: 0 }])
+    expect(trimEnd(cut, 9)).toEqual([{ start: 4, end: 9, fadeIn: 0, fadeOut: 0 }])
+    // In a gap between two kept parts: the song starts (or ends) right at the cursor.
+    const gap = deleteRange(whole(), 3, 6) // kept 0..3 and 6..10
+    expect(trimStart(gap, 5).map((x) => [x.start, x.end])).toEqual([[5, 10]])
+    expect(trimEnd(gap, 4).map((x) => [x.start, x.end])).toEqual([[0, 4]])
+    // The fade-out ending works from a removed part too.
+    expect(endAt(cut, 9, 2)).toEqual([{ start: 4, end: 9, fadeIn: 0, fadeOut: 2 }])
+  })
   it('splits and ignores splits at an edge', () => {
     const segs = split(whole(), 4)
     expect(segs.map((s) => [s.start, s.end])).toEqual([
