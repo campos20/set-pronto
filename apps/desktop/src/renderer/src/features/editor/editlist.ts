@@ -71,14 +71,21 @@ export function segmentAt(segs: Seg[], t: number): number {
   return segs.findIndex((s) => t >= s.start - EPS && t <= s.end + EPS)
 }
 
-/** Remove everything before t ("Começar aqui"). */
+/** The song starts at t ("Começar aqui"): everything before t goes, and if t is in a removed part,
+ * the audio from t up to the next kept part comes back (to fix a cut made too late). */
 export function trimStart(segs: Seg[], t: number): Seg[] {
-  return tidy(segs.filter((s) => s.end > t).map((s) => (s.start < t ? { ...s, start: t } : s)))
+  const kept = segs.filter((s) => s.end > t).map((s) => (s.start < t ? { ...s, start: t } : s))
+  if (kept.length && kept[0].start > t + EPS) kept[0] = { ...kept[0], start: t }
+  return tidy(kept)
 }
 
-/** Remove everything after t ("Terminar aqui"). */
+/** The song ends at t ("Terminar aqui"): everything after t goes, and if t is in a removed part,
+ * the audio from the last kept part up to t comes back. */
 export function trimEnd(segs: Seg[], t: number): Seg[] {
-  return tidy(segs.filter((s) => s.start < t).map((s) => (s.end > t ? { ...s, end: t } : s)))
+  const kept = segs.filter((s) => s.start < t).map((s) => (s.end > t ? { ...s, end: t } : s))
+  const last = kept.length - 1
+  if (last >= 0 && kept[last].end < t - EPS) kept[last] = { ...kept[last], end: t }
+  return tidy(kept)
 }
 
 /** Split the segment under t into two (no-op at an edge). */

@@ -29,6 +29,7 @@ HANDLERS = {
     "export": "set_pronto.jobs.handlers.export",
     "youtube_import": "set_pronto.jobs.handlers.youtube_import",
     "update_downloader": "set_pronto.jobs.handlers.update_downloader",
+    "leadsheet": "set_pronto.jobs.handlers.leadsheet",
 }
 
 PROGRESS_INTERVAL_S = 0.25

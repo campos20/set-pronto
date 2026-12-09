@@ -8,6 +8,8 @@ export interface Deck {
   pause(): void
   rewind(): void
   setVolume(stem: string, volume: number): void
+  /** Peak level of a stem right now (0 when not playing or not a stems deck). */
+  level(stem: string): number
   readonly currentTime: number
   readonly duration: number
   dispose(): void
@@ -39,6 +41,9 @@ export class MediaDeck implements Deck {
   }
   setVolume(): void {
     // a single mixed file: nothing to mix
+  }
+  level(): number {
+    return 0
   }
   get currentTime(): number {
     return this.el.currentTime
@@ -73,6 +78,9 @@ export class StemDeck implements Deck {
   }
   setVolume(stem: string, volume: number): void {
     this.mt.setVolume(stem, volume)
+  }
+  level(stem: string): number {
+    return this.mt.level(stem)
   }
   get currentTime(): number {
     return this.mt.currentTime

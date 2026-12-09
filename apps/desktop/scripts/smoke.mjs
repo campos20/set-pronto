@@ -157,11 +157,28 @@ try {
   const finalSeconds = await finalDuration.jsonValue()
   console.log(`  final version: ${finalSeconds.toFixed(1)} s`)
   // Ended at 80% of the timeline (song length / 0.9 tempo); snapping may move it a little.
-  const timeline = (await page.evaluate(() => document.querySelector('.editor .time')?.textContent ?? '')).split('/')[1]
+  const timeline = (await page.evaluate(() => document.querySelector('.editor .lcd')?.textContent ?? '')).match(/\/\s*(\d+:\d{2})/)[1]
   const [m, sec] = timeline.trim().split(':').map(Number)
   const expected = 0.8 * (m * 60 + sec)
   if (Math.abs(finalSeconds - expected) > 1.5) throw new Error(`final length ${finalSeconds}s, expected ≈${expected.toFixed(1)}s`)
   await shot('09-final')
+
+  step('lead sheet: chords to MusicXML (the save dialog is native, so through the API)')
+  {
+    const song = (await api('GET', '/songs'))[0]
+    const sheetDir = join(work, 'leadsheets')
+    mkdirSync(sheetDir, { recursive: true })
+    const destPath = join(sheetDir, 'smoke.musicxml')
+    const { job_id } = await api('POST', `/songs/${song.id}/leadsheet`, { dest_path: destPath, allow_download: true })
+    await page.getByRole('tab', { name: /^(Partitura|Lead sheet)$/ }).click()
+    await page.getByRole('button', { name: /^(Abrir partitura|Open lead sheet)$/ }).waitFor({ timeout: 5 * 60_000 })
+    const job = (await api('GET', '/jobs')).find((j) => j.id === job_id)
+    if (job?.status !== 'done' || !readFileSync(destPath, 'utf8').includes('<harmony>')) {
+      throw new Error(`lead sheet: ${JSON.stringify(job)}`)
+    }
+    console.log(`  lead sheet: ${job.result.bars} bars, key ${job.result.key}`)
+    await shot('09b-leadsheet')
+  }
 
   step('setlist: create, add the song twice, auto-advance')
   await page.getByRole('button', { name: /^(Setlists)$/ }).click()
@@ -229,7 +246,7 @@ try {
   await page.getByRole('slider', { name: /^Volume: (Baixo|Bass)$/ }).fill('60')
   await page.getByRole('button', { name: /^(Silenciar|Mute)$/ }).nth(1).click() // drums
   await page.getByRole('button', { name: /^(Tocar|Play)$/ }).click()
-  await page.waitForFunction(() => /^0:0[1-9]/.test(document.querySelector('.player-controls .time')?.textContent ?? ''), null, { timeout: 60_000 })
+  await page.waitForFunction(() => /^0:0[1-9]/.test(document.querySelector('.transport .lcd')?.textContent ?? ''), null, { timeout: 60_000 })
   await shot('17-stems-mixer')
   await page.getByRole('button', { name: /^(Pausar|Pause)$/ }).click()
   await page.waitForTimeout(800) // volumes are saved shortly after the last change
@@ -245,8 +262,12 @@ try {
   await page.locator('.live-mixer').waitFor()
   await page.keyboard.press('Space')
   await waitLivePosition(1)
-  await page.getByRole('slider', { name: /^Volume: (Voz|Vocals)$/ }).fill('50')
+  const vocals = page.getByRole('slider', { name: /^Volume: (Voz|Vocals)$/ })
+  await vocals.fill('50')
   await shot('18-live-mixer')
+  // Double-click a fader: back to 100%.
+  await vocals.dblclick()
+  if (Number(await vocals.inputValue()) !== 100) throw new Error(`double-click: ${await vocals.inputValue()} != 100`)
   await page.keyboard.press('Space')
   await page.keyboard.press('Escape')
   await page.locator('.live').waitFor({ state: 'detached' })

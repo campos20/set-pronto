@@ -18,6 +18,7 @@ export class MultiTrack {
   private readonly ctx = audioContext()
   private readonly master: GainNode
   private readonly gains = new Map<string, GainNode>()
+  private readonly meters = new Map<string, { node: AnalyserNode; data: Float32Array<ArrayBuffer> }>()
   private readonly buffers = new Map<string, AudioBuffer>()
   private readonly abort = new AbortController()
   private sources: AudioBufferSourceNode[] = []
@@ -40,6 +41,11 @@ export class MultiTrack {
       g.gain.value = t.volume
       g.connect(this.master)
       this.gains.set(t.name, g)
+      // Post-fader level for the strip's meter (a tap: analysers pass nothing on).
+      const node = this.ctx.createAnalyser()
+      node.fftSize = 1024
+      g.connect(node)
+      this.meters.set(t.name, { node, data: new Float32Array(node.fftSize) })
     }
     this.ready = this.load(tracks)
   }
@@ -146,6 +152,16 @@ export class MultiTrack {
     if (g) g.gain.setTargetAtTime(volume, this.ctx.currentTime, VOLUME_GLIDE_S / 3)
   }
 
+  /** Peak level of a track right now, after its volume (0 = silence, 1 = full scale). */
+  level(name: string): number {
+    const m = this.meters.get(name)
+    if (!m || !this._playing) return 0
+    m.node.getFloatTimeDomainData(m.data)
+    let peak = 0
+    for (const v of m.data) peak = Math.max(peak, Math.abs(v))
+    return peak
+  }
+
   private stopSources(): void {
     const running = this.sources
     this.sources = []
@@ -167,6 +183,7 @@ export class MultiTrack {
     this.stopSources()
     this._playing = false
     for (const g of this.gains.values()) g.disconnect()
+    for (const m of this.meters.values()) m.node.disconnect()
     this.master.disconnect()
     this.buffers.clear()
   }

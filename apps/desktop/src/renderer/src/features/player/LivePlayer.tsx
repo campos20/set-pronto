@@ -6,7 +6,8 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { formatDuration } from '../../lib/format'
 import { MediaDeck, StemDeck, type Deck } from './decks'
 import { initialState, needsConfirmation, reduce, type PlayerConfig, type PlayerEvent } from './machine'
-import { isChanged, isMuted, levelsFor, MAX_VOLUME, reset, setLevel, toggleMute, volumesFor, type MixerState } from './mixer'
+import { ChannelStrip } from '../../components/ChannelStrip'
+import { isChanged, isMuted, levelsFor, reset, setLevel, toggleMute, volumesFor, type MixerState } from './mixer'
 
 type Props = { setlist: Setlist; onExit: () => void }
 type Pending = { kind: 'event'; event: PlayerEvent } | { kind: 'exit' }
@@ -246,9 +247,6 @@ export function LivePlayer({ setlist, onExit }: Props) {
           </button>
         </div>
         <p className="muted small">{t('player.keys')}</p>
-        {item && item.stems.length > 0 && state.phase !== 'finished' && (
-          <LiveMixer item={item} mixer={mixer} locked={locked} onChange={setMixer} />
-        )}
       </main>
 
       <aside className="live-next">
@@ -265,16 +263,21 @@ export function LivePlayer({ setlist, onExit }: Props) {
         )}
       </aside>
 
-      <ol className="live-list">
-        {items.map((it, i) => (
-          <li key={it.id} className={i === state.index ? 'current' : i < state.index ? 'done' : ''}>
-            <button className="live-list-btn" disabled={locked} onClick={() => dispatch({ type: 'jump', index: i })}>
-              <span>{i + 1}. {it.song.title}</span>
-              <span className="muted small">{formatDuration(it.duration_s)}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      <div className="live-side">
+        <ol className="live-list">
+          {items.map((it, i) => (
+            <li key={it.id} className={i === state.index ? 'current' : i < state.index ? 'done' : ''}>
+              <button className="live-list-btn" disabled={locked} onClick={() => dispatch({ type: 'jump', index: i })}>
+                <span>{i + 1}. {it.song.title}</span>
+                <span className="muted small">{formatDuration(it.duration_s)}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        {item && item.stems.length > 0 && state.phase !== 'finished' && (
+          <LiveMixer item={item} mixer={mixer} locked={locked} onChange={setMixer} meter={(stem) => currentDeck()?.level(stem) ?? 0} />
+        )}
+      </div>
 
       <ConfirmDialog
         open={pending !== null}
@@ -295,10 +298,16 @@ export function LivePlayer({ setlist, onExit }: Props) {
   )
 }
 
-type MixerProps = { item: SetlistItem; mixer: MixerState; locked: boolean; onChange: (m: MixerState) => void }
+type MixerProps = {
+  item: SetlistItem
+  mixer: MixerState
+  locked: boolean
+  onChange: (m: MixerState) => void
+  meter: (stem: string) => number
+}
 
 /** Stem faders for the song on stage. Live only: the saved mix comes back next time. */
-function LiveMixer({ item, mixer, locked, onChange }: MixerProps) {
+function LiveMixer({ item, mixer, locked, onChange, meter }: MixerProps) {
   const { t } = useTranslation()
   const levels = levelsFor(mixer, item.id, item.stems)
   return (
@@ -309,36 +318,21 @@ function LiveMixer({ item, mixer, locked, onChange }: MixerProps) {
           {t('mixer.reset')}
         </button>
       </div>
-      <div className="mixer-strips">
-        {item.stems.map((s) => {
-          const muted = isMuted(mixer, item.id, s.name)
-          const label = t(`stems.${s.name}`)
-          return (
-            <div key={s.name} className={`mixer-strip ${muted ? 'muted-strip' : ''}`}>
-              <span className="mixer-name">{label}</span>
-              <input
-                type="range"
-                min={0}
-                max={MAX_VOLUME * 100}
-                step={5}
-                value={Math.round(levels[s.name] * 100)}
-                disabled={locked}
-                aria-label={t('mixer.volume_of', { stem: label })}
-                aria-valuetext={`${Math.round(levels[s.name] * 100)}%`}
-                onChange={(e) => onChange(setLevel(mixer, item.id, item.stems, s.name, Number(e.target.value) / 100))}
-              />
-              <span className="mixer-value muted small">{Math.round(levels[s.name] * 100)}%</span>
-              <button
-                className={`btn btn-small ${muted ? 'btn-danger-soft' : ''}`}
-                aria-pressed={muted}
-                disabled={locked}
-                onClick={() => onChange(toggleMute(mixer, item.id, item.stems, s.name))}
-              >
-                {muted ? t('mixer.unmute') : t('mixer.mute')}
-              </button>
-            </div>
-          )
-        })}
+      <div className="console">
+        {item.stems.map((s) => (
+          <ChannelStrip
+            key={s.name}
+            label={t(`stems.${s.name}`)}
+            value={levels[s.name]}
+            defaultValue={1}
+            resetHint={t('mixer.reset_hint')}
+            onChange={(v) => onChange(setLevel(mixer, item.id, item.stems, s.name, v))}
+            muted={isMuted(mixer, item.id, s.name)}
+            onMute={() => onChange(toggleMute(mixer, item.id, item.stems, s.name))}
+            disabled={locked}
+            meter={() => meter(s.name)}
+          />
+        ))}
       </div>
       <p className="muted tiny">{t('mixer.live_hint')}</p>
     </section>

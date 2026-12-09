@@ -38,4 +38,5 @@ describe('live mixer', () => {
     expect(volumesFor(reset(s, 'a'), 'a', stems)).toEqual({ vocals: 1, drums: 0, bass: 0.5 })
     expect(isChanged(reset(s, 'a'), 'a', stems)).toBe(false)
   })
+
 })

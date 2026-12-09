@@ -1,8 +1,9 @@
 # Set Pronto
 
 Prepare suas músicas para o show: tire a voz (ou separe os instrumentos), ajuste o tom e o andamento, corte o
-que não precisa, monte o setlist com o volume igualado e toque tudo num modo feito para o palco. Funciona no seu computador, sem conta e
-sem internet (só a primeira vez, para baixar o modelo de IA).
+que não precisa, monte o setlist com o volume igualado e toque tudo num modo feito para o palco. Também escreve a
+partitura com as cifras da música. Funciona no seu computador, sem conta e sem internet (só a primeira vez, para
+baixar os modelos de IA).
 
 ![Modo show](docs/screenshots/5-modo-show.png)
 
@@ -57,9 +58,11 @@ Quer abaixar só a bateria, tirar o baixo para tocar por cima ou deixar a voz ba
 **Separar os instrumentos** e clique em **Separar instrumentos**. A música é dividida em quatro partes: **Voz**,
 **Bateria**, **Baixo** e **Outros instrumentos** (na primeira vez, o app baixa um modelo de 84 MB).
 
-Depois, em **Volume de cada parte**, toque a música e mova a barra de cada parte. **Silenciar** tira a parte
-da mistura e **Só esta** deixa ouvir uma parte sozinha (só para escutar; não muda o show). Os volumes ficam
-salvos na música e valem para o show e para a exportação.
+Depois, em **Volume de cada parte**, toque a música e suba ou desça o controle de cada parte, como numa mesa
+de som. A marca no meio do controle é o volume original (100%) e a barrinha colorida ao lado mostra o som
+da parte. **M** (mudo) tira a parte da mistura e **S** (solo) deixa ouvir uma parte sozinha (só para escutar;
+não muda o show). Clique duas vezes num controle para voltar a 100%. Os volumes ficam salvos na música e
+valem para o show e para a exportação.
 
 ![Separar os instrumentos](docs/screenshots/6-instrumentos.png)
 
@@ -81,7 +84,9 @@ Na aba **Editar**:
   tira esse trecho.
 - Para músicas que terminam em fade, posicione o cursor e use **Final com fade** ou **Final seco**.
 - Arraste os quadradinhos azuis no topo para ajustar fades.
-- **Grudar nas batidas** faz os cortes caírem no tempo da música.
+- A barra de cima funciona como num programa de gravação: **⏮** volta ao início, **▶** toca, **⟳** repete o
+  trecho selecionado, **Grudar** faz os cortes caírem no tempo da música, e **−**, **+** e **Ver tudo** mudam o
+  zoom.
 - Errou? **Cmd+Z** (Mac) ou **Ctrl+Z** (Windows) desfaz.
 
 Nada é apagado de verdade: as partes removidas ficam em cinza e podem voltar a qualquer momento. Clique em
@@ -106,8 +111,9 @@ Com o setlist pronto, clique em **Tocar o show**. A tela mostra a música atual,
 - Para não parar a música sem querer, o app pergunta antes de trocar de música ou sair.
 - **Travar** deixa só tocar/pausar e próxima.
 - A tela não apaga enquanto o modo show estiver aberto.
-- Em músicas com instrumentos separados, **Volume de cada parte** aparece embaixo dos botões: dá para mexer
-  no volume durante o show. Vale só para aquele show; da próxima vez volta o volume salvo na música.
+- Em músicas com instrumentos separados, **Volume de cada parte** aparece à direita, embaixo da lista de músicas: dá para mexer
+  no volume durante o show, com os mesmos controles. Clique duas vezes num controle para voltar a 100%. Vale
+  só para aquele show; da próxima vez volta o volume salvo na música.
 
 ![Volume de cada parte no show](docs/screenshots/7-volume-no-show.png)
 
@@ -120,6 +126,23 @@ Se o setlist tem músicas com instrumentos separados, marque **Exportar também 
 uma dessas músicas ganha uma pasta com um arquivo por parte (`01 - Música/01 - Música - Bateria.wav`, …), no
 volume do show. Partes silenciadas ficam de fora.
 
+### 8. Crie a partitura com cifras (se quiser)
+
+Na aba **Partitura**, clique em **Criar partitura** e escolha onde salvar. O app ouve a música e escreve os
+acordes compasso por compasso, com o tom e o andamento, e marca com sinais de repetição e letras (A, B…) as partes
+que se repetem. Na primeira vez, ele baixa um modelo de IA pequeno (29 MB); depois, uma música de 4 minutos costuma
+levar menos de meio minuto.
+
+A partitura segue o tom e o andamento que você escolheu, e as partes cortadas no editor ficam de fora. Mudou o tom?
+Clique em **Criar de novo**: é quase instantâneo.
+
+O arquivo (`.musicxml`) abre no [MuseScore](https://musescore.org), que é gratuito. Lá você corrige o que precisar,
+escreve as notas dos seus solos, troca as letras das partes por nomes como "Refrão" e exporta em PDF
+(**Arquivo → Exportar → PDF**). É um rascunho: confira os acordes ouvindo a música. Por enquanto, todas as músicas
+são escritas em compasso 4/4.
+
+![Partitura](docs/screenshots/8-partitura.png)
+
 ## Problemas comuns
 
 | Problema | O que fazer |
@@ -128,6 +151,7 @@ volume do show. Partes silenciadas ficam de fora.
 | O disco está ficando cheio | **Sistema → Liberar espaço** apaga só versões antigas que não estão em uso. |
 | Remover a voz está muito lento | Use a qualidade **Rápida** (padrão). A "melhor qualidade" é bem mais lenta. |
 | Mudei o volume de uma parte e o setlist deixou de estar pronto | É normal: clique em **Preparar para o show** de novo. É rápido, porque só a mistura é refeita. |
+| **Abrir partitura** não faz nada | Instale o [MuseScore](https://musescore.org) (gratuito), que abre arquivos `.musicxml`. |
 | Algo deu errado | **Sistema → Copiar informações de diagnóstico** e **Abrir logs**, e envie os dois para quem cuida do app. |
 | Qual versão eu tenho? | Aparece no canto de baixo da barra lateral e em **Sistema → Sobre o Set Pronto**, onde também dá para **Verificar agora** se há versão nova. |
 | Saiu uma versão nova | No Windows e no Linux, o app baixa sozinho e mostra **Reiniciar e atualizar**. No Mac, ele mostra **Baixar nova versão**; instale como da primeira vez. |

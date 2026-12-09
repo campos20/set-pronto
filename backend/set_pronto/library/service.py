@@ -137,8 +137,30 @@ class Services:
             ),
             "stretched": self._render_state(song, plan, "stretched"),
             "final": self._render_state(song, plan, "final"),
+            "leadsheet": self._leadsheet_state(song),
             "setlist_count": self._setlist_count(song["id"]),
         }
+
+    def _leadsheet_state(self, song: Any) -> dict[str, Any]:
+        jobs = jobs_repo.find_jobs(
+            self.db.conn(), "leadsheet", (*ACTIVE, "done", "failed"), song_id=song["id"]
+        )
+        if not jobs:
+            return {"status": "none"}
+        job = jobs[0]
+        state: dict[str, Any] = {"status": job["status"], "job_id": job["id"]}
+        if job["status"] in ACTIVE:
+            state |= {
+                "progress": job["progress"],
+                "eta_s": job["eta_s"],
+                "waiting_for_model": bool(job["depends_on"]) and job["status"] == "queued",
+            }
+        elif job["status"] == "done":
+            result = job["result"] or {}
+            state |= {k: result.get(k) for k in ("path", "bars", "key")}
+        else:
+            state["error_code"] = job["error_code"]
+        return state
 
     def _setlist_count(self, song_id: str) -> int:
         from ..setlists.repo import count_for_song
@@ -424,6 +446,61 @@ class Services:
         self.scheduler.wake()
         return {"status": "queued", "job_id": job_id}
 
+    # ---- lead sheets --------------------------------------------------------------------------
+
+    def request_leadsheet(
+        self, song_id: str, dest_path: str, allow_download: bool
+    ) -> dict[str, Any]:
+        conn = self.db.conn()
+        song = library_repo.get_song(conn, song_id)
+        dest = Path(dest_path)
+        if not dest.is_absolute() or dest.suffix.lower() != ".musicxml":
+            raise AppError("leadsheet_destination_invalid")
+        if not dest.parent.is_dir():
+            raise AppError("leadsheet_destination_missing")
+        active = jobs_repo.find_jobs(conn, "leadsheet", ACTIVE, song_id=song_id)
+        if active:
+            return {"status": active[0]["status"], "job_id": active[0]["id"]}
+
+        model = self.registry.chord_model()
+        depends_on: list[str] = []
+        if not self.store.status(model).installed:
+            downloads = jobs_repo.find_jobs(conn, "model_download", ACTIVE, model_id=model.id)
+            if downloads:
+                depends_on = [downloads[0]["id"]]
+            elif not allow_download:
+                raise Conflict(
+                    "model_not_installed",
+                    model_id=model.id,
+                    download_bytes=self.store.missing_bytes(model),
+                )
+            else:
+                depends_on = [self.download_model(model.id)]
+
+        settings = pipeline.Settings.from_song(song)
+        job_id = jobs_repo.create_job(
+            conn,
+            "leadsheet",
+            {
+                "song_id": song_id,
+                "source_sha256": song["source_sha256"],
+                "model_id": model.id,
+                "settings": {
+                    "pitch_semitones": settings.pitch_semitones,
+                    "tempo_ratio": settings.tempo_ratio,
+                    "edits_json": settings.edits_json,
+                },
+                "duration_s": song["duration_s"],
+                "title": song["title"],
+                "artist": song["artist"],
+                "dest_path": str(dest),
+                "label": song["title"],
+            },
+            depends_on=depends_on,
+        )
+        self.scheduler.wake()
+        return {"status": "queued", "job_id": job_id}
+
     # ---- models -------------------------------------------------------------------------------
 
     def list_models(self) -> list[dict[str, Any]]:
@@ -466,9 +543,11 @@ class Services:
     def delete_model(self, model_id: str) -> None:
         model = self.registry.get(model_id)
         conn = self.db.conn()
-        busy = jobs_repo.find_jobs(
-            conn, "separate", ("running",), model_id=model.id
-        ) or jobs_repo.find_jobs(conn, "model_download", ACTIVE, model_id=model.id)
+        busy = (
+            jobs_repo.find_jobs(conn, "separate", ("running",), model_id=model.id)
+            or jobs_repo.find_jobs(conn, "leadsheet", ("running",), model_id=model.id)
+            or jobs_repo.find_jobs(conn, "model_download", ACTIVE, model_id=model.id)
+        )
         if busy:
             raise Conflict("model_in_use")
         self.store.delete(model)

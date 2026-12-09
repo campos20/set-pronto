@@ -1,6 +1,6 @@
 name: Release
 
-# Push a SemVer tag like v1.0.0 (or run "Create release") to build installers on every OS and publish them as a GitHub Release.
+# Run "Create release" (or push the tag v<version in apps/desktop/package.json>) to build installers on every OS and publish them as a GitHub Release.
 # Tags with a hyphen (v1.0.0-rc.1) become pre-releases (the in-app updater ignores them); plain tags
 # become the latest release. Besides the versioned files (needed by the updater), each release gets
 # fixed-name copies, so this link always points at the newest Mac installer:
@@ -22,9 +22,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Fail before creating anything if the tag is not v<SemVer> (e.g. v1.2.0, v1.2.0-rc.1).
-      - name: Check the tag is a SemVer version
-        run: node apps/desktop/scripts/set-version.mjs "$GITHUB_REF_NAME"
+      # Fail before creating anything unless the tag is v<the app's version> (package.json, SemVer):
+      # the release is named after the tag, so the two always match.
+      - name: Check the tag matches the app version
+        run: |
+          version=$(node -p "require('./apps/desktop/package.json').version")
+          node apps/desktop/scripts/set-version.mjs "$version"
+          if [ "$GITHUB_REF_NAME" != "v$version" ] || ! git diff --quiet; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the app version $version (apps/desktop/package.json). Run pnpm set-version, merge, then tag v<version>."
+            exit 1
+          fi
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -82,14 +89,8 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends ninja-build
           scripts/build-rubberband-linux.sh
-      # electron-builder publishes to the release tagged v<package.json version>, so the version must
-      # match the pushed tag (v0.1.0-rc.1 → 0.1.0-rc.1). The script refuses tags that are not SemVer
-      # and also stamps the backend, so it runs before the backend is frozen.
-      - name: Set app version from tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        working-directory: apps/desktop
-        run: node scripts/set-version.mjs "$GITHUB_REF_NAME"
+      # electron-builder publishes to the release tagged v<package.json version>; `prepare` checked
+      # that this is the pushed tag, so the version files are used as committed.
       - run: pnpm build:backend
 
       # Signing hooks: add these secrets to sign (see electron-builder.config.cjs). Only non-empty

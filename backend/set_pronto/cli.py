@@ -110,6 +110,8 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         "set_pronto.jobs.handlers.render",
         "set_pronto.jobs.handlers.analyze",
         "set_pronto.jobs.handlers.export",
+        "set_pronto.jobs.handlers.leadsheet",
+        "set_pronto.leadsheet.chordnet",
         "pyloudnorm",
     ]
     failed = {}
@@ -140,6 +142,20 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         librosa.beat.beat_track(y=clicks.astype(np.float32), sr=22050, units="time")
     except Exception as exc:
         failed["librosa.beat"] = f"{type(exc).__name__}: {exc}"
+    # Lead sheets: librosa's hybrid CQT and the chord network (random weights) on a short signal.
+    try:
+        import numpy as np
+        import torch
+
+        from .leadsheet import chordnet
+
+        tone = np.sin(2 * np.pi * 440 * np.arange(22050) / 22050).astype(np.float32)
+        spec = chordnet.cqt(tone)
+        torch.manual_seed(0)
+        net = chordnet._build_network()().eval()
+        chordnet.decode(chordnet.network_outputs(spec, net))
+    except Exception as exc:
+        failed["leadsheet.chordnet"] = f"{type(exc).__name__}: {exc}"
     # Normalization runs pyloudnorm, scipy resampling and a numba-compiled limiter: exercise it.
     try:
         import numpy as np

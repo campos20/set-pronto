@@ -91,6 +91,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/songs/{song_id}/leadsheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leadsheet
+         * @description Write a lead sheet (MusicXML: chords, bars, key, sections) to a file the user chose.
+         */
+        post: operations["leadsheet_songs__song_id__leadsheet_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/songs/{song_id}/render": {
         parameters: {
             query?: never;
@@ -697,6 +717,56 @@ export interface components {
             /** Job Id */
             job_id: string;
         };
+        /** LeadSheetRequest */
+        LeadSheetRequest: {
+            /** Dest Path */
+            dest_path: string;
+            /**
+             * Allow Download
+             * @default false
+             */
+            allow_download: boolean;
+        };
+        /** LeadSheetRequestResult */
+        LeadSheetRequestResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running";
+            /** Job Id */
+            job_id: string;
+        };
+        /**
+         * LeadSheetState
+         * @description The song's latest lead sheet job (none if never made).
+         */
+        LeadSheetState: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "queued" | "running" | "done" | "failed";
+            /** Job Id */
+            job_id?: string | null;
+            /** Progress */
+            progress?: number | null;
+            /** Eta S */
+            eta_s?: number | null;
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Waiting For Model
+             * @default false
+             */
+            waiting_for_model: boolean;
+            /** Path */
+            path?: string | null;
+            /** Bars */
+            bars?: number | null;
+            /** Key */
+            key?: string | null;
+        };
         /** Loudness */
         Loudness: {
             /** Lufs Before */
@@ -720,7 +790,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "instrumental" | "karaoke" | "stems";
+            mode: "instrumental" | "karaoke" | "stems" | "chords";
             /**
              * Tier
              * @enum {string}
@@ -1055,6 +1125,7 @@ export interface components {
             output_duration_s: number;
             stretched: components["schemas"]["RenderState"];
             final: components["schemas"]["RenderState"];
+            leadsheet: components["schemas"]["LeadSheetState"];
             /** Setlist Count */
             setlist_count: number;
         };
@@ -1345,6 +1416,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeparationRequestResult"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leadsheet_songs__song_id__leadsheet_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadSheetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadSheetRequestResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description Conflict */

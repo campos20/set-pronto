@@ -40,6 +40,23 @@ class RenderState(BaseModel):
     quick: bool = False
 
 
+LeadSheetStatus = Literal["none", "queued", "running", "done", "failed"]
+
+
+class LeadSheetState(BaseModel):
+    """The song's latest lead sheet job (none if never made)."""
+
+    status: LeadSheetStatus
+    job_id: str | None = None
+    progress: float | None = None
+    eta_s: float | None = None
+    error_code: str | None = None
+    waiting_for_model: bool = False
+    path: str | None = None  # done: where the MusicXML file was written
+    bars: int | None = None
+    key: str | None = None  # done: detected key, e.g. "D" or "F#m"
+
+
 class Song(BaseModel):
     id: str
     title: str
@@ -60,6 +77,7 @@ class Song(BaseModel):
     output_duration_s: float
     stretched: RenderState
     final: RenderState
+    leadsheet: LeadSheetState
     setlist_count: int
 
 
@@ -115,10 +133,21 @@ class SeparationRequestResult(BaseModel):
     job_id: str | None = None
 
 
+class LeadSheetRequest(BaseModel):
+    # Absolute path of the .musicxml file to write (chosen by the user in a save dialog).
+    dest_path: str = Field(min_length=1, max_length=4096)
+    allow_download: bool = False
+
+
+class LeadSheetRequestResult(BaseModel):
+    status: Literal["queued", "running"]
+    job_id: str
+
+
 class Model(BaseModel):
     id: str
     label_key: str
-    mode: Literal["instrumental", "karaoke", "stems"]
+    mode: Literal["instrumental", "karaoke", "stems", "chords"]
     tier: Literal["fast", "best"]
     arch: str
     license: str

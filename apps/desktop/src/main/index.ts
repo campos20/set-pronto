@@ -111,6 +111,24 @@ function registerIpc(): void {
   ipcMain.handle('app:show-in-folder', (_, path: string) => {
     if (typeof path === 'string' && path) shell.showItemInFolder(path)
   })
+  ipcMain.handle('dialog:save-musicxml', async (_, name: string, title: string) => {
+    const safe = String(name ?? '').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'lead-sheet'
+    const options: Electron.SaveDialogOptions = {
+      title: String(title ?? ''),
+      defaultPath: join(app.getPath('documents'), `${safe}.musicxml`),
+      filters: [{ name: 'MusicXML', extensions: ['musicxml'] }],
+      properties: ['createDirectory', 'showOverwriteConfirmation']
+    }
+    const result = mainWindow ? await dialog.showSaveDialog(mainWindow, options) : await dialog.showSaveDialog(options)
+    if (result.canceled || !result.filePath) return null
+    return result.filePath.toLowerCase().endsWith('.musicxml') ? result.filePath : `${result.filePath}.musicxml`
+  })
+  // Opens a lead sheet in the user's notation app (MuseScore...). Only .musicxml files: the
+  // renderer must not be able to open arbitrary files or programs.
+  ipcMain.handle('app:open-musicxml', async (_, path: string) => {
+    if (typeof path !== 'string' || !path.toLowerCase().endsWith('.musicxml')) return false
+    return (await shell.openPath(path)) === ''
+  })
   // While the live player is open the display must not sleep (stronger than the jobs' blocker).
   ipcMain.handle('updates:get-state', () => updates.getState())
   ipcMain.handle('updates:check', () => updates.check())
