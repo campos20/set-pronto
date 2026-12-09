@@ -12,12 +12,13 @@ from pydantic import BaseModel, Field, model_validator
 from ..core.errors import NotFound
 from ..core.hashing import cache_key
 
-Mode = Literal["instrumental", "karaoke", "stems", "chords"]
+Mode = Literal["instrumental", "karaoke", "stems", "chords", "notes"]
 Tier = Literal["fast", "best"]
 SeparationMode = Literal["instrumental", "keep_backing_vocals", "stems", "original"]
-MODES: tuple[Mode, ...] = ("instrumental", "karaoke", "stems", "chords")
-# Modes whose models separate audio (the others analyze it, e.g. chord recognition).
+MODES: tuple[Mode, ...] = ("instrumental", "karaoke", "stems", "chords", "notes")
+# Modes whose models separate audio; the others analyze it for lead sheets (mode -> engine).
 SEPARATION_MODES: tuple[Mode, ...] = ("instrumental", "karaoke", "stems")
+ANALYSIS_ENGINES = {"chords": "chordnet", "notes": "basicpitch"}
 # Stem names a model may produce (also the API's stem names and the stems' file names).
 STEM_NAMES = ("instrumental", "vocals", "drums", "bass", "other")
 
@@ -61,7 +62,7 @@ class ModelSpec(BaseModel):
     label_key: str
     mode: Mode
     tier: Tier
-    engine: Literal["audio_separator", "chordnet"]
+    engine: Literal["audio_separator", "chordnet", "basicpitch"]
     arch: str
     entry_file: str
     outputs: dict[str, str]
@@ -80,11 +81,12 @@ class ModelSpec(BaseModel):
         unknown = set(self.outputs) - set(STEM_NAMES)
         if unknown:
             raise ValueError(f"{self.id}: unknown stem names {sorted(unknown)}")
-        if self.mode == "chords":
-            if self.outputs or self.engine != "chordnet":
-                raise ValueError(f"{self.id}: chords models use chordnet and have no outputs")
-        elif self.engine == "chordnet":
-            raise ValueError(f"{self.id}: the chordnet engine only recognizes chords")
+        analysis_engine = ANALYSIS_ENGINES.get(self.mode)
+        if analysis_engine:
+            if self.outputs or self.engine != analysis_engine:
+                raise ValueError(f"{self.id}: {self.mode} models use {analysis_engine}, no outputs")
+        elif self.engine in ANALYSIS_ENGINES.values():
+            raise ValueError(f"{self.id}: the {self.engine} engine does not separate audio")
         elif self.mode == "stems":
             if len(self.outputs) < 2 or "instrumental" in self.outputs:
                 raise ValueError(f"{self.id}: a stems model maps two or more instrument stems")
@@ -132,12 +134,18 @@ class Registry(BaseModel):
     def shared_for(self, model: ModelSpec) -> list[ModelFile]:
         return self.shared_files.get(model.engine, [])
 
-    def chord_model(self) -> ModelSpec:
-        """Chord recognition model used for lead sheets."""
+    def analysis_model(self, mode: Mode) -> ModelSpec:
+        """The model of an analysis mode ("chords", "notes") used for lead sheets."""
         for m in self.models:
-            if m.mode == "chords":
+            if m.mode == mode:
                 return m
-        raise NotFound("model_unavailable", mode="chords", tier="fast")
+        raise NotFound("model_unavailable", mode=mode, tier="fast")
+
+    def chord_model(self) -> ModelSpec:
+        return self.analysis_model("chords")
+
+    def notes_model(self) -> ModelSpec:
+        return self.analysis_model("notes")
 
     def model_for(self, separation_mode: SeparationMode, tier: Tier) -> ModelSpec | None:
         """Model used for a song's settings. None when no separation is needed ('original')."""

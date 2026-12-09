@@ -89,7 +89,7 @@ a new normalization, never a Rubber Band run. Muted stems are still stretched: t
 ## 3. Models
 
 `backend/set_pronto/separation/registry.yaml` lists each model: `id, version, label_key, mode
-(instrumental|karaoke|stems|chords), tier (fast|best), engine, arch, entry_file, outputs, engine_passes, min_ram_gb,
+(instrumental|karaoke|stems|chords|notes), tier (fast|best), engine, arch, entry_file, outputs, engine_passes, min_ram_gb,
 license, source_url, files`.
 Adding an entry makes it appear in the Model Manager without UI changes. The registry allows one model per mode/tier.
 
@@ -99,6 +99,7 @@ Adding an entry makes it appear in the Model Manager without UI changes. The reg
 | karaoke (keep backing vocals) | UVR_MDXNET_KARA_2 (ONNX, 53 MB) | Mel-Roformer karaoke aufr33/viperx (913 MB) |
 | stems (vocals, drums, bass, other) | Demucs v4 `htdemucs` (84 MB, MIT) | Demucs v4 `htdemucs_ft` (4 × 84 MB, MIT, ~4× slower) |
 | chords (lead sheets, §8) | ISMIR 2019 large-vocabulary chord net, 5-model ensemble (29 MB, MIT) | — |
+| notes (lead sheet solos, §8) | Spotify Basic Pitch ICASSP 2022 (ONNX, 230 KB, Apache-2.0) | — |
 
 **Sources.** Weights come from the Hugging Face Hub (`nomadkaraoke/public_uvr_models`, maintained by the
 audio-separator author), pinned to a commit. Demucs weights come from Meta's download server
@@ -205,8 +206,9 @@ means patching library internals; not done.
 
 ## 8. Lead sheets
 
-"Create lead sheet" writes a MusicXML file the user opens in MuseScore (free) to fix, add their solos and export a
-PDF: chord symbols on every bar, rests for the beats they last, key signature, tempo, repeats and section letters.
+"Create lead sheet" writes a MusicXML file the user opens in MuseScore (free) to fix and export a PDF: chord symbols
+on every bar, rests for the beats they last (or the notes of the bars the user marked as solos), key signature,
+tempo, repeats and section letters.
 
 - **Job** `leadsheet` (heavy, torch): `analysis` = beats (the `analyze` job's librosa beats, reused) + chord segments,
   cached in `peaks/chords-<sha>-<model revision>-v<N>.json` (source time). The sheet is rebuilt from it with the
@@ -226,12 +228,21 @@ PDF: chord symbols on every bar, rests for the beats they last, key signature, t
   relative minor counts half), minor when the relative minor chord outweighs the tonic. Spelling follows the key
   (b3, #4, b6, b7 for borrowed notes). Consecutive identical 4- or 8-bar phrases become one repeat (an offset of up
   to 3 bars is tried for intros); phrases that come back (≥ 75 % of bars equal) share a letter.
+- **Solos**: the user marks bars (`songs.solos_json`: `SoloList` of source-time regions, merged, plus the audio to
+  read: `auto` = `other` stem if split into instruments, else `instrumental`, else the mix). `GET
+  /songs/{id}/leadsheet/bars` serves the bars + chords (current key, removed flag) from the cached analysis for the
+  grid, so marking needs one lead sheet first. Only marked regions are transcribed, each padded by 0.5 s and cached
+  on its own (`peaks/notes-<sha>-<key of audio, model, region>.json`). Notes: Spotify Basic Pitch (ICASSP 2022,
+  Apache-2.0), its ONNX model (230 KB) pinned to a commit, run with onnxruntime on the CPU; the note-picking step
+  (onset peaks, then the "melodia trick" for notes without onsets) is vendored in `leadsheet/basicpitch.py`. In
+  the sheet, each bar keeps a melody line (overlaps resolved toward the louder note, so harmonics and pads lose),
+  quantized to sixteenths between that bar's beats, then shifted by octaves into A3–C6 only when it sits outside.
 - **Writer** (`leadsheet/musicxml.py`): MusicXML 4.0 partwise, one treble part, `<harmony>` per chord (kind + text,
-  slash bass, 7sus4 as an added b7), rehearsal marks, repeat barlines (`times`), a system break every 4 bars.
+  slash bass, 7sus4 as an added b7), rehearsal marks, repeat barlines (`times`), a system break every 4 bars. Notes
+  are split into whole/dotted/plain values on beat boundaries and tied across them; divisions = 4.
 - **UI**: "Lead sheet" tab. The renderer asks main for a native save dialog (`.musicxml`, starts in Documents) and
   passes the path; "Open" uses `shell.openPath`, which main only allows for `.musicxml` files.
-- Not yet: other time signatures, D.S./coda detection, transcribing the user's solos (planned: the user marks bars in
-  the editor and only those are transcribed from the separated stem).
+- Not yet: other time signatures, D.S./coda detection, triplets/swing in solos (notes snap to straight sixteenths).
 
 ## 9. Data model
 
@@ -268,7 +279,7 @@ in the renderer. On startup, `running` jobs go back to `queued`.
 4. **Setlists, normalization, live player, export.** ✅
 5. **YouTube import, updates, polish, README with screenshots.** ✅
 6. **Instrument separation (stems), per-stem volumes, show mixer, stems export.** ✅
-7. **Lead sheets.** Chords, bars, key and sections to MusicXML ✅. Next: notes for the bars the user marks.
+7. **Lead sheets.** Chords, bars, key and sections to MusicXML ✅. Notes for the bars the user marks ✅.
 
 ## Risks
 

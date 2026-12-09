@@ -112,6 +112,8 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         "set_pronto.jobs.handlers.export",
         "set_pronto.jobs.handlers.leadsheet",
         "set_pronto.leadsheet.chordnet",
+        "set_pronto.leadsheet.basicpitch",
+        "onnxruntime",
         "pyloudnorm",
     ]
     failed = {}
@@ -156,6 +158,20 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         chordnet.decode(chordnet.network_outputs(spec, net))
     except Exception as exc:
         failed["leadsheet.chordnet"] = f"{type(exc).__name__}: {exc}"
+    # Solo notes: the note-picking step on made-up activations (the model itself is a download).
+    try:
+        import numpy as np
+
+        from .leadsheet import basicpitch
+
+        frames = np.zeros((200, 88), np.float32)
+        onsets = np.zeros((200, 88), np.float32)
+        frames[20:120, 39] = 0.9
+        onsets[20:22, 39] = 0.9
+        if not basicpitch.notes_from_activations(frames, onsets):
+            raise RuntimeError("no notes")
+    except Exception as exc:
+        failed["leadsheet.basicpitch"] = f"{type(exc).__name__}: {exc}"
     # Normalization runs pyloudnorm, scipy resampling and a numba-compiled limiter: exercise it.
     try:
         import numpy as np

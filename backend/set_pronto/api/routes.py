@@ -92,6 +92,11 @@ def leadsheet(song_id: str, body: schemas.LeadSheetRequest, request: Request):
     return svc(request).request_leadsheet(song_id, body.dest_path, body.allow_download)
 
 
+@router.get("/songs/{song_id}/leadsheet/bars", response_model=schemas.LeadSheetBars)
+def leadsheet_bars(song_id: str, request: Request):
+    return svc(request).leadsheet_bars(song_id)
+
+
 @router.post(
     "/songs/{song_id}/render",
     response_model=schemas.RenderRequestResult,

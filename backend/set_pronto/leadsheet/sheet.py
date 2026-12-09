@@ -7,6 +7,8 @@ Pure functions (no audio, no torch), unit-tested with small hand-made inputs. As
 - The song's settings apply: key change transposes every chord, tempo scales the BPM, and bars
   whose middle falls in a removed part of the edit list are left out.
 - Repeated phrases (4 or 8 bars) become repeat signs; phrases that come back get letters (A, B).
+- Bars the musician marked as a solo get the transcribed melody, quantized to sixteenths on the
+  detected beats (so tempo drift is followed), instead of rests.
 """
 
 from __future__ import annotations
@@ -15,6 +17,8 @@ import bisect
 import statistics
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+
+import numpy as np
 
 BEATS_PER_BAR = 4
 
@@ -77,6 +81,19 @@ class Chord:
 
 
 Span = tuple[int, Chord | None]  # (beats, chord)
+STEPS_PER_BEAT = 4  # sixteenths
+STEPS_PER_BAR = BEATS_PER_BAR * STEPS_PER_BEAT
+
+
+@dataclass(frozen=True)
+class NoteEv:
+    """A note (or a rest when pitch is None) inside a bar, in sixteenths from the bar start."""
+
+    start: int
+    length: int
+    pitch: int | None = None  # MIDI number
+    tie_start: bool = False  # continues into the next bar
+    tie_stop: bool = False  # continues from the previous bar
 
 
 @dataclass
@@ -84,10 +101,19 @@ class Bar:
     start_s: float
     end_s: float
     spans: list[Span]  # chords in this bar with their length in beats (sums to 4)
+    beat_times: tuple[float, ...] | None = None  # beats 1-4 and the next bar's downbeat
+    notes: tuple[NoteEv, ...] | None = None  # a marked solo bar: its melody (and rests)
 
     @property
-    def signature(self) -> tuple[Span, ...]:
-        return tuple(self.spans)
+    def signature(self) -> tuple:
+        return (tuple(self.spans), self.notes)
+
+    @property
+    def grid(self) -> tuple[float, ...]:
+        if self.beat_times:
+            return self.beat_times
+        step = (self.end_s - self.start_s) / BEATS_PER_BAR
+        return tuple(self.start_s + i * step for i in range(BEATS_PER_BAR + 1))
 
 
 @dataclass
@@ -100,6 +126,7 @@ class Measure:
     repeat_end: bool = False
     times: int = 2  # how many times the repeat is played (with repeat_end)
     new_system: bool = False
+    notes: tuple[NoteEv, ...] | None = None  # melody of a solo bar (None: rests under chords)
 
 
 @dataclass
@@ -183,9 +210,11 @@ def make_bars(beats: Sequence[float], segments: Sequence[tuple[float, float, str
         if len(labels) < BEATS_PER_BAR // 2:
             break  # a stub at the end
         labels = labels + [labels[-1]] * (BEATS_PER_BAR - len(labels))
-        nxt = first + BEATS_PER_BAR
-        end = beats[nxt] if nxt < len(beats) else beats[first] + BEATS_PER_BAR * step
-        bars.append(Bar(beats[first], end, _spans(labels)))
+        grid = [
+            beats[i] if i < len(beats) else beats[first] + (i - first) * step
+            for i in range(first, first + BEATS_PER_BAR + 1)
+        ]
+        bars.append(Bar(grid[0], grid[-1], _spans(labels), tuple(grid)))
     return bars
 
 
@@ -214,19 +243,36 @@ def keep_edited(bars: list[Bar], kept: Sequence[tuple[float, float]] | None) -> 
 
 
 def transpose_bars(bars: list[Bar], semitones: int) -> list[Bar]:
-    if semitones % 12 == 0:
+    """Chords move by semitones (octaves change nothing); melodies move by exactly `semitones`."""
+    if semitones == 0:
         return bars
     return [
-        Bar(b.start_s, b.end_s, [(n, c.transposed(semitones) if c else None) for n, c in b.spans])
+        Bar(
+            b.start_s,
+            b.end_s,
+            [(n, c.transposed(semitones) if c else None) for n, c in b.spans],
+            b.beat_times,
+            _shift_notes(b.notes, semitones),
+        )
         for b in bars
     ]
+
+
+def _shift_notes(notes: tuple[NoteEv, ...] | None, semitones: int) -> tuple[NoteEv, ...] | None:
+    if notes is None:
+        return None
+    return tuple(
+        NoteEv(n.start, n.length, None if n.pitch is None else n.pitch + semitones, n.tie_start,
+               n.tie_stop)
+        for n in notes
+    )  # fmt: skip
 
 
 def trim_silence(bars: list[Bar]) -> list[Bar]:
     """Drop bars without any chord at the start and the end."""
 
     def empty(b: Bar) -> bool:
-        return all(c is None for _, c in b.spans)
+        return all(c is None for _, c in b.spans) and not any(n.pitch for n in b.notes or ())
 
     start, end = 0, len(bars)
     while start < end and empty(bars[start]):
@@ -432,7 +478,7 @@ def measures_from(bars: Sequence[Bar]) -> list[Measure]:
     for block, label in zip(blocks, labels, strict=True):
         for j in range(block.length):
             bar = bars[block.start + j]
-            m = Measure(spans=list(bar.spans), new_system=j % 4 == 0 and bool(out))
+            m = Measure(spans=list(bar.spans), new_system=j % 4 == 0 and bool(out), notes=bar.notes)
             if j == 0:
                 if label and label != previous:
                     m.label = label
@@ -444,6 +490,116 @@ def measures_from(bars: Sequence[Bar]) -> list[Measure]:
             out.append(m)
         previous = label
     return out
+
+
+# ---- solos -----------------------------------------------------------------------------------
+
+Note = tuple[float, float, int, float]  # transcribed: (start_s, end_s, midi pitch, amplitude)
+MIN_AMPLITUDE_RATIO = 0.35  # quieter notes than this x the loudest are left out
+MAX_OVERLAP = 0.3  # a note overlapping a louder one by more than this share of itself is dropped
+# Melodies whose median pitch falls outside this range move by octaves into it (treble staff
+# with a few ledger lines): guitar is written an octave above where it sounds, bass lines more.
+READABLE_LOW, READABLE_HIGH = 57, 84  # A3, C6
+
+
+def melody_line(notes: Sequence[Note]) -> list[Note]:
+    """One line out of polyphonic transcription: louder notes win where notes overlap (harmonics
+    and accompaniment are quieter than the solo in its stem), and each note ends where the next
+    one starts."""
+    if not notes:
+        return []
+    loudest = max(n[3] for n in notes)
+    kept: list[Note] = []
+    for n in sorted(notes, key=lambda n: -n[3]):
+        if n[3] < MIN_AMPLITUDE_RATIO * loudest:
+            break
+        length = n[1] - n[0]
+        overlap = sum(max(0.0, min(n[1], k[1]) - max(n[0], k[0])) for k in kept)
+        if length > 0 and overlap <= MAX_OVERLAP * length:
+            kept.append(n)
+    kept.sort()
+    out = []
+    for i, n in enumerate(kept):
+        end = min(n[1], kept[i + 1][0]) if i + 1 < len(kept) else n[1]
+        if end > n[0]:
+            out.append((n[0], end, n[2], n[3]))
+    return out
+
+
+def in_regions(bar: Bar, regions: Sequence[tuple[float, float]]) -> bool:
+    mid = (bar.start_s + bar.end_s) / 2
+    return any(s <= mid < e for s, e in regions)
+
+
+def attach_solos(
+    bars: list[Bar], regions: Sequence[tuple[float, float]], notes: Sequence[Note]
+) -> list[Bar]:
+    """Give every bar inside a solo region its notes (quantized to sixteenths on the beats)."""
+    if not regions or not bars:
+        return bars
+    # Time -> position in sixteenths, piecewise linear between the beats of consecutive bars.
+    times = [t for b in bars for t in b.grid[:BEATS_PER_BAR]] + [bars[-1].grid[-1]]
+    steps = np.arange(len(times)) * STEPS_PER_BEAT
+
+    def pos(t: float) -> int:
+        return int(round(float(np.interp(t, times, steps, left=-1, right=steps[-1] + 1))))
+
+    placed: list[tuple[int, int, int]] = []  # (start, end, pitch) in global sixteenths
+    for start_s, end_s, pitch, _amp in melody_line(notes):
+        a, b = pos(start_s), pos(end_s)
+        b = max(b, a + 1)
+        if placed and a < placed[-1][1]:
+            if a <= placed[-1][0]:
+                continue  # same sixteenth as the previous note: keep the earlier (louder won)
+            placed[-1] = (placed[-1][0], a, placed[-1][2])
+        placed.append((a, b, pitch))
+
+    out = []
+    for k, bar in enumerate(bars):
+        if not in_regions(bar, regions):
+            out.append(bar)
+            continue
+        lo, hi = k * STEPS_PER_BAR, (k + 1) * STEPS_PER_BAR
+        events: list[NoteEv] = []
+        cursor = 0
+        for a, b, pitch in placed:
+            if b <= lo or a >= hi:
+                continue
+            s, e = max(a, lo) - lo, min(b, hi) - lo
+            if s > cursor:
+                events.append(NoteEv(cursor, s - cursor))
+            prev_solo = k > 0 and in_regions(bars[k - 1], regions)
+            next_solo = k + 1 < len(bars) and in_regions(bars[k + 1], regions)
+            events.append(NoteEv(s, e - s, pitch, tie_start=b > hi and next_solo,
+                                 tie_stop=a < lo and prev_solo))  # fmt: skip
+            cursor = e
+        if cursor < STEPS_PER_BAR:
+            events.append(NoteEv(cursor, STEPS_PER_BAR - cursor))
+        out.append(Bar(bar.start_s, bar.end_s, bar.spans, bar.beat_times, tuple(events)))
+    return out
+
+
+def readable_octave(bars: Sequence[Bar]) -> int:
+    """Whole octaves (in semitones) that bring the melodies' median pitch onto the treble staff;
+    0 when it is already there (keys, voice, a high guitar line keep their real octave)."""
+    pitches = sorted(n.pitch for b in bars for n in b.notes or () if n.pitch is not None)
+    if not pitches:
+        return 0
+    median, shift = pitches[len(pitches) // 2], 0
+    while median + shift < READABLE_LOW:
+        shift += 12
+    while median + shift > READABLE_HIGH:
+        shift -= 12
+    return shift
+
+
+def shift_melodies(bars: list[Bar], semitones: int) -> list[Bar]:
+    if semitones == 0:
+        return bars
+    return [
+        Bar(b.start_s, b.end_s, b.spans, b.beat_times, _shift_notes(b.notes, semitones))
+        for b in bars
+    ]
 
 
 # ---- everything ------------------------------------------------------------------------------
@@ -458,10 +614,14 @@ def build(
     pitch_semitones: float = 0.0,
     tempo_ratio: float = 1.0,
     kept: Sequence[tuple[float, float]] | None = None,
+    solo_regions: Sequence[tuple[float, float]] = (),
+    notes: Sequence[Note] = (),
 ) -> LeadSheet:
     bars = make_bars(beats, segments)
+    bars = attach_solos(bars, solo_regions, notes)
     bars = keep_edited(bars, kept)
     bars = transpose_bars(bars, round(pitch_semitones))
+    bars = shift_melodies(bars, readable_octave(bars))
     bars = trim_silence(bars)
     fifths, mode = detect_key(bars)
     bpm = tempo_bpm(beats)

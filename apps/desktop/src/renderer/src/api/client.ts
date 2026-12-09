@@ -14,6 +14,8 @@ export type SetlistItem = S['SetlistItem']
 export type SetlistSummary = S['SetlistSummary']
 export type SetlistUpdate = S['SetlistUpdate']
 export type SetlistItemIn = S['SetlistItemIn']
+export type LeadSheetBars = S['LeadSheetBars']
+export type SoloList = S['SoloList']
 
 export class ApiError extends Error {
   constructor(

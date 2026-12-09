@@ -20,6 +20,7 @@ SONG_FIELDS = {
     "preserve_formants",
     "edits_json",
     "stem_volumes_json",
+    "solos_json",
 }
 
 

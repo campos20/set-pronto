@@ -177,7 +177,28 @@ try {
       throw new Error(`lead sheet: ${JSON.stringify(job)}`)
     }
     console.log(`  lead sheet: ${job.result.bars} bars, key ${job.result.key}`)
+
+    step('lead sheet: mark two bars as a solo in the grid, create again with notes')
+    const cells = page.locator('.bar-toggle:not([disabled])')
+    await cells.nth(2).waitFor()
+    await cells.nth(2).click()
+    await cells.nth(3).click({ modifiers: ['Shift'] })
+    await page.getByText(/^2 (compassos marcados|bars marked)/).waitFor()
+    const marked = (await api('GET', `/songs/${song.id}`)).solos.regions
+    if (marked.length !== 1) throw new Error(`solos: ${JSON.stringify(marked)}`)
     await shot('09b-leadsheet')
+    const again = await api('POST', `/songs/${song.id}/leadsheet`, { dest_path: destPath, allow_download: true })
+    for (let i = 0; ; i++) {
+      const j = (await api('GET', '/jobs')).find((x) => x.id === again.job_id)
+      if (j && ['done', 'failed', 'cancelled'].includes(j.status)) {
+        if (j.status !== 'done') throw new Error(`lead sheet with solos: ${JSON.stringify(j)}`)
+        break
+      }
+      if (i > 600) throw new Error('lead sheet with solos: timeout')
+      await page.waitForTimeout(500)
+    }
+    const pitches = (readFileSync(destPath, 'utf8').match(/<pitch>/g) ?? []).length
+    console.log(`  solo: ${pitches} notes`)
   }
 
   step('setlist: create, add the song twice, auto-advance')

@@ -350,3 +350,17 @@ select, .btn {
 .about-version { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-size: 1.1rem; margin: 0.5rem 0; }
 .version-link { display: block; margin-top: 0.75rem; padding: 0; background: none; border: none; cursor: pointer; text-align: left; }
 .version-link:hover { color: var(--text); text-decoration: underline; }
+
+/* Lead sheet: bars to mark as solos */
+.solo-bars { margin: 1rem 0; }
+.solo-bars h4 { margin: 0 0 0.25rem; }
+.bar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.35rem; margin-top: 0.75rem; }
+.bar-cell { display: flex; border: 1px solid var(--border, rgba(255, 255, 255, 0.12)); border-radius: 6px; overflow: hidden; }
+.bar-cell.bar-on { border-color: var(--accent); background: var(--accent-soft); }
+.bar-cell.bar-removed { opacity: 0.4; }
+.bar-toggle { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.35rem 0.5rem; background: none; border: 0; color: inherit; cursor: pointer; text-align: left; }
+.bar-toggle:disabled { cursor: default; }
+.bar-number { font-size: 0.7rem; color: var(--muted); }
+.bar-chords { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bar-play { background: none; border: 0; border-left: 1px solid var(--border, rgba(255, 255, 255, 0.12)); color: var(--muted); padding: 0 0.45rem; cursor: pointer; font-size: 0.7rem; }
+.bar-play:hover, .bar-toggle:hover:not(:disabled) { color: var(--accent); }

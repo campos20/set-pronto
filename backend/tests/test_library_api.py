@@ -82,6 +82,7 @@ def test_models_listing(client):
         ("stems", "fast"),
         ("stems", "best"),
         ("chords", "fast"),
+        ("notes", "fast"),
     }
     assert all(not m["installed"] and m["size_on_disk"] == 0 for m in models)
     assert client.delete("/models/nope").json()["error_code"] == "model_unknown"
@@ -148,3 +149,81 @@ def test_leadsheet(client, paths, tmp_path):
     steps = [h.findtext("root/root-step") + (h.findtext("root/root-alter") or "")
              for h in root.iter("harmony")]  # fmt: skip
     assert steps == ["E", "C1", "A", "B"]  # E, C#m, A, B7
+
+
+def test_leadsheet_solos(client, paths, tmp_path):
+    """Marked bars: the grid, consent for both models, and notes in the sheet from cached runs."""
+    import json
+    import xml.etree.ElementTree as ET
+
+    from set_pronto.core.hashing import sha256_file
+    from set_pronto.jobs.handlers.leadsheet import analysis_file, notes_file
+    from set_pronto.separation.registry import load_registry
+
+    wav = make_wav(tmp_path / "Solo.wav", seconds=8)
+    client.post("/songs/import", json={"paths": [str(wav)]})
+    wait_jobs_finished(client)
+    song = client.get("/songs").json()[0]
+    sid = song["id"]
+    assert song["solos"] == {"version": 1, "source": "auto", "regions": []}
+    assert song["solo_sources"] == ["mix"]  # not separated yet
+    assert client.get(f"/songs/{sid}/leadsheet/bars").json() == {"status": "none", "bars": []}
+
+    # Regions are stored sorted and merged (two marked bars side by side make one solo).
+    regions = [{"src_start": 4.0, "src_end": 6.0}, {"src_start": 2.0, "src_end": 4.0}]
+    song = client.patch(f"/songs/{sid}", json={"solos": {"regions": regions}}).json()
+    assert song["solos"]["regions"] == [{"src_start": 2.0, "src_end": 6.0}]
+    bad = client.patch(
+        f"/songs/{sid}", json={"solos": {"regions": [{"src_start": 3, "src_end": 1}]}}
+    )
+    assert bad.status_code == 422
+
+    dest = tmp_path / "Solo.musicxml"
+    url = f"/songs/{sid}/leadsheet"
+    chord_model, notes_model = load_registry().chord_model(), load_registry().notes_model()
+    r = client.post(url, json={"dest_path": str(dest)})
+    assert r.status_code == 409 and r.json()["error_code"] == "model_not_installed"
+    both = sum(f.size for m in (chord_model, notes_model) for f in m.files)
+    assert r.json()["details"]["download_bytes"] == both
+
+    # A stem that this song does not have cannot be transcribed.
+    client.patch(f"/songs/{sid}", json={"solos": {"source": "bass", "regions": regions}})
+    r = client.post(url, json={"dest_path": str(dest), "allow_download": True})
+    assert r.status_code == 409 and r.json()["error_code"] == "leadsheet_stem_missing"
+    client.patch(f"/songs/{sid}", json={"solos": {"source": "auto", "regions": regions}})
+
+    # Both models "installed", the chord analysis and the solo's notes cached by earlier runs.
+    paths.models.mkdir(parents=True, exist_ok=True)
+    for f in [*chord_model.files, *notes_model.files]:
+        with open(paths.models / f.name, "wb") as fh:
+            fh.truncate(f.size)
+    sha = sha256_file(wav)
+    cached = analysis_file(paths, sha, chord_model)
+    cached.parent.mkdir(parents=True, exist_ok=True)
+    chords = ["D:maj", "B:min", "G:maj", "A:7"]
+    cached.write_text(json.dumps({
+        "beats": [i * 0.5 for i in range(16)],
+        "segments": [[i * 2.0, i * 2.0 + 2, c] for i, c in enumerate(chords)],
+    }))  # fmt: skip
+    melody = [(2.0 + i * 0.5, 2.45 + i * 0.5, p, 0.8) for i, p in enumerate([74, 76, 78, 79])]
+    notes_file(paths, sha, sha, notes_model, 2.0, 6.0).write_text(json.dumps(melody))
+
+    bars = client.get(f"/songs/{sid}/leadsheet/bars").json()
+    assert bars["status"] == "ready"
+    assert [b["chords"] for b in bars["bars"]] == [["D"], ["Bm"], ["G"], ["A7"]]
+    assert [(b["start_s"], b["end_s"]) for b in bars["bars"]][:2] == [(0.0, 2.0), (2.0, 4.0)]
+
+    r = client.post(url, json={"dest_path": str(dest)})
+    assert r.status_code == 200, r.json()
+    jobs = wait_jobs_finished(client)
+    assert jobs[0]["type"] == "leadsheet" and jobs[0]["status"] == "done", jobs[0]
+
+    root = ET.fromstring(dest.read_text("utf-8").split("\n", 2)[2])
+    measures = root.findall("part/measure")
+    pitched = [
+        [n.findtext("pitch/step") + n.findtext("pitch/octave") for n in m.iter("note")
+         if n.find("pitch") is not None]
+        for m in measures
+    ]  # fmt: skip
+    assert pitched[0] == [] and pitched[2] == [] and pitched[3] == []
+    assert pitched[1] == ["D5", "E5", "F5", "G5"]  # F# spelled as F + alter

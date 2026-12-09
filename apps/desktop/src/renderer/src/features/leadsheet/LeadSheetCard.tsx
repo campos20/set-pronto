@@ -5,6 +5,7 @@ import { jobsApi, songsApi, useApiMutation } from '../../api/hooks'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Eta, ProgressBar } from '../../components/Progress'
 import { formatBytes } from '../../lib/format'
+import { SoloBars } from './SoloBars'
 
 /** Lead sheet (MusicXML with chords, bars and sections) for the song, saved where the user wants. */
 export function LeadSheetCard({ song }: { song: Song }) {
@@ -15,6 +16,7 @@ export function LeadSheetCard({ song }: { song: Song }) {
   const [consent, setConsent] = useState<{ bytes: number; destPath: string } | null>(null)
   const [openFailed, setOpenFailed] = useState(false)
   const busy = ls.status === 'queued' || ls.status === 'running'
+  const withSolos = song.solos.regions.length > 0
 
   const request = async (destPath: string, allowDownload: boolean) => {
     try {
@@ -50,7 +52,9 @@ export function LeadSheetCard({ song }: { song: Song }) {
               ? t('leadsheet.downloading_model')
               : ls.status === 'queued'
                 ? t('leadsheet.queued')
-                : t('leadsheet.running')}
+                : withSolos && (ls.progress ?? 0) >= 0.6
+                  ? t('leadsheet.running_solos')
+                  : t('leadsheet.running')}
           </p>
           <ProgressBar value={ls.status === 'running' ? (ls.progress ?? 0) : null} label={t('leadsheet.running')} />
           <div className="row row-between">
@@ -90,6 +94,8 @@ export function LeadSheetCard({ song }: { song: Song }) {
         </div>
       )}
 
+      <SoloBars song={song} />
+
       {!busy && (
         <button
           className={`btn ${ls.status === 'done' ? '' : 'btn-primary btn-big'}`}
@@ -115,7 +121,11 @@ export function LeadSheetCard({ song }: { song: Song }) {
         onConfirm={() => consent && void request(consent.destPath, true)}
         onCancel={() => setConsent(null)}
       >
-        <p>{t('leadsheet.consent_body', { size: formatBytes(consent?.bytes ?? 0, i18n.language) })}</p>
+        <p>
+          {t(withSolos ? 'leadsheet.consent_body_solos' : 'leadsheet.consent_body', {
+            size: formatBytes(consent?.bytes ?? 0, i18n.language)
+          })}
+        </p>
         <p className="muted small">{t('separation.consent_once')}</p>
       </ConfirmDialog>
     </section>

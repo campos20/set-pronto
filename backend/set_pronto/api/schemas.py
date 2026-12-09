@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field
 
 from ..audio.edits import EditList
+from ..leadsheet.solos import SoloList
 
 SeparationStatus = Literal["not_needed", "none", "queued", "running", "ready", "failed"]
 RenderStatus = Literal["none", "blocked", "queued", "running", "ready", "failed"]
@@ -78,6 +79,10 @@ class Song(BaseModel):
     stretched: RenderState
     final: RenderState
     leadsheet: LeadSheetState
+    # Lead sheet: bars written with notes (source time) and the audio choices for them right now
+    # ("mix" always; stems once separated).
+    solos: SoloList
+    solo_sources: list[str]
     setlist_count: int
 
 
@@ -92,6 +97,7 @@ class SongUpdate(BaseModel):
     edits: EditList | None = None
     # Stems mode: only the stems given change.
     stem_volumes: dict[StemName, Annotated[float, Field(ge=0, le=2)]] | None = None
+    solos: SoloList | None = None
 
 
 class RenderRequest(BaseModel):
@@ -133,6 +139,20 @@ class SeparationRequestResult(BaseModel):
     job_id: str | None = None
 
 
+class LeadSheetBar(BaseModel):
+    start_s: float  # source time
+    end_s: float
+    chords: list[str]  # chord symbols in the song's current key, one per chord in the bar
+    removed: bool  # inside a part cut in the editor (left out of the sheet)
+
+
+class LeadSheetBars(BaseModel):
+    """The song's bars for marking solos (needs a first lead sheet: the chord analysis)."""
+
+    status: Literal["ready", "none"]
+    bars: list[LeadSheetBar] = []
+
+
 class LeadSheetRequest(BaseModel):
     # Absolute path of the .musicxml file to write (chosen by the user in a save dialog).
     dest_path: str = Field(min_length=1, max_length=4096)
@@ -147,7 +167,7 @@ class LeadSheetRequestResult(BaseModel):
 class Model(BaseModel):
     id: str
     label_key: str
-    mode: Literal["instrumental", "karaoke", "stems", "chords"]
+    mode: Literal["instrumental", "karaoke", "stems", "chords", "notes"]
     tier: Literal["fast", "best"]
     arch: str
     license: str

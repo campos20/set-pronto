@@ -111,6 +111,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/songs/{song_id}/leadsheet/bars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Leadsheet Bars */
+        get: operations["leadsheet_bars_songs__song_id__leadsheet_bars_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/songs/{song_id}/render": {
         parameters: {
             query?: never;
@@ -717,6 +734,33 @@ export interface components {
             /** Job Id */
             job_id: string;
         };
+        /** LeadSheetBar */
+        LeadSheetBar: {
+            /** Start S */
+            start_s: number;
+            /** End S */
+            end_s: number;
+            /** Chords */
+            chords: string[];
+            /** Removed */
+            removed: boolean;
+        };
+        /**
+         * LeadSheetBars
+         * @description The song's bars for marking solos (needs a first lead sheet: the chord analysis).
+         */
+        LeadSheetBars: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "none";
+            /**
+             * Bars
+             * @default []
+             */
+            bars: components["schemas"]["LeadSheetBar"][];
+        };
         /** LeadSheetRequest */
         LeadSheetRequest: {
             /** Dest Path */
@@ -790,7 +834,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "instrumental" | "karaoke" | "stems" | "chords";
+            mode: "instrumental" | "karaoke" | "stems" | "chords" | "notes";
             /**
              * Tier
              * @enum {string}
@@ -1080,6 +1124,32 @@ export interface components {
             /** Target Tp */
             target_tp?: number | null;
         };
+        /** SoloList */
+        SoloList: {
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /**
+             * Source
+             * @default auto
+             * @enum {string}
+             */
+            source: "auto" | "mix" | "instrumental" | "vocals" | "other" | "bass";
+            /**
+             * Regions
+             * @default []
+             */
+            regions: components["schemas"]["SoloRegion"][];
+        };
+        /** SoloRegion */
+        SoloRegion: {
+            /** Src Start */
+            src_start: number;
+            /** Src End */
+            src_end: number;
+        };
         /** Song */
         Song: {
             /** Id */
@@ -1126,6 +1196,9 @@ export interface components {
             stretched: components["schemas"]["RenderState"];
             final: components["schemas"]["RenderState"];
             leadsheet: components["schemas"]["LeadSheetState"];
+            solos: components["schemas"]["SoloList"];
+            /** Solo Sources */
+            solo_sources: string[];
             /** Setlist Count */
             setlist_count: number;
         };
@@ -1150,6 +1223,7 @@ export interface components {
             stem_volumes?: {
                 [key: string]: number;
             } | null;
+            solos?: components["schemas"]["SoloList"] | null;
         };
         /** Storage */
         Storage: {
@@ -1478,6 +1552,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leadsheet_bars_songs__song_id__leadsheet_bars_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadSheetBars"];
                 };
             };
             /** @description Validation Error */

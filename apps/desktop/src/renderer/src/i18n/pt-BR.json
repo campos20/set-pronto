@@ -75,7 +75,8 @@
     "leadsheet_destination_missing": "A pasta escolhida não existe mais. Escolha outra.",
     "leadsheet_write_failed": "Não foi possível salvar a partitura nessa pasta. Escolha outra.",
     "leadsheet_no_chords": "Não encontramos acordes nesta música.",
-    "leadsheet_failed": "Não foi possível criar a partitura."
+    "leadsheet_failed": "Não foi possível criar a partitura.",
+    "leadsheet_stem_missing": "O instrumento escolhido não está separado nesta música. Escolha outro em Avançado."
   },
   "common": {
     "cancel": "Cancelar",
@@ -215,7 +216,9 @@
     "htdemucs": "Separar instrumentos — rápida",
     "htdemucs_ft": "Separar instrumentos — melhor qualidade",
     "mode_chords": "Reconhece os acordes (partitura)",
-    "chordnet": "Acordes para partitura"
+    "chordnet": "Acordes para partitura",
+    "mode_notes": "Escreve as notas dos solos (partitura)",
+    "basic_pitch": "Notas para os solos da partitura"
   },
   "jobs": {
     "title": "Tarefas",
@@ -475,7 +478,7 @@
   },
   "leadsheet": {
     "title": "Partitura com cifras",
-    "intro": "O Set Pronto ouve a música e escreve os acordes compasso por compasso, marcando as partes que se repetem. Depois você abre o arquivo no MuseScore (gratuito) para corrigir, escrever seus solos e exportar em PDF.",
+    "intro": "O Set Pronto ouve a música e escreve os acordes compasso por compasso, marcando as partes que se repetem, e as notas dos solos que você marcar. Depois você abre o arquivo no MuseScore (gratuito) para corrigir e exportar em PDF.",
     "follows_settings": "Os acordes seguem o tom e o andamento que você escolheu. Partes cortadas no editor ficam de fora.",
     "draft": "É um rascunho: confira os acordes ouvindo a música.",
     "start": "Criar partitura",
@@ -492,6 +495,25 @@
     "open_failed": "Não foi possível abrir o arquivo. Instale o MuseScore (grátis) e tente de novo.",
     "consent_title": "Baixar o modelo de IA?",
     "consent_body": "Para reconhecer os acordes, o Set Pronto precisa baixar um modelo de inteligência artificial ({{size}}). Isso usa a internet.",
-    "consent_confirm": "Baixar ({{size}}) e criar partitura"
+    "consent_confirm": "Baixar ({{size}}) e criar partitura",
+    "solos_title": "Seus solos",
+    "solos_intro": "Clique nos compassos em que você faz solo (Shift+clique marca vários de uma vez). Só eles ganham notas; o resto da partitura mostra os acordes. Use ▶ para ouvir um compasso.",
+    "solos_after_first": "Depois de criar a partitura uma vez, você pode marcar aqui os compassos dos seus solos e criar de novo com as notas deles.",
+    "solos_count_one": "1 compasso marcado como solo.",
+    "solos_count_other": "{{count}} compassos marcados como solo.",
+    "solos_none": "Nenhum solo marcado: a partitura mostra só os acordes.",
+    "solos_clear": "Desmarcar todos",
+    "bar_play": "Ouvir o compasso {{n}}",
+    "bar_stop": "Parar o compasso {{n}}",
+    "bar_removed": "Cortado no editor",
+    "solo_source": "Escrever as notas a partir de",
+    "source_auto": "Automático (o melhor disponível)",
+    "source_mix": "Música inteira",
+    "source_instrumental": "Instrumental (sem voz)",
+    "source_vocals": "Voz",
+    "source_other": "Outros instrumentos (guitarra, teclado…)",
+    "source_bass": "Baixo",
+    "running_solos": "Escrevendo as notas dos seus solos…",
+    "consent_body_solos": "Para reconhecer os acordes e as notas dos seus solos, o Set Pronto precisa baixar modelos de inteligência artificial ({{size}}). Isso usa a internet."
   }
 }

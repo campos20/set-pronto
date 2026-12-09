@@ -131,8 +131,15 @@ levar menos de meio minuto.
 A partitura segue o tom e o andamento que você escolheu, e as partes cortadas no editor ficam de fora. Mudou o tom?
 Clique em **Criar de novo**: é quase instantâneo.
 
+**Seus solos.** Depois da primeira partitura, aparecem os compassos da música com os acordes. Clique nos compassos
+em que você faz solo (Shift+clique marca vários de uma vez; ▶ toca o compasso para você achar o trecho) e clique em
+**Criar de novo**: só esses compassos ganham as notas, o resto continua só com os acordes. Na primeira vez, o app
+baixa mais um modelo pequeno (menos de 1 MB). Se a música estiver separada em instrumentos, as notas saem da parte
+dos outros instrumentos (guitarra, teclado…); em **Avançado** você escolhe outra parte. As notas também são um
+rascunho: confira-as ouvindo o trecho.
+
 O arquivo (`.musicxml`) abre no [MuseScore](https://musescore.org), que é gratuito. Lá você corrige o que precisar,
-escreve as notas dos seus solos, troca as letras das partes por nomes como "Refrão" e exporta em PDF
+troca as letras das partes por nomes como "Refrão" e exporta em PDF
 (**Arquivo → Exportar → PDF**). É um rascunho: confira os acordes ouvindo a música. Por enquanto, todas as músicas
 são escritas em compasso 4/4.
 

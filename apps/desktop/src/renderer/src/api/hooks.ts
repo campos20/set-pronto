@@ -5,6 +5,7 @@ import {
   apiGet,
   type Connection,
   type Job,
+  type LeadSheetBars,
   type Model,
   type Setlist,
   type SetlistItemIn,
@@ -33,6 +34,16 @@ export const keys = {
 export function useSongs() {
   const conn = useConnection()
   return useQuery({ queryKey: keys.songs, queryFn: () => apiGet<Song[]>(conn, '/songs') })
+}
+
+/** Bars and chords of the song's last chord analysis (for marking solos). Refetched when a lead
+ * sheet job finishes, since that is when the analysis appears. */
+export function useLeadSheetBars(song: Song) {
+  const conn = useConnection()
+  return useQuery({
+    queryKey: ['leadsheet-bars', song.id, song.leadsheet.job_id, song.leadsheet.status, song.pitch_semitones, song.edits],
+    queryFn: () => apiGet<LeadSheetBars>(conn, `/songs/${song.id}/leadsheet/bars`)
+  })
 }
 
 export function useModels() {

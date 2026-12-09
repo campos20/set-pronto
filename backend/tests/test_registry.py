@@ -79,6 +79,8 @@ def test_hf_url_uses_pinned_revision():
         {"mode": "chords", "engine": "chordnet"},  # a chords model has no outputs
         {"mode": "chords", "outputs": {}},  # ... and runs on the chordnet engine
         {"engine": "chordnet"},  # chordnet does not separate
+        {"mode": "notes", "engine": "chordnet", "outputs": {}},  # notes run on basicpitch
+        {"mode": "chords", "engine": "basicpitch", "outputs": {}},
     ],
 )
 def test_invalid_models_are_rejected(bad):
@@ -111,6 +113,14 @@ def test_chord_model():
     assert reg(model(), chords).chord_model().id == "c1"
     with pytest.raises(NotFound):
         reg(model()).chord_model()
+
+
+def test_notes_model():
+    m = load_registry().notes_model()
+    assert (m.mode, m.engine, m.outputs) == ("notes", "basicpitch", {})
+    assert len(m.files) == 1 and "9991303b" in m.files[0].url
+    with pytest.raises(NotFound):
+        reg(model()).notes_model()
 
 
 def test_unknown_model():

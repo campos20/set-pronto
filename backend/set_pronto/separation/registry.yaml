@@ -207,3 +207,22 @@ models:
         url: https://raw.githubusercontent.com/music-x-lab/ISMIR2019-Large-Vocabulary-Chord-Recognition/481f4ce703f8822b99f4037e9104ba1760e21ea3/cache_data/joint_chord_net_ismir_naive_v1.0_reweight%280.0%2C10.0%29_s4.best.sdict
         sha256: 5ff6b0ec85640e17a09a9b3de68c93fdd45adc24488e8fa9be5715c28d561122
         size: 5746227
+
+  # Note transcription for the solo bars of lead sheets (not a separation model): ONNX, CPU.
+  - id: basic-pitch
+    version: 1
+    label_key: models.basic_pitch
+    mode: notes
+    tier: fast
+    engine: basicpitch
+    arch: Basic Pitch (ONNX, ICASSP 2022)
+    entry_file: basic-pitch-nmp.onnx
+    outputs: {}
+    min_ram_gb: 2
+    license: Apache-2.0 (Spotify AB)
+    source_url: https://github.com/spotify/basic-pitch
+    files:
+      - name: basic-pitch-nmp.onnx
+        url: https://raw.githubusercontent.com/spotify/basic-pitch/9991303bba609a3b93089d13ec80d1d495083596/basic_pitch/saved_models/icassp_2022/nmp.onnx
+        sha256: 2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec
+        size: 230444

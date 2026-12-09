@@ -75,7 +75,8 @@
     "leadsheet_destination_missing": "The chosen folder no longer exists. Choose another one.",
     "leadsheet_write_failed": "Could not save the lead sheet in that folder. Choose another one.",
     "leadsheet_no_chords": "We could not find any chords in this song.",
-    "leadsheet_failed": "Could not create the lead sheet."
+    "leadsheet_failed": "Could not create the lead sheet.",
+    "leadsheet_stem_missing": "The chosen instrument is not separated in this song. Choose another one under Advanced."
   },
   "common": {
     "cancel": "Cancel",
@@ -215,7 +216,9 @@
     "htdemucs": "Separate instruments — fast",
     "htdemucs_ft": "Separate instruments — best quality",
     "mode_chords": "Recognizes chords (lead sheet)",
-    "chordnet": "Chords for lead sheets"
+    "chordnet": "Chords for lead sheets",
+    "mode_notes": "Writes the notes of solos (lead sheet)",
+    "basic_pitch": "Notes for lead sheet solos"
   },
   "jobs": {
     "title": "Tasks",
@@ -475,7 +478,7 @@
   },
   "leadsheet": {
     "title": "Lead sheet",
-    "intro": "Set Pronto listens to the song and writes the chords bar by bar, marking the parts that repeat. Then open the file in MuseScore (free) to fix it, write your solos and export a PDF.",
+    "intro": "Set Pronto listens to the song and writes the chords bar by bar, marking the parts that repeat, plus the notes of the solos you mark. Then open the file in MuseScore (free) to fix it and export a PDF.",
     "follows_settings": "Chords follow the key and tempo you chose. Parts cut in the editor are left out.",
     "draft": "It's a draft: check the chords while listening to the song.",
     "start": "Create lead sheet",
@@ -492,6 +495,25 @@
     "open_failed": "Could not open the file. Install MuseScore (free) and try again.",
     "consent_title": "Download the AI model?",
     "consent_body": "To recognize chords, Set Pronto needs to download an artificial intelligence model ({{size}}). This uses the internet.",
-    "consent_confirm": "Download ({{size}}) and create lead sheet"
+    "consent_confirm": "Download ({{size}}) and create lead sheet",
+    "solos_title": "Your solos",
+    "solos_intro": "Click the bars where you play a solo (Shift+click marks several at once). Only those get notes; the rest of the sheet shows the chords. Use ▶ to hear a bar.",
+    "solos_after_first": "After creating the lead sheet once, you can mark the bars of your solos here and create it again with their notes.",
+    "solos_count_one": "1 bar marked as solo.",
+    "solos_count_other": "{{count}} bars marked as solo.",
+    "solos_none": "No solos marked: the sheet shows only the chords.",
+    "solos_clear": "Unmark all",
+    "bar_play": "Listen to bar {{n}}",
+    "bar_stop": "Stop bar {{n}}",
+    "bar_removed": "Cut in the editor",
+    "solo_source": "Write notes from",
+    "source_auto": "Automatic (best available)",
+    "source_mix": "Whole song",
+    "source_instrumental": "Instrumental (no vocals)",
+    "source_vocals": "Vocals",
+    "source_other": "Other instruments (guitar, keys…)",
+    "source_bass": "Bass",
+    "running_solos": "Writing the notes of your solos…",
+    "consent_body_solos": "To recognize chords and the notes of your solos, Set Pronto needs to download artificial intelligence models ({{size}}). This uses the internet."
   }
 }

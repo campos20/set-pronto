@@ -18,6 +18,7 @@ from ..core.system import total_ram_gb
 from ..jobs import repo as jobs_repo
 from ..jobs.scheduler import Scheduler
 from ..jobs.stems import stems_key
+from ..leadsheet import solos as solos_mod
 from ..separation.registry import ModelSpec, Registry
 from ..separation.store import ModelStore
 from . import audio, pipeline
@@ -138,8 +139,19 @@ class Services:
             "stretched": self._render_state(song, plan, "stretched"),
             "final": self._render_state(song, plan, "final"),
             "leadsheet": self._leadsheet_state(song),
+            "solos": solos_mod.parse_solos(song["solos_json"]).model_dump(),
+            "solo_sources": ["mix", *self._separated_stems(song, model)],
             "setlist_count": self._setlist_count(song["id"]),
         }
+
+    def _separated_stems(self, song: Any, model: ModelSpec | None) -> list[str]:
+        """Stems of the song's current separation that notes can be transcribed from."""
+        if model is None:
+            return []
+        stems = library_repo.get_separation(
+            self.db.conn(), song["source_sha256"], model.id, model.revision
+        )
+        return [s for s in solos_mod.STEM_SOURCES if stems and s in stems]
 
     def _leadsheet_state(self, song: Any) -> dict[str, Any]:
         jobs = jobs_repo.find_jobs(
@@ -191,6 +203,10 @@ class Services:
             volumes.update({k: round(float(v), 3) for k, v in fields.pop("stem_volumes").items()})
             fields["stem_volumes_json"] = json.dumps(volumes, sort_keys=True)
         fields.pop("stem_volumes", None)
+        if fields.get("solos") is not None:
+            solos = solos_mod.SoloList.model_validate(fields["solos"])
+            fields["solos_json"] = solos.model_dump_json()
+        fields.pop("solos", None)
         if "preserve_formants" in fields and fields["preserve_formants"] is not None:
             fields["preserve_formants"] = int(bool(fields["preserve_formants"]))
         library_repo.update_song(self.db.conn(), song_id, fields)
@@ -463,19 +479,23 @@ class Services:
             return {"status": active[0]["status"], "job_id": active[0]["id"]}
 
         model = self.registry.chord_model()
+        solos = solos_mod.parse_solos(song["solos_json"])
+        solo_payload = self._solo_payload(song, solos) if solos.regions else None
+        needed = [model, *([self.registry.notes_model()] if solo_payload else [])]
+        missing = [m for m in needed if not self.store.status(m).installed]
         depends_on: list[str] = []
-        if not self.store.status(model).installed:
-            downloads = jobs_repo.find_jobs(conn, "model_download", ACTIVE, model_id=model.id)
+        for m in missing:
+            downloads = jobs_repo.find_jobs(conn, "model_download", ACTIVE, model_id=m.id)
             if downloads:
-                depends_on = [downloads[0]["id"]]
-            elif not allow_download:
+                depends_on.append(downloads[0]["id"])
+        if len(depends_on) < len(missing):
+            if not allow_download:
                 raise Conflict(
                     "model_not_installed",
-                    model_id=model.id,
-                    download_bytes=self.store.missing_bytes(model),
+                    model_id=missing[0].id,
+                    download_bytes=sum(self.store.missing_bytes(m) for m in missing),
                 )
-            else:
-                depends_on = [self.download_model(model.id)]
+            depends_on = [self.download_model(m.id) for m in missing]
 
         settings = pipeline.Settings.from_song(song)
         job_id = jobs_repo.create_job(
@@ -495,11 +515,67 @@ class Services:
                 "artist": song["artist"],
                 "dest_path": str(dest),
                 "label": song["title"],
+                "solos": solo_payload,
             },
             depends_on=depends_on,
         )
         self.scheduler.wake()
         return {"status": "queued", "job_id": job_id}
+
+    def _solo_payload(self, song: Any, solos: solos_mod.SoloList) -> dict[str, Any]:
+        """What the job transcribes: the audio file (and a stable identity for its cache)."""
+        model = self.registry.model_for(song["separation_mode"], song["quality"])
+        stem = solos_mod.resolve_source(solos.source, self._separated_stems(song, model))
+        if stem is None:
+            raise Conflict("leadsheet_stem_missing", stem=solos.source)
+        if stem == "mix":
+            path = self.paths.source_file(song["source_sha256"], song["ext"])
+            audio_id = song["source_sha256"]
+        else:
+            path = self.stem_path(song["id"], stem)
+            audio_id = str(path.relative_to(self.paths.library))  # content-addressed
+        return {
+            "model_id": self.registry.notes_model().id,
+            "stem": stem,
+            "audio_path": str(path),
+            "audio_id": audio_id,
+            "regions": solos.spans(),
+        }
+
+    def leadsheet_bars(self, song_id: str) -> dict[str, Any]:
+        """Bars with their chords (current key) from the cached chord analysis, for the grid where
+        solos are marked. 'none' until the song's first lead sheet."""
+        from ..jobs.handlers.leadsheet import analysis_file
+        from ..leadsheet import sheet
+
+        song = library_repo.get_song(self.db.conn(), song_id)
+        path = analysis_file(self.paths, song["source_sha256"], self.registry.chord_model())
+        if not path.is_file():
+            return {"status": "none", "bars": []}
+        analysis = json.loads(path.read_text("utf-8"))
+        settings = pipeline.Settings.from_song(song)
+        bars = sheet.make_bars(analysis["beats"], [tuple(s) for s in analysis["segments"]])
+        bars = sheet.transpose_bars(bars, round(settings.pitch_semitones))
+        fifths, _ = sheet.detect_key(bars)
+        duration = float(song["duration_s"] or 0)
+        kept = (
+            [(s.src_start, s.src_end) for s in settings.edits.resolved(duration)]
+            if settings.edits.segments and duration
+            else None
+        )
+        kept_bars = {id(b) for b in sheet.keep_edited(bars, kept)}
+        return {
+            "status": "ready",
+            "bars": [
+                {
+                    "start_s": round(b.start_s, 3),
+                    "end_s": round(b.end_s, 3),
+                    "chords": [sheet.chord_name(c, fifths) for _, c in b.spans],
+                    "removed": id(b) not in kept_bars,
+                }
+                for b in bars
+            ],
+        }
 
     # ---- models -------------------------------------------------------------------------------
 
@@ -545,7 +621,12 @@ class Services:
         conn = self.db.conn()
         busy = (
             jobs_repo.find_jobs(conn, "separate", ("running",), model_id=model.id)
-            or jobs_repo.find_jobs(conn, "leadsheet", ("running",), model_id=model.id)
+            or jobs_repo.find_jobs(
+                conn,
+                "leadsheet",
+                ("running",),
+                **({} if model.mode == "notes" else {"model_id": model.id}),
+            )
             or jobs_repo.find_jobs(conn, "model_download", ACTIVE, model_id=model.id)
         )
         if busy:
