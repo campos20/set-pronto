@@ -166,8 +166,32 @@ in 4/4 time.
 
 ## For developers
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (environment setup, tests, builds and releases) and
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Contributions are welcome. Set Pronto is an Electron app (React + TypeScript) with a Python 3.12 backend that runs
+on your machine; there is no server.
+
+You need [Node 24](https://nodejs.org), [pnpm 12](https://pnpm.io/installation) and
+[uv](https://docs.astral.sh/uv/getting-started/installation/) (it installs Python for you). Then:
+
+```bash
+git clone https://github.com/campos20/set-pronto.git
+cd set-pronto
+pnpm install                 # JavaScript dependencies (also downloads Electron)
+(cd backend && uv sync)      # Python dependencies, including torch (large download)
+pnpm fetch-binaries          # ffmpeg, yt-dlp and Rubber Band (macOS/Windows)
+apps/desktop/scripts/build-rubberband-linux.sh   # Linux only, instead of the Rubber Band download
+pnpm dev                     # start the app; the backend runs from source
+```
+
+Before opening a pull request, run the checks:
+
+```bash
+pnpm typecheck && pnpm test                                                       # desktop app
+(cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check .)  # backend
+```
+
+More in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (end-to-end smoke test, installers, releases),
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it works) and [AGENTS.md](AGENTS.md) (project rules: translations,
+licenses, audio pipeline, dependencies).
 
 ## License
 
