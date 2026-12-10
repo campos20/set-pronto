@@ -89,7 +89,9 @@ def separate(song_id: str, body: schemas.SeparationRequest, request: Request):
 )
 def leadsheet(song_id: str, body: schemas.LeadSheetRequest, request: Request):
     """Write a lead sheet (MusicXML: chords, bars, key, sections) to a file the user chose."""
-    return svc(request).request_leadsheet(song_id, body.dest_path, body.allow_download)
+    return svc(request).request_leadsheet(
+        song_id, body.dest_path, body.allow_download, body.time_signature
+    )
 
 
 @router.post(

@@ -135,8 +135,10 @@ Click **Create again**: it's almost instant.
 
 The file (`.musicxml`) opens in [MuseScore](https://musescore.org), which is free. There you can fix whatever you
 need, write the notes of your solos, replace the part letters with names like "Chorus" and export a PDF
-(**File → Export → PDF**). It's a draft: check the chords by listening to the song. For now, every song is written
-in 4/4 time.
+(**File → Export → PDF**). It's a draft: check the chords by listening to the song.
+
+The app tells 4/4 from 3/4 (waltz) on its own. If the bars come out wrong, or the song counts in groups of three
+("one-two-three, four-five-six"), open **Advanced** before creating it and choose the time signature: 4/4, 3/4 or 6/8.
 
 ![Lead sheet](docs/screenshots/8-partitura.png)
 

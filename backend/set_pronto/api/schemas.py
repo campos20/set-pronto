@@ -41,6 +41,7 @@ class RenderState(BaseModel):
 
 
 LeadSheetStatus = Literal["none", "queued", "running", "done", "failed"]
+TimeSignature = Literal["auto", "4/4", "3/4", "6/8"]
 
 
 class LeadSheetState(BaseModel):
@@ -55,6 +56,7 @@ class LeadSheetState(BaseModel):
     path: str | None = None  # done: where the MusicXML file was written
     bars: int | None = None
     key: str | None = None  # done: detected key, e.g. "D" or "F#m"
+    time_signature: str | None = None  # done: e.g. "4/4", "3/4", "6/8"
 
 
 class Song(BaseModel):
@@ -137,6 +139,8 @@ class LeadSheetRequest(BaseModel):
     # Absolute path of the .musicxml file to write (chosen by the user in a save dialog).
     dest_path: str = Field(min_length=1, max_length=4096)
     allow_download: bool = False
+    # "auto" detects 4/4 or 3/4 from the chords; 6/8 is only used when chosen.
+    time_signature: TimeSignature = "auto"
 
 
 class LeadSheetRequestResult(BaseModel):

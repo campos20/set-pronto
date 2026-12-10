@@ -489,13 +489,16 @@
     "running": "Ouvindo os acordes…",
     "downloading_model": "Baixando o modelo de IA (só na primeira vez)…",
     "keep_working": "Você pode continuar usando o app.",
-    "done": "Pronto! {{bars}} compassos, tom de {{key}}.",
+    "done": "Pronto! {{bars}} compassos em {{time}}, tom de {{key}}.",
     "open": "Abrir partitura",
     "show": "Mostrar na pasta",
     "musescore_hint": "Para abrir e exportar em PDF, instale o MuseScore (grátis) em musescore.org. No MuseScore: Arquivo → Exportar → PDF.",
     "open_failed": "Não foi possível abrir o arquivo. Instale o MuseScore (grátis) e tente de novo.",
     "consent_title": "Baixar o modelo de IA?",
     "consent_body": "Para reconhecer os acordes, o Set Pronto precisa baixar um modelo de inteligência artificial ({{size}}). Isso usa a internet.",
-    "consent_confirm": "Baixar ({{size}}) e criar partitura"
+    "consent_confirm": "Baixar ({{size}}) e criar partitura",
+    "time_signature": "Fórmula de compasso",
+    "time_auto": "Automática (4/4 ou 3/4)",
+    "time_hint": "Escolha 6/8 para músicas que balançam em grupos de três (\"um-dois-três, quatro-cinco-seis\"). A automática só distingue 4/4 de 3/4."
   }
 }

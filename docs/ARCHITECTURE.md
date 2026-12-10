@@ -219,18 +219,25 @@ PDF: chord symbols on every bar, rests for the beats they last, key signature, t
   loaded with `weights_only=True`. Runs on the CPU. Convolutions run in 1024-frame chunks (bit-for-bit the same as
   the whole-song pass; instance norm still sees the whole song): a 5-minute song needs ~0.6 GB on top of the
   ~0.5 GB of imports, instead of 2.2 GB, and takes 10–15 s (measured on Apple Silicon, not yet on the M1 8 GB).
-- **Sheet** (`leadsheet/sheet.py`, pure, unit-tested; 4/4 only): the beat grid is extended to the start and end
-  (trackers start late); the downbeat is the beat phase where most chord changes land; each bar gets its chords per
-  beat. Bars whose middle is in a removed part of the edit list are dropped, chords are transposed by the song's
-  pitch (rounded) and the BPM scaled by its tempo. Key: the major scale whose diatonic chords sound longest (V of the
+- **Sheet** (`leadsheet/sheet.py`, pure, unit-tested): the beat grid is extended to the start and end
+  (trackers start late). Time signature: 4/4, 3/4 or 6/8 chosen by the user, or "auto", which picks 3/4 over 4/4
+  only when clearly more chord changes land on beat 1 of 3-beat bars (at least 6 changes, 15-point margin). 6/8 cannot
+  be told from 3/4 by chord changes, so it is never auto-detected; when chosen, the tracked beat may be the eighth,
+  quarter or dotted quarter (6, 3 or 2 per bar), picked by chord-change fit and then a ~2 s bar. The downbeat is the
+  beat phase where most chord changes land; each bar gets its chords per tracked beat. Bars whose middle is in a
+  removed part of the edit list are dropped, chords are transposed by the song's pitch (rounded) and the BPM scaled
+  by its tempo (and converted to the counted beat). Key: the major scale whose diatonic chords sound longest (V of the
   relative minor counts half), minor when the relative minor chord outweighs the tonic. Spelling follows the key
   (b3, #4, b6, b7 for borrowed notes). Consecutive identical 4- or 8-bar phrases become one repeat (an offset of up
   to 3 bars is tried for intros); phrases that come back (≥ 75 % of bars equal) share a letter.
-- **Writer** (`leadsheet/musicxml.py`): MusicXML 4.0 partwise, one treble part, `<harmony>` per chord (kind + text,
-  slash bass, 7sus4 as an added b7), rehearsal marks, repeat barlines (`times`), a system break every 4 bars.
+- **Writer** (`leadsheet/musicxml.py`): MusicXML 4.0 partwise (2 divisions per quarter: an eighth is 1), one treble
+  part, `<time>` from the meter, metronome in quarters or dotted quarters (6/8), rests split into lengths that read
+  well (groups of 3 eighths in 6/8), `<harmony>` per chord (kind + text, slash bass, 7sus4 as an added b7), rehearsal
+  marks, repeat barlines (`times`), a system break every 4 bars.
 - **UI**: "Lead sheet" tab. The renderer asks main for a native save dialog (`.musicxml`, starts in Documents) and
   passes the path; "Open" uses `shell.openPath`, which main only allows for `.musicxml` files.
-- Not yet: other time signatures, D.S./coda detection, transcribing the user's solos (planned: the user marks bars in
+- Not yet: auto-detecting 6/8 (needs subdivision analysis: onset energy at ⅓ vs ½ of a beat), meter changes inside
+  a song, D.S./coda detection, transcribing the user's solos (planned: the user marks bars in
   the editor and only those are transcribed from the separated stem).
 
 ## 9. Data model

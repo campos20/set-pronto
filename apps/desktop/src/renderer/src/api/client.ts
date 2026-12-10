@@ -6,6 +6,7 @@ export type Song = S['Song']
 export type SongUpdate = S['SongUpdate']
 export type Model = S['Model']
 export type Job = S['Job']
+export type TimeSignature = NonNullable<S['LeadSheetRequest']['time_signature']>
 export type ImportResult = S['ImportResult']
 export type SeparationRequestResult = S['SeparationRequestResult']
 export type Stem = 'original' | 'instrumental' | 'vocals' | 'drums' | 'bass' | 'other' | 'edit_base' | 'final'

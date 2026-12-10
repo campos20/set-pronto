@@ -726,6 +726,12 @@ export interface components {
              * @default false
              */
             allow_download: boolean;
+            /**
+             * Time Signature
+             * @default auto
+             * @enum {string}
+             */
+            time_signature: "auto" | "4/4" | "3/4" | "6/8";
         };
         /** LeadSheetRequestResult */
         LeadSheetRequestResult: {
@@ -766,6 +772,8 @@ export interface components {
             bars?: number | null;
             /** Key */
             key?: string | null;
+            /** Time Signature */
+            time_signature?: string | null;
         };
         /** Loudness */
         Loudness: {

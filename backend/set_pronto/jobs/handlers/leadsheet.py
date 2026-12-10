@@ -92,6 +92,7 @@ def run(ctx) -> dict[str, Any]:
         pitch_semitones=float(settings.get("pitch_semitones", 0)),
         tempo_ratio=float(settings.get("tempo_ratio", 1)),
         kept=kept,
+        time_signature=p.get("time_signature", "auto"),
     )
     if not lead.measures:
         raise AppError("leadsheet_no_chords")
@@ -102,4 +103,5 @@ def run(ctx) -> dict[str, Any]:
         "path": str(dest),
         "bars": len(lead.measures),
         "key": sheet.key_name(lead.fifths, lead.mode),
+        "time_signature": lead.meter.name,
     }

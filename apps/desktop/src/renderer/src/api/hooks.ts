@@ -11,7 +11,8 @@ import {
   type SetlistSummary,
   type SetlistUpdate,
   type Song,
-  type SongUpdate
+  type SongUpdate,
+  type TimeSignature
 } from './client'
 
 export const ConnectionContext = createContext<Connection | null>(null)
@@ -98,10 +99,11 @@ export const songsApi = {
   remove: (conn: Connection, id: string) => api(conn, 'DELETE', `/songs/${id}`),
   separate: (conn: Connection, v: { id: string; allowDownload: boolean }) =>
     api(conn, 'POST', `/songs/${v.id}/separate`, { allow_download: v.allowDownload }),
-  leadsheet: (conn: Connection, v: { id: string; destPath: string; allowDownload: boolean }) =>
+  leadsheet: (conn: Connection, v: { id: string; destPath: string; allowDownload: boolean; timeSignature: TimeSignature }) =>
     api<{ status: string; job_id: string }>(conn, 'POST', `/songs/${v.id}/leadsheet`, {
       dest_path: v.destPath,
-      allow_download: v.allowDownload
+      allow_download: v.allowDownload,
+      time_signature: v.timeSignature
     })
 }
 

@@ -103,6 +103,7 @@ def test_leadsheet(client, paths, tmp_path):
     assert song["leadsheet"] == {
         "status": "none", "job_id": None, "progress": None, "eta_s": None, "error_code": None,
         "waiting_for_model": False, "path": None, "bars": None, "key": None,
+        "time_signature": None,
     }  # fmt: skip
     dest = tmp_path / "out" / "Song.musicxml"
     url = f"/songs/{song['id']}/leadsheet"
@@ -142,6 +143,7 @@ def test_leadsheet(client, paths, tmp_path):
     state = client.get(f"/songs/{song['id']}").json()["leadsheet"]
     assert state["status"] == "done" and state["path"] == str(dest)
     assert (state["bars"], state["key"]) == (4, "E")  # D major, two semitones up
+    assert state["time_signature"] == "4/4"
 
     root = ET.fromstring(dest.read_text("utf-8").split("\n", 2)[2])
     assert root.findtext("work/work-title") == "Song"

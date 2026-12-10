@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError, errorCode, type Song } from '../../api/client'
+import { ApiError, errorCode, type Song, type TimeSignature } from '../../api/client'
 import { jobsApi, songsApi, useApiMutation } from '../../api/hooks'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Eta, ProgressBar } from '../../components/Progress'
 import { formatBytes } from '../../lib/format'
+
+const TIME_SIGNATURES: TimeSignature[] = ['auto', '4/4', '3/4', '6/8']
 
 /** Lead sheet (MusicXML with chords, bars and sections) for the song, saved where the user wants. */
 export function LeadSheetCard({ song }: { song: Song }) {
@@ -14,11 +16,12 @@ export function LeadSheetCard({ song }: { song: Song }) {
   const cancel = useApiMutation(jobsApi.cancel)
   const [consent, setConsent] = useState<{ bytes: number; destPath: string } | null>(null)
   const [openFailed, setOpenFailed] = useState(false)
+  const [timeSignature, setTimeSignature] = useState<TimeSignature>('auto')
   const busy = ls.status === 'queued' || ls.status === 'running'
 
   const request = async (destPath: string, allowDownload: boolean) => {
     try {
-      await create.mutateAsync({ id: song.id, destPath, allowDownload })
+      await create.mutateAsync({ id: song.id, destPath, allowDownload, timeSignature })
       setConsent(null)
     } catch (err) {
       if (err instanceof ApiError && err.errorCode === 'model_not_installed') {
@@ -65,7 +68,9 @@ export function LeadSheetCard({ song }: { song: Song }) {
 
       {ls.status === 'done' && ls.path && (
         <div>
-          <p className="ok">✓ {t('leadsheet.done', { bars: ls.bars ?? 0, key: ls.key ?? '' })}</p>
+          <p className="ok">
+            ✓ {t('leadsheet.done', { bars: ls.bars ?? 0, key: ls.key ?? '', time: ls.time_signature ?? '4/4' })}
+          </p>
           <p className="muted small path">{ls.path}</p>
           <div className="row">
             <button className="btn btn-primary" onClick={() => void open()}>
@@ -88,6 +93,23 @@ export function LeadSheetCard({ song }: { song: Song }) {
         <div className="error-box" role="alert">
           <p>{t(`errors.${ls.error_code}`, { defaultValue: t('errors.leadsheet_failed') })}</p>
         </div>
+      )}
+
+      {!busy && (
+        <details className="advanced">
+          <summary>{t('common.advanced')}</summary>
+          <label className="row-inline">
+            <span>{t('leadsheet.time_signature')}</span>
+            <select value={timeSignature} onChange={(e) => setTimeSignature(e.target.value as TimeSignature)}>
+              {TIME_SIGNATURES.map((ts) => (
+                <option key={ts} value={ts}>
+                  {ts === 'auto' ? t('leadsheet.time_auto') : ts}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="muted small">{t('leadsheet.time_hint')}</p>
+        </details>
       )}
 
       {!busy && (
