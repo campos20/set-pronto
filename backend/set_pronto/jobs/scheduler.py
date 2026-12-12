@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import subprocess
 import threading
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -23,6 +24,8 @@ Publish = Callable[[dict[str, Any]], None]
 CommandFactory = Callable[[str], list[str]]
 
 PROGRESS_DB_INTERVAL_S = 0.5
+# Total wait in stop(). Electron force-kills the backend 3 s after asking it to quit (sidecar.ts).
+STOP_TIMEOUT_S = 2.5
 # Job types whose completion changes what the library shows.
 LIBRARY_JOB_TYPES = {"import", "youtube_import", "separate", "render", "analyze"}
 # A native crash (segfault in onnxruntime/CoreML, MPS...) cannot be caught inside the job,
@@ -48,6 +51,7 @@ class Scheduler:
         self.slots = slots or dict(protocol.SLOTS)
         self._procs: dict[str, subprocess.Popen] = {}
         self._classes: dict[str, str] = {}
+        self._watchers: list[threading.Thread] = []
         self._cancelled: set[str] = set()
         self._lock = threading.RLock()
         self._wake = threading.Event()
@@ -65,14 +69,23 @@ class Scheduler:
 
     def stop(self) -> None:
         """Stop scheduling and kill running jobs. They stay 'running' and are requeued on start."""
+        deadline = time.monotonic() + STOP_TIMEOUT_S
         self._stop.set()
         self._wake.set()
+        # Wait for the loop first, so it cannot launch a job after the running ones are killed.
+        if self._thread:
+            self._thread.join(timeout=STOP_TIMEOUT_S)
         with self._lock:
             procs = list(self._procs.values())
+            watchers = list(self._watchers)
         for p in procs:
             p.kill()
-        if self._thread:
-            self._thread.join(timeout=5)
+        # The caller closes the database next, and SQLite can crash the whole process if a
+        # connection is closed while a watcher is still using it.
+        for t in watchers:
+            t.join(timeout=max(0.0, deadline - time.monotonic()))
+        if any(t.is_alive() for t in watchers):
+            log.warning("Some job watchers did not stop in time")
 
     def wake(self) -> None:
         self._wake.set()
@@ -132,13 +145,14 @@ class Scheduler:
         self._classes[job_id] = cls
         log.info("Started job %s (pid %d)", job_id, proc.pid)
         self._publish_job(job_id)
-        threading.Thread(
+        watcher = threading.Thread(
             target=self._watch, args=(job_id, proc), name=f"job-{job_id[:8]}", daemon=True
-        ).start()
+        )
+        self._watchers = [t for t in self._watchers if t.is_alive()]
+        watcher.start()
+        self._watchers.append(watcher)
 
     def _watch(self, job_id: str, proc: subprocess.Popen) -> None:
-        import time
-
         conn = self.db.conn()
         result: dict[str, Any] | None = None
         error: dict[str, Any] | None = None
