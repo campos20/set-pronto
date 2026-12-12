@@ -1,5 +1,5 @@
 // End-to-end smoke test of the built app (pnpm build first). Drives the real window with Playwright:
-// import → remove vocals (consent + real model download) → play the result → … → separate the
+// import → learn the song (loop, half speed) → remove vocals (consent + real model download) → play the result → … → separate the
 // instruments, mix them, play the show with the live mixer, export the stems → models and tasks views.
 //
 //   node scripts/smoke.mjs <audio-file> <work-dir>
@@ -81,6 +81,40 @@ try {
   await page.locator('.song-row').first().waitFor({ timeout: 60_000 })
   await page.locator('canvas.waveform').waitFor()
   await shot('02-imported')
+
+  step('learn the song: repeat a part at half speed, nothing prepared first')
+  await page.getByRole('button', { name: /^(Tirar a música|Learn this song)$/ }).click()
+  {
+    const practice = page.locator('.practice')
+    const position = async () => Number(await practice.getAttribute('data-position'))
+    const waitHeard = (key) =>
+      page.waitForFunction((k) => document.querySelector('.practice')?.dataset.heard === k, key, { timeout: 2 * 60_000 })
+    await waitHeard('0:100')
+    const canvas = await page.locator('.practice-canvas').boundingBox()
+    const y = canvas.y + canvas.height / 2
+    await page.mouse.move(canvas.x + canvas.width * 0.3, y)
+    await page.mouse.down()
+    await page.mouse.move(canvas.x + canvas.width * 0.4, y, { steps: 5 })
+    await page.mouse.up()
+    const start = await position()
+    if (start <= 0) throw new Error('the cursor did not go to the start of the loop')
+    await page.keyboard.press('Space')
+    await page.getByRole('button', { name: '50%', exact: true }).click()
+    await waitHeard('0:50')
+    const before = await position()
+    await page.waitForTimeout(2000)
+    const played = (await position()) - before
+    // Negative when the loop wrapped around meanwhile.
+    if (played > 0 && Math.abs(played - 1) > 0.35) throw new Error(`half speed: ${played.toFixed(2)} s of song in 2 s`)
+    if ((await position()) < start - 0.1) throw new Error('playing outside the loop')
+    await page.waitForFunction(() => !document.querySelector('.practice .progress'), null, { timeout: 3 * 60_000 })
+    await shot('02b-practice')
+    await practice.getByRole('button', { name: /^← (Músicas|Songs)$/ }).click()
+    const song = (await api('GET', '/songs'))[0]
+    if (!song.practice.loop || song.practice.tempo_ratio !== 0.5 || song.tempo_ratio !== 1) {
+      throw new Error(`practice settings: ${JSON.stringify(song.practice)}, show tempo ${song.tempo_ratio}`)
+    }
+  }
 
   const ready = page.getByText(/Pronto! Ouça o resultado|Done! Listen to the result/)
   if (!(await ready.isVisible())) {

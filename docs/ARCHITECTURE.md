@@ -15,6 +15,7 @@ Status: approved v1 plan. Update this file when structure or behavior changes.
 | Loudness | −14 LUFS integrated, −1 dBTP (Advanced, per setlist). pyloudnorm (MIT) for LUFS; true peak and the limiter are our own (`audio/loudness.py`). |
 | Pitch/tempo UI | Pitch −6…+6 st, tempo 80–120 %. Warning at \|pitch\| ≥ 4 or tempo < 85 % / > 115 %. Formants preserved by default. |
 | Pitch/tempo engine | Rubber Band 4.0.0 **command-line tool** (R3 engine, `--centre-focus`, `-F` formants), run as a separate process like ffmpeg. Not `pylibrb`: it is GPL-2.0-only and cannot be combined in-process with this GPL-3.0 app or its Apache-2.0 dependencies; the CLI is GPL-2.0-or-later. Official macOS/Windows builds; Linux built from pinned sources in CI (`build-rubberband-linux.sh`). |
+| Practice mode | Learn a song by ear with the original recording: own key (−6…+6 st), speed (50–120 %) and loop, saved per song and never mixed with the show settings (§9). |
 | Between songs | Stop and wait (default) or auto-advance with a gap (default 3 s). Per setlist, per-song override. |
 | Storage | Library + DB in the app-data folder (`~/Library/Application Support/Set Pronto/library` on macOS), reachable via "Open songs folder" and movable in Settings. Not `~/Documents`: it is privacy-protected on macOS, so first access blocks on a permission prompt, repeated after every ad-hoc signed update. Models in the OS cache dir. Logs in the OS log dir. |
 | Distribution | Developer-installed, unsigned (macOS ad-hoc signed). Auto-update on Windows/Linux; "new version" notice on macOS. Signing hooks env-gated in CI. |
@@ -240,12 +241,31 @@ PDF: chord symbols on every bar, rests for the beats they last, key signature, t
   a song, D.S./coda detection, transcribing the user's solos (planned: the user marks bars in
   the editor and only those are transcribed from the separated stem).
 
-## 9. Data model
+## 9. Practice mode
+
+"Learn this song" ("Tirar a música") replaces the library with a DAW-like screen (`features/practice/`) that plays the
+original recording. It needs no separation and ignores the song's show key/tempo, edits and volumes.
+
+- **Audio** (`library/practice.py`): the regular `stretched` stage of the *source* at the practice key and speed, so it
+  shares the cache, render job (`target: practice`) and R3 engine with everything else. At 100 % and the original key
+  it is the source file itself (AIFF is decoded to WAV: Chromium cannot play it).
+- **Waiting less.** Rubber Band takes 35 s for a 4-minute stereo song at 50 % (M2 Pro). While the whole song renders,
+  the loop alone (≤ 58 s) comes from `GET /preview?original=true` in a few seconds. The previous audio keeps playing
+  until either is ready, and the engine swaps at the same position. Excerpt and whole song agree within 1 ms.
+- **Cancelling and disk.** A newer request cancels a practice render still running. The last 4 whole-song renders per
+  song are kept (~110 MB or more each); renders the show uses are never pruned.
+- **Time** is source seconds everywhere (loop, cursor, waveform), so nothing moves when the speed changes.
+- **Loop** (`loop.ts`, pure, unit-tested; `engine.ts`, Web Audio): the loop is copied to its own looping buffer whose
+  last 10 ms blend into what precedes its start, so it repeats without gap or click. Started before the loop, playback
+  leads into it. Not yet measured on 8 GB: a song at 50 % decodes to twice its length (~170 MB for 4 minutes), and
+  both versions are in memory during a swap.
+
+## 10. Data model
 
 | Table | Key columns |
 |---|---|
 | `sources` | `sha256` PK, ext, original_filename, origin, origin_url, duration_s, sample_rate, channels, imported_at |
-| `songs` | `id`, `source_sha256`, title, artist, separation_mode, quality, pitch_semitones, tempo_ratio, preserve_formants, edits_json, stem_volumes_json, bpm, timestamps |
+| `songs` | `id`, `source_sha256`, title, artist, separation_mode, quality, pitch_semitones, tempo_ratio, preserve_formants, edits_json, stem_volumes_json, practice_json, bpm, timestamps |
 | `separations` | UNIQUE(source_sha256, model_id, model_version), status, stems_json |
 | `renders` | `cache_key` PK, song_id, kind, path, params_json, lufs/tp before/after, gain_db, last_used_at |
 | `setlists` | `id`, name, between_songs, gap_s, target_lufs, target_tp |
@@ -265,7 +285,7 @@ source, so importing the same file twice reuses it.
 Edit list: `{version: 1, segments: [{src_start, src_end, fade_in_s, fade_out_s}]}`. Undo/redo is a command stack
 in the renderer. On startup, `running` jobs go back to `queued`.
 
-## 10. Milestones
+## 11. Milestones
 
 1. **Skeleton and distribution.** Electron, sidecar lifecycle, i18n, logging, migrations, PyInstaller build that
    includes torch, bundled ffmpeg/yt-dlp, CI plus tag releases for all OSes. Done when: the .dmg runs on the M1 and
@@ -276,6 +296,7 @@ in the renderer. On startup, `running` jobs go back to `queued`.
 5. **YouTube import, updates, polish, README with screenshots.** ✅
 6. **Instrument separation (stems), per-stem volumes, show mixer, stems export.** ✅
 7. **Lead sheets.** Chords, bars, key and sections to MusicXML ✅. Next: notes for the bars the user marks.
+8. **Practice mode.** Loop, speed and key on the original ✅.
 
 ## Risks
 

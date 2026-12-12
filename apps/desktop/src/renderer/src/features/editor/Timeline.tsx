@@ -29,16 +29,16 @@ const HANDLE = 7
 const MIN_PX_PER_SEC = 2
 const MAX_PX_PER_SEC = 800
 
-function css(el: Element, name: string): string {
+export function css(el: Element, name: string): string {
   return getComputedStyle(el).getPropertyValue(name).trim()
 }
 
-function rulerStep(pxPerSec: number): number {
+export function rulerStep(pxPerSec: number): number {
   for (const s of [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60]) if (s * pxPerSec >= 70) return s
   return 120
 }
 
-function label(t: number, step: number): string {
+export function rulerLabel(t: number, step: number): string {
   const m = Math.floor(t / 60)
   const s = t - m * 60
   return step < 1 ? `${m}:${s.toFixed(1).padStart(4, '0')}` : `${m}:${String(Math.round(s)).padStart(2, '0')}`
@@ -95,7 +95,7 @@ export function Timeline(props: Props) {
     for (let tt = Math.floor(view.start / step) * step; x(tt) < width; tt += step) {
       if (tt < 0) continue
       ctx.fillRect(x(tt), RULER - 6, 1, 6)
-      ctx.fillText(label(tt, step), x(tt) + 3, 12)
+      ctx.fillText(rulerLabel(tt, step), x(tt) + 3, 12)
     }
 
     // grid (beats or time)
@@ -194,13 +194,6 @@ export function Timeline(props: Props) {
     return null
   }
 
-  const clampView = (v: View): View => {
-    const pxPerSec = Math.min(MAX_PX_PER_SEC, Math.max(MIN_PX_PER_SEC, v.pxPerSec))
-    const visible = width / pxPerSec
-    const start = Math.max(0, Math.min(v.start, Math.max(0, duration - visible)))
-    return { start, pxPerSec }
-  }
-
   return (
     <canvas
       ref={canvas}
@@ -243,19 +236,27 @@ export function Timeline(props: Props) {
           props.onSeek(Math.max(0, Math.min(duration, d.from)))
         }
       }}
-      onWheel={(e) => {
-        if (e.ctrlKey || e.metaKey) {
-          const { px } = local(e)
-          const anchor = timeAt(px)
-          const pxPerSec = view.pxPerSec * Math.exp(-e.deltaY * 0.002)
-          onView(clampView({ pxPerSec, start: anchor - px / pxPerSec }))
-        } else {
-          const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
-          onView(clampView({ ...view, start: view.start + delta / view.pxPerSec }))
-        }
-      }}
+      onWheel={(e) => onView(wheelView(view, e, local(e).px, width, duration))}
     />
   )
+}
+
+function clampView(v: View, width: number, duration: number): View {
+  const pxPerSec = Math.min(MAX_PX_PER_SEC, Math.max(MIN_PX_PER_SEC, v.pxPerSec))
+  const visible = width / pxPerSec
+  const start = Math.max(0, Math.min(v.start, Math.max(0, duration - visible)))
+  return { start, pxPerSec }
+}
+
+/** Scroll, or zoom around the pointer with Cmd/Ctrl (trackpad pinch). */
+export function wheelView(view: View, e: React.WheelEvent, px: number, width: number, duration: number): View {
+  if (e.ctrlKey || e.metaKey) {
+    const anchor = view.start + px / view.pxPerSec
+    const pxPerSec = view.pxPerSec * Math.exp(-e.deltaY * 0.002)
+    return clampView({ pxPerSec, start: anchor - px / pxPerSec }, width, duration)
+  }
+  const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+  return clampView({ ...view, start: view.start + delta / view.pxPerSec }, width, duration)
 }
 
 export function fitView(duration: number, width: number): View {

@@ -14,7 +14,7 @@ import { StemMixer } from './StemMixer'
 
 type Tab = 'vocals' | 'pitch' | 'edit' | 'sheet'
 
-export function SongDetail({ song, onDeleted }: { song: Song; onDeleted: () => void }) {
+export function SongDetail({ song, onPractice, onDeleted }: { song: Song; onPractice: () => void; onDeleted: () => void }) {
   const { t } = useTranslation()
   const remove = useApiMutation(songsApi.remove)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -34,9 +34,14 @@ export function SongDetail({ song, onDeleted }: { song: Song; onDeleted: () => v
             {formatDuration(song.duration_s)} · {song.original_filename}
           </p>
         </div>
-        <button className="btn btn-small" onClick={() => setConfirmDelete(true)}>
-          {t('library.delete')}
-        </button>
+        <div className="row-inline">
+          <button className="btn btn-small btn-primary" onClick={onPractice} title={t('practice.open_hint')}>
+            {t('practice.open')}
+          </button>
+          <button className="btn btn-small" onClick={() => setConfirmDelete(true)}>
+            {t('library.delete')}
+          </button>
+        </div>
       </header>
 
       <div className="tabs" role="tablist" aria-label={t('song_tabs.label')}>

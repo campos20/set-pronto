@@ -65,6 +65,10 @@ def make_plan(services: Any) -> CleanupPlan:
         for stem in plan.stems:  # stems mode: every stem's own stretched/final
             keep_renders.update({stem.stretched_key, stem.final_key})
         keep_peaks.update({plan.stretched_peaks, plan.final_peaks, plan.base_peaks})
+        # Practice mode: the key and speed it is set to now.
+        practice = services._practice_plan(song)
+        keep_renders.add(practice.stretched_key)
+        keep_peaks.add(practice.stretched_peaks)
         for t in targets:
             keep_renders.add(pipeline.normalized_key(plan, t))
 

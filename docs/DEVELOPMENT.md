@@ -21,7 +21,7 @@ pnpm dev                     # run the app (backend runs from source)
 pnpm typecheck && pnpm test                          # desktop: typecheck + vitest
 (cd backend && uv run pytest && uv run ruff check .)  # backend: pytest + ruff
 
-# Drive the real app (Playwright): import → vocals → key/tempo → editor → setlist → show mode
+# Drive the real app (Playwright): import → learn the song → vocals → key/tempo → editor → setlist → show mode
 # → YouTube (fake downloader, no network) → System. Uses its own profile/library/cache.
 pnpm --filter desktop build && pnpm --filter desktop smoke <audio-file> <work-dir>
 ```

@@ -133,6 +133,7 @@ function applyEvent(qc: QueryClient, event: BackendEvent): void {
         if (s.separation.job_id === event.job_id) return { ...s, separation: { ...s.separation, ...tick } }
         if (s.stretched.job_id === event.job_id) return { ...s, stretched: { ...s.stretched, ...tick } }
         if (s.final.job_id === event.job_id) return { ...s, final: { ...s.final, ...tick } }
+        if (s.practice.audio.job_id === event.job_id) return { ...s, practice: { ...s.practice, audio: { ...s.practice.audio, ...tick } } }
         if (s.leadsheet.job_id === event.job_id) return { ...s, leadsheet: { ...s.leadsheet, ...tick } }
         return s
       })

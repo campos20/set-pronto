@@ -155,6 +155,8 @@ export interface paths {
         /**
          * Preview
          * @description Short excerpt with pitch/tempo applied (same engine as the render) to listen first.
+         *
+         *     `original`: from the original recording whatever the song's separation mode (practice mode).
          */
         get: operations["preview_songs__song_id__preview_get"];
         put?: never;
@@ -821,6 +823,48 @@ export interface components {
             /** Low Memory Warning */
             low_memory_warning: boolean;
         };
+        /**
+         * Practice
+         * @description Practice mode: its settings and the state of the audio at that key and speed.
+         */
+        Practice: {
+            /**
+             * Pitch Semitones
+             * @default 0
+             */
+            pitch_semitones: number;
+            /**
+             * Tempo Ratio
+             * @default 1
+             */
+            tempo_ratio: number;
+            loop?: components["schemas"]["PracticeLoop"] | null;
+            audio: components["schemas"]["RenderState"];
+        };
+        /**
+         * PracticeLoop
+         * @description The part on repeat, in source seconds (so it stays in place at any speed).
+         */
+        PracticeLoop: {
+            /** Start S */
+            start_s: number;
+            /** End S */
+            end_s: number;
+        };
+        /** PracticeSettings */
+        PracticeSettings: {
+            /**
+             * Pitch Semitones
+             * @default 0
+             */
+            pitch_semitones: number;
+            /**
+             * Tempo Ratio
+             * @default 1
+             */
+            tempo_ratio: number;
+            loop?: components["schemas"]["PracticeLoop"] | null;
+        };
         /** PrepareRequest */
         PrepareRequest: {
             /**
@@ -847,7 +891,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "stretched" | "final";
+            target: "stretched" | "final" | "practice";
         };
         /** RenderRequestResult */
         RenderRequestResult: {
@@ -1134,6 +1178,7 @@ export interface components {
             stretched: components["schemas"]["RenderState"];
             final: components["schemas"]["RenderState"];
             leadsheet: components["schemas"]["LeadSheetState"];
+            practice: components["schemas"]["Practice"];
             /** Setlist Count */
             setlist_count: number;
         };
@@ -1158,6 +1203,7 @@ export interface components {
             stem_volumes?: {
                 [key: string]: number;
             } | null;
+            practice?: components["schemas"]["PracticeSettings"] | null;
         };
         /** Storage */
         Storage: {
@@ -1582,6 +1628,7 @@ export interface operations {
                 pitch?: number;
                 tempo?: number;
                 formants?: boolean;
+                original?: boolean;
             };
             header?: never;
             path: {
@@ -1614,7 +1661,7 @@ export interface operations {
     song_audio_songs__song_id__audio_get: {
         parameters: {
             query?: {
-                stem?: "original" | "instrumental" | "vocals" | "drums" | "bass" | "other" | "edit_base" | "final";
+                stem?: "original" | "instrumental" | "vocals" | "drums" | "bass" | "other" | "edit_base" | "final" | "practice";
             };
             header?: never;
             path: {
@@ -1647,7 +1694,7 @@ export interface operations {
     song_peaks_songs__song_id__peaks_get: {
         parameters: {
             query?: {
-                stem?: "original" | "instrumental" | "vocals" | "drums" | "bass" | "other" | "edit_base" | "final";
+                stem?: "original" | "instrumental" | "vocals" | "drums" | "bass" | "other" | "edit_base" | "final" | "practice";
             };
             header?: never;
             path: {

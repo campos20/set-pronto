@@ -4,6 +4,7 @@ type S = components['schemas']
 export type SystemInfo = S['SystemInfo']
 export type Song = S['Song']
 export type SongUpdate = S['SongUpdate']
+export type PracticeSettings = S['PracticeSettings']
 export type Model = S['Model']
 export type Job = S['Job']
 export type TimeSignature = NonNullable<S['LeadSheetRequest']['time_signature']>
