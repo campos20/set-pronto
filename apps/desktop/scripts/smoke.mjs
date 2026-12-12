@@ -176,7 +176,9 @@ try {
     if (job?.status !== 'done' || !readFileSync(destPath, 'utf8').includes('<harmony>')) {
       throw new Error(`lead sheet: ${JSON.stringify(job)}`)
     }
-    console.log(`  lead sheet: ${job.result.bars} bars, key ${job.result.key}`)
+    console.log(`  lead sheet: ${job.result.bars} bars in ${job.result.time_signature}, key ${job.result.key}`)
+    await page.locator('section[aria-labelledby="leadsheet-title"] details.advanced summary').click()
+    await page.getByRole('combobox', { name: /^(Fórmula de compasso|Time signature)$/ }).waitFor()
     await shot('09b-leadsheet')
   }
 

@@ -33,7 +33,7 @@ export function SetlistsView() {
         <ul className="song-list" aria-label={t('nav.setlists')}>
           {summaries.map((s) => (
             <li key={s.id}>
-              <button className={`song-row ${s.id === selected ? 'selected' : ''}`} onClick={() => setSelected(s.id)}>
+              <button className={`song-row ${s.id === selected ? 'selected' : ''}`} title={s.name} onClick={() => setSelected(s.id)}>
                 <span className="song-title">{s.name}</span>
                 <span className="song-meta muted">
                   {t('setlists.summary', { count: s.item_count, duration: formatDuration(s.total_duration_s) })}

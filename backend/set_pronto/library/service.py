@@ -157,7 +157,7 @@ class Services:
             }
         elif job["status"] == "done":
             result = job["result"] or {}
-            state |= {k: result.get(k) for k in ("path", "bars", "key")}
+            state |= {k: result.get(k) for k in ("path", "bars", "key", "time_signature")}
         else:
             state["error_code"] = job["error_code"]
         return state
@@ -449,7 +449,7 @@ class Services:
     # ---- lead sheets --------------------------------------------------------------------------
 
     def request_leadsheet(
-        self, song_id: str, dest_path: str, allow_download: bool
+        self, song_id: str, dest_path: str, allow_download: bool, time_signature: str = "auto"
     ) -> dict[str, Any]:
         conn = self.db.conn()
         song = library_repo.get_song(conn, song_id)
@@ -493,6 +493,7 @@ class Services:
                 "duration_s": song["duration_s"],
                 "title": song["title"],
                 "artist": song["artist"],
+                "time_signature": time_signature,
                 "dest_path": str(dest),
                 "label": song["title"],
             },

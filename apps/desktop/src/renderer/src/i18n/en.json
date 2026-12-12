@@ -489,13 +489,16 @@
     "running": "Listening for the chords…",
     "downloading_model": "Downloading the AI model (first time only)…",
     "keep_working": "You can keep using the app.",
-    "done": "Done! {{bars}} bars, key of {{key}}.",
+    "done": "Done! {{bars}} bars in {{time}}, key of {{key}}.",
     "open": "Open lead sheet",
     "show": "Show in folder",
     "musescore_hint": "To open it and export a PDF, install MuseScore (free) from musescore.org. In MuseScore: File → Export → PDF.",
     "open_failed": "Could not open the file. Install MuseScore (free) and try again.",
     "consent_title": "Download the AI model?",
     "consent_body": "To recognize chords, Set Pronto needs to download an artificial intelligence model ({{size}}). This uses the internet.",
-    "consent_confirm": "Download ({{size}}) and create lead sheet"
+    "consent_confirm": "Download ({{size}}) and create lead sheet",
+    "time_signature": "Time signature",
+    "time_auto": "Automatic (4/4 or 3/4)",
+    "time_hint": "Choose 6/8 for songs that swing in groups of three (\"one-two-three, four-five-six\"). Automatic only tells 4/4 from 3/4."
   }
 }

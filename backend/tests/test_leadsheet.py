@@ -124,6 +124,55 @@ def test_downbeat_phase_follows_chord_changes():
     assert sheet.downbeat_phase(chords) == 1
 
 
+def test_downbeat_phase_in_three():
+    chords = ["N", "N"] + ["D:maj"] * 3 + ["G:maj"] * 3 + ["A:maj"] * 3
+    assert sheet.downbeat_phase(chords, 3) == 2
+
+
+def _per_beat(bar_chords, per_bar, pickup=0):
+    return ["N"] * pickup + [c for c in bar_chords for _ in range(per_bar)]
+
+
+WALTZ = ["D:maj", "G:maj", "A:maj", "D:maj", "B:min", "G:maj", "A:7", "D:maj"] * 2
+
+
+def test_detect_meter_auto():
+    assert sheet.detect_meter(_per_beat(WALTZ, 3, pickup=1), 0.5) == sheet.THREE_FOUR
+    assert sheet.detect_meter(_per_beat(WALTZ, 4, pickup=1), 0.5) == sheet.FOUR_FOUR
+    # Two chords per 4/4 bar still reads as 4/4, and so does a song with too few changes.
+    assert sheet.detect_meter(_per_beat(WALTZ, 2), 0.5) == sheet.FOUR_FOUR
+    assert sheet.detect_meter(_per_beat(["D:maj", "G:maj", "D:maj"], 3), 0.5) == sheet.FOUR_FOUR
+
+
+def test_detect_meter_forced():
+    chords = _per_beat(WALTZ, 3)
+    assert sheet.detect_meter(chords, 0.5, "4/4") == sheet.FOUR_FOUR
+    assert sheet.detect_meter(chords, 0.5, "3/4") == sheet.THREE_FOUR
+
+
+def test_detect_meter_six_eight_picks_the_grouping():
+    # The tracker found eighths (0.33 s): 6 per bar.
+    assert sheet.detect_meter(_per_beat(WALTZ, 6), 0.33, "6/8") == sheet.Meter(6, 8, 6)
+    # It found dotted quarters (1 s): 2 per bar.
+    assert sheet.detect_meter(_per_beat(WALTZ, 2), 1.0, "6/8") == sheet.Meter(6, 8, 2)
+    # It found quarters (0.67 s): changes every 3 beats fit only bars of 3.
+    assert sheet.detect_meter(_per_beat(WALTZ, 3), 0.67, "6/8") == sheet.Meter(6, 8, 3)
+
+
+def test_meter_lengths():
+    assert (sheet.FOUR_FOUR.bar_eighths, sheet.FOUR_FOUR.unit_eighths) == (8, 2)
+    assert (sheet.THREE_FOUR.bar_eighths, sheet.THREE_FOUR.pulse_eighths) == (6, 2)
+    six = sheet.Meter(6, 8, 2)
+    assert (six.name, six.bar_eighths, six.unit_eighths, six.pulse_eighths) == ("6/8", 6, 3, 3)
+
+
+def test_make_bars_in_three():
+    segments = [(i * 1.5, i * 1.5 + 1.5, c) for i, c in enumerate(["D:maj", "G:maj", "A:maj"])]
+    bars = sheet.make_bars(_grid(9), segments, sheet.THREE_FOUR)
+    assert [b.spans for b in bars] == [[(3, D)], [(3, G)], [(3, A)]]
+    assert bars[1].start_s == pytest.approx(1.5)
+
+
 def test_extend_beats_fills_start_and_end():
     beats = sheet.extend_beats([1.0, 1.5, 2.0, 2.5], end_s=4.0)
     assert beats == pytest.approx([0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5])
@@ -243,8 +292,10 @@ def test_musicxml_structure():
     assert len(measures) == 4  # the 4 bars are played twice: one repeat
     assert root.findtext(".//key/fifths") == "2"
     assert root.findtext(".//metronome/per-minute") == "100"
+    assert root.findtext(".//divisions") == "2"
+    assert (root.findtext(".//time/beats"), root.findtext(".//time/beat-type")) == ("4", "4")
     for m in measures:
-        assert sum(int(n.findtext("duration")) for n in m.iter("note")) == 4
+        assert sum(int(n.findtext("duration")) for n in m.iter("note")) == 8
     assert measures[0].find("barline[@location='left']/repeat").get("direction") == "forward"
     assert measures[-1].find("barline/repeat").get("direction") == "backward"
     assert measures[0].findtext("direction/direction-type/rehearsal") == "A"
@@ -282,6 +333,45 @@ def test_musicxml_chord_symbols():
     assert harmonies[5].find("kind").get("text") == "7"
 
 
+def _xml(lead):
+    return ET.fromstring(musicxml.to_musicxml(lead).split("\n", 2)[2])
+
+
+def test_musicxml_three_four():
+    measures = [sheet.Measure([(3, D)]), sheet.Measure([(2, G), (1, A)])]
+    root = _xml(sheet.LeadSheet("x", None, 2, "major", 90, measures, sheet.THREE_FOUR))
+    assert (root.findtext(".//time/beats"), root.findtext(".//time/beat-type")) == ("3", "4")
+    bars = root.findall("part/measure")
+    assert [int(n.findtext("duration")) for n in bars[0].iter("note")] == [6]
+    assert bars[0].find("note/rest").get("measure") == "yes"
+    notes = [(n.findtext("type"), n.find("dot") is not None) for n in bars[1].iter("note")]
+    assert notes == [("half", False), ("quarter", False)]
+    assert root.find(".//metronome/beat-unit-dot") is None
+
+
+def test_musicxml_six_eight():
+    # Tracked eighths: a chord for 4 eighths becomes a dotted quarter + an eighth rest.
+    meter = sheet.Meter(6, 8, 6)
+    measures = [sheet.Measure([(6, D)]), sheet.Measure([(4, G), (2, A)])]
+    root = _xml(sheet.LeadSheet("x", None, 2, "major", 60, measures, meter))
+    assert (root.findtext(".//time/beats"), root.findtext(".//time/beat-type")) == ("6", "8")
+    assert root.find(".//metronome/beat-unit-dot") is not None
+    assert root.findtext(".//metronome/per-minute") == "60"
+    assert root.find(".//sound").get("tempo") == "90"  # quarter notes per minute
+    bars = root.findall("part/measure")
+    for m in bars:
+        assert sum(int(n.findtext("duration")) for n in m.iter("note")) == 6
+    notes = [(n.findtext("type"), n.find("dot") is not None) for n in bars[1].iter("note")]
+    assert notes == [("quarter", True), ("eighth", False), ("quarter", False)]
+    assert len(bars[1].findall("harmony")) == 2
+
+
+def test_rest_pieces():
+    assert musicxml.rest_pieces(5, sheet.FOUR_FOUR) == [4, 1]
+    assert musicxml.rest_pieces(5, sheet.Meter(6, 8, 6)) == [3, 2]
+    assert musicxml.rest_pieces(7, sheet.FOUR_FOUR) == [6, 1]
+
+
 def test_musicxml_empty_sheet_is_valid():
     root = ET.fromstring(
         musicxml.to_musicxml(sheet.LeadSheet("x", None, 0, "major", None)).split("\n", 2)[2]
@@ -301,3 +391,22 @@ def test_build_end_to_end():
     names = [sheet.chord_name(m.spans[0][1], lead.fifths) for m in lead.measures]
     assert names == ["C", "Am", "F", "G", "F", "G", "C", "C"]
     assert lead.measures[0].repeat_start and lead.measures[3].times == 2
+
+
+def test_build_in_three_four():
+    # A waltz at 120 BPM: one chord per 3-beat bar; the tracker starts on beat 2.
+    segments = [(i * 1.5, i * 1.5 + 1.5, c) for i, c in enumerate(WALTZ)]
+    lead = sheet.build(title="T", artist=None, beats=_grid(47, start=0.5), segments=segments)
+    assert lead.meter == sheet.THREE_FOUR and lead.bpm == 120
+    assert all(sum(n for n, _ in m.spans) == 3 for m in lead.measures)
+    assert sheet.chord_name(lead.measures[0].spans[0][1], lead.fifths) == "D"
+
+
+def test_build_six_eight_bpm_in_dotted_quarters():
+    # Tracked eighths at 180 BPM = 60 dotted quarters per minute.
+    segments = [(i * 2.0, i * 2.0 + 2, c) for i, c in enumerate(WALTZ)]
+    lead = sheet.build(
+        title="T", artist=None, beats=_grid(96, step=1 / 3), segments=segments,
+        time_signature="6/8",
+    )  # fmt: skip
+    assert lead.meter == sheet.Meter(6, 8, 6) and lead.bpm == 60

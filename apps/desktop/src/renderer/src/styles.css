@@ -47,7 +47,9 @@ p { margin: 0.25rem 0; }
 .nav-item:hover { background: var(--surface-2); }
 .nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
-.content { overflow: auto; position: relative; }
+/* A column: pages taller than the window scroll here; .library instead fills what is left under
+   the topbar and scrolls each of its columns on its own. */
+.content { overflow: auto; position: relative; display: flex; flex-direction: column; }
 .topbar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: flex-end; padding: 0.75rem 1.25rem; background: var(--bg); }
 .page { padding: 0 2rem 2rem; max-width: 960px; }
 .page.center { display: grid; justify-items: center; gap: 1rem; max-width: none; }
@@ -122,9 +124,13 @@ select, .btn {
 
 /* ---- library ---- */
 .empty { max-width: 560px; margin: 3rem auto; text-align: center; display: grid; gap: 1rem; }
-.library { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 1.5rem; padding: 0 1.25rem 1.5rem; }
-.library-list { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
-.library-detail { min-width: 0; }
+.library {
+  flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 1.5rem;
+  padding: 0 1.25rem;
+}
+.library-list { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; min-height: 0; padding-bottom: 1.5rem; }
+.library-list > .song-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; padding: 1px 0.25rem 1px 1px; }
+.library-detail { min-width: 0; min-height: 0; overflow-y: auto; padding: 0 0.75rem 1.5rem 0; }
 
 .dropzone {
   border: 2px dashed var(--border); border-radius: var(--radius); padding: 2rem;
@@ -136,14 +142,17 @@ select, .btn {
 
 .song-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
 .song-row {
-  width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'title chip' 'meta chip';
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title chip' 'meta chip';
   gap: 0.1rem 0.75rem; align-items: center; text-align: left; font: inherit; color: var(--text);
   background: none; border: 1px solid transparent; border-radius: 10px; padding: 0.65rem 0.75rem; cursor: pointer;
 }
 .song-row:hover { background: var(--surface); }
 .song-row.selected { background: var(--surface); border-color: var(--accent); }
-.song-title { grid-area: title; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.song-meta { grid-area: meta; font-size: 0.85rem; }
+.song-title {
+  grid-area: title; font-weight: 600; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
+.song-meta { grid-area: meta; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .song-row .chip { grid-area: chip; }
 
 .song-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }

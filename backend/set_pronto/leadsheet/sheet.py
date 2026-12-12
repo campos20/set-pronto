@@ -1,8 +1,10 @@
 """From detected beats and chord segments to a lead sheet: bars, key, sections and repeats.
 
-Pure functions (no audio, no torch), unit-tested with small hand-made inputs. Assumes 4/4.
+Pure functions (no audio, no torch), unit-tested with small hand-made inputs.
 
 - Beats come from the beat tracker and chord segments from `chordnet` (both in source seconds).
+- The time signature is 4/4, 3/4 or 6/8: chosen by the user, or detected (4/4 or 3/4) from how
+  often chord changes fall into bars of 4 or 3 beats.
 - The downbeat is the beat phase where most chord changes land (chords usually change on beat 1).
 - The song's settings apply: key change transposes every chord, tempo scales the BPM, and bars
   whose middle falls in a removed part of the edit list are left out.
@@ -17,6 +19,48 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 BEATS_PER_BAR = 4
+
+
+@dataclass(frozen=True)
+class Meter:
+    """A time signature and how many tracked beats make one of its bars.
+
+    The beat tracker's beat is a quarter note in 4/4 and 3/4. In 6/8 it may lock onto the dotted
+    quarter (2 per bar), the quarter (3) or the eighth (6): the bar is 6 eighths either way.
+    """
+
+    beats: int  # numerator
+    beat_type: int  # denominator: 4 or 8
+    per_bar: int  # tracked beats in one bar
+
+    @property
+    def name(self) -> str:
+        return f"{self.beats}/{self.beat_type}"
+
+    @property
+    def bar_eighths(self) -> int:
+        return self.beats * 8 // self.beat_type
+
+    @property
+    def unit_eighths(self) -> int:
+        """Length of one tracked beat, in eighth notes."""
+        return self.bar_eighths // self.per_bar
+
+    @property
+    def pulse_eighths(self) -> int:
+        """Length of the beat a musician counts (and the metronome mark uses): quarter or dotted
+        quarter (compound meters)."""
+        return 3 if self.beat_type == 8 and self.beats % 3 == 0 else 8 // self.beat_type
+
+
+FOUR_FOUR = Meter(4, 4, 4)
+THREE_FOUR = Meter(3, 4, 3)
+TIME_SIGNATURES = ("auto", "4/4", "3/4", "6/8")
+# Auto picks 3/4 only when it explains the chord changes clearly better than 4/4.
+_AUTO_MARGIN = 0.15
+_AUTO_MIN_CHANGES = 6
+# 6/8: the tracked-beat grouping whose bar is closest to this length wins among those that fit.
+_COMPOUND_BAR_S = 2.0
 
 # chordnet suffix -> (display text, MusicXML kind, triad class used for key detection)
 QUALITIES: dict[str, tuple[str, str, str]] = {
@@ -83,7 +127,7 @@ Span = tuple[int, Chord | None]  # (beats, chord)
 class Bar:
     start_s: float
     end_s: float
-    spans: list[Span]  # chords in this bar with their length in beats (sums to 4)
+    spans: list[Span]  # chords in this bar with their length in tracked beats (sums to per_bar)
 
     @property
     def signature(self) -> tuple[Span, ...]:
@@ -108,8 +152,9 @@ class LeadSheet:
     artist: str | None
     fifths: int  # key signature: sharps (>0) or flats (<0)
     mode: str  # "major" | "minor"
-    bpm: float | None
+    bpm: float | None  # in the meter's pulse (quarter, or dotted quarter in 6/8)
     measures: list[Measure] = field(default_factory=list)
+    meter: Meter = FOUR_FOUR
 
 
 # ---- bars ------------------------------------------------------------------------------------
@@ -138,13 +183,45 @@ def beat_chords(beats: Sequence[float], segments: Sequence[tuple[float, float, s
     return out
 
 
-def downbeat_phase(chords: Sequence[str]) -> int:
-    """Beat offset (0-3) of the first downbeat: the phase where most chord changes happen."""
-    score = [0] * BEATS_PER_BAR
-    for i in range(1, len(chords)):
-        if chords[i] != chords[i - 1]:
-            score[i % BEATS_PER_BAR] += 1
-    return max(range(BEATS_PER_BAR), key=lambda p: (score[p], -p))
+def _changes(chords: Sequence[str]) -> list[int]:
+    return [i for i in range(1, len(chords)) if chords[i] != chords[i - 1]]
+
+
+def downbeat_phase(chords: Sequence[str], per_bar: int = BEATS_PER_BAR) -> int:
+    """Beat offset of the first downbeat: the phase where most chord changes happen."""
+    score = [0] * per_bar
+    for i in _changes(chords):
+        score[i % per_bar] += 1
+    return max(range(per_bar), key=lambda p: (score[p], -p))
+
+
+def _fit(chords: Sequence[str], per_bar: int) -> float:
+    """Share of chord changes that land on the downbeat of bars of `per_bar` beats."""
+    changes = _changes(chords)
+    if not changes:
+        return 0.0
+    phase = downbeat_phase(chords, per_bar)
+    return sum(i % per_bar == phase for i in changes) / len(changes)
+
+
+def detect_meter(chords: Sequence[str], step: float, choice: str = "auto") -> Meter:
+    """Meter for chords-per-beat with beats `step` seconds apart.
+
+    "auto" chooses between 4/4 and 3/4 (6/8 can't be told from 3/4 by chord changes alone);
+    "6/8" picks how many tracked beats make a bar.
+    """
+    if choice == "4/4":
+        return FOUR_FOUR
+    if choice == "3/4":
+        return THREE_FOUR
+    if choice == "6/8":
+        fits = {n: _fit(chords, n) for n in (2, 3, 6)}
+        best = max(fits.values())
+        candidates = [n for n, f in fits.items() if f >= best - 0.1]
+        return Meter(6, 8, min(candidates, key=lambda n: abs(n * step - _COMPOUND_BAR_S)))
+    if len(_changes(chords)) < _AUTO_MIN_CHANGES:
+        return FOUR_FOUR
+    return THREE_FOUR if _fit(chords, 3) > _fit(chords, 4) + _AUTO_MARGIN else FOUR_FOUR
 
 
 def extend_beats(beats: Sequence[float], end_s: float) -> list[float]:
@@ -167,24 +244,38 @@ def extend_beats(beats: Sequence[float], end_s: float) -> list[float]:
     return [*reversed(head), *beats, *tail]
 
 
-def make_bars(beats: Sequence[float], segments: Sequence[tuple[float, float, str]]) -> list[Bar]:
-    """Group beats into 4/4 bars starting at the detected downbeat (beats before it are dropped)."""
+def beat_grid(
+    beats: Sequence[float], segments: Sequence[tuple[float, float, str]]
+) -> tuple[list[float], list[str], float]:
+    """(extended beats, chord on each beat, median beat length in seconds)."""
+    if len(beats) < 2:
+        return list(beats), beat_chords(beats, segments), 0.5
+    beats = extend_beats(beats, segments[-1][1] if segments else beats[-1])
+    step = statistics.median(b - a for a, b in zip(beats, beats[1:], strict=False))
+    return beats, beat_chords(beats, segments), step
+
+
+def make_bars(
+    beats: Sequence[float],
+    segments: Sequence[tuple[float, float, str]],
+    meter: Meter = FOUR_FOUR,
+) -> list[Bar]:
+    """Group beats into bars starting at the detected downbeat (beats before it are dropped)."""
     if len(beats) < 2:
         return []
-    beats = extend_beats(beats, segments[-1][1] if segments else beats[-1])
-    chords = beat_chords(beats, segments)
-    if len(chords) < BEATS_PER_BAR:
+    beats, chords, step = beat_grid(beats, segments)
+    n = meter.per_bar
+    if len(chords) < n:
         return []
-    phase = downbeat_phase(chords)
-    step = statistics.median(b - a for a, b in zip(beats, beats[1:], strict=False))
+    phase = downbeat_phase(chords, n)
     bars = []
-    for first in range(phase, len(chords), BEATS_PER_BAR):
-        labels = chords[first : first + BEATS_PER_BAR]
-        if len(labels) < BEATS_PER_BAR // 2:
+    for first in range(phase, len(chords), n):
+        labels = chords[first : first + n]
+        if 2 * len(labels) < n:
             break  # a stub at the end
-        labels = labels + [labels[-1]] * (BEATS_PER_BAR - len(labels))
-        nxt = first + BEATS_PER_BAR
-        end = beats[nxt] if nxt < len(beats) else beats[first] + BEATS_PER_BAR * step
+        labels = labels + [labels[-1]] * (n - len(labels))
+        nxt = first + n
+        end = beats[nxt] if nxt < len(beats) else beats[first] + n * step
         bars.append(Bar(beats[first], end, _spans(labels)))
     return bars
 
@@ -458,13 +549,18 @@ def build(
     pitch_semitones: float = 0.0,
     tempo_ratio: float = 1.0,
     kept: Sequence[tuple[float, float]] | None = None,
+    time_signature: str = "auto",
 ) -> LeadSheet:
-    bars = make_bars(beats, segments)
+    _, chords, step = beat_grid(beats, segments)
+    meter = detect_meter(chords, step, time_signature)
+    bars = make_bars(beats, segments, meter)
     bars = keep_edited(bars, kept)
     bars = transpose_bars(bars, round(pitch_semitones))
     bars = trim_silence(bars)
     fifths, mode = detect_key(bars)
     bpm = tempo_bpm(beats)
+    if bpm:
+        bpm *= meter.unit_eighths / meter.pulse_eighths  # tracked beats -> counted beats
     return LeadSheet(
         title=title,
         artist=artist,
@@ -472,4 +568,5 @@ def build(
         mode=mode,
         bpm=round(bpm * tempo_ratio) if bpm else None,
         measures=measures_from(bars),
+        meter=meter,
     )
