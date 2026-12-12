@@ -19,6 +19,7 @@
     "build:backend": "node scripts/build-backend.mjs",
     "dist": "electron-vite build && electron-builder --config electron-builder.config.cjs --publish never",
     "smoke": "node scripts/smoke.mjs",
+    "site-screenshots": "node scripts/site-screenshots.mjs",
     "set-version": "node scripts/set-version.mjs"
   },
   "dependencies": {

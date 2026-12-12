@@ -11,6 +11,7 @@
     "fetch-binaries": "pnpm --filter desktop fetch-binaries",
     "build:backend": "pnpm --filter desktop build:backend",
     "dist": "pnpm --filter desktop dist",
+    "build:site": "node site/build.mjs",
     "set-version": "pnpm --filter desktop set-version"
   }
 }

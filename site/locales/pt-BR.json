@@ -1,0 +1,105 @@
+{
+  "hreflang": "pt",
+  "ogLocale": "pt_BR",
+  "demo": {
+    "setlist": "Sexta no bar",
+    "songs": ["Rua do Norte", "Cozinha Azul", "Cartas no Telhado", "Bonde Devagar"]
+  },
+  "meta": {
+    "title": "Set Pronto: tirar a voz da música e criar playback grátis",
+    "description": "Programa grátis para Mac, Windows e Linux: tire a voz da música, separe os instrumentos, mude o tom e o andamento e toque seus playbacks no show."
+  },
+  "nav": { "label": "Menu principal", "skip": "Pular para o conteúdo", "features": "Recursos", "download": "Baixar", "faq": "Dúvidas", "language": "Idioma" },
+  "hero": {
+    "title": "Crie seus playbacks e toque tudo no show",
+    "lead": "O Set Pronto é um programa grátis que tira a voz da música, muda o tom e o andamento e toca o setlist inteiro no palco, com o volume igual em todas.",
+    "cta": "Baixar grátis",
+    "ctaFor": "Baixar para {os}",
+    "note": "Para Mac, Windows e Linux. Não precisa criar conta.",
+    "paperKey": "tom"
+  },
+  "features": {
+    "title": "Da música original até o palco",
+    "items": [
+      {
+        "id": "tirar-a-voz",
+        "shot": "mixer",
+        "title": "Tire a voz ou separe os instrumentos",
+        "body": "Tire toda a voz ou só a voz principal, mantendo os backing vocals. Você também pode separar a música em voz, bateria, baixo e outros instrumentos, cada parte com seu volume.",
+        "points": ["Silencie o baixo para você mesmo tocar", "Deixe a voz original baixinha, como guia", "Use arquivos MP3, WAV, FLAC ou M4A, ou um link do YouTube que você tenha o direito de usar"],
+        "alt": "Set Pronto com uma música separada em voz, bateria, baixo e outros instrumentos, cada um com seu controle de volume"
+      },
+      {
+        "id": "mudar-o-tom",
+        "shot": "key",
+        "title": "Mude o tom e o andamento para a sua voz",
+        "body": "Suba ou desça o tom em semitons e deixe a música mais lenta ou mais rápida. Mudar o tom não mexe no andamento, e vice-versa. Ouça 20 segundos de prévia antes de aplicar.",
+        "alt": "Tela de tom e andamento do Set Pronto, com a música dois semitons acima"
+      },
+      {
+        "id": "editar-musica",
+        "shot": "edit",
+        "title": "Corte a introdução longa e acerte o final",
+        "body": "Tire as partes que você não toca e termine com fade ou com final seco. Os cortes caem na batida, e tudo o que você tirar pode voltar depois.",
+        "alt": "Editor do Set Pronto mostrando a onda da música com cortes e um fade no final"
+      },
+      {
+        "id": "setlist",
+        "shot": "setlist",
+        "title": "Monte o setlist com o volume igualado",
+        "body": "Coloque as músicas em ordem e escolha se a próxima espera você ou começa sozinha. O Set Pronto iguala o volume de todas, para nenhuma estourar nem sumir.",
+        "alt": "Setlist no Set Pronto com quatro músicas prontas para o show"
+      },
+      {
+        "id": "tocar-no-show",
+        "shot": "live",
+        "title": "Toque o show em uma tela fácil de ler",
+        "body": "Veja em letras grandes a música atual, o tempo e o que vem depois. O programa pergunta antes de trocar de música ou sair, e a tela do computador não apaga enquanto o modo show estiver aberto.",
+        "points": ["Toque e pause com a barra de espaço", "Trave os controles contra cliques sem querer", "Exporte as músicas em WAV ou MP3 para tocar em outro aparelho"],
+        "alt": "Modo show do Set Pronto com a música atual, o tempo, botões grandes e a próxima música"
+      },
+      {
+        "id": "partitura-com-cifras",
+        "shot": "leadsheet",
+        "title": "Gere uma partitura com as cifras",
+        "body": "O programa ouve a música e escreve os acordes compasso por compasso, no tom que você escolheu. Abra o arquivo no MuseScore, que é grátis, para corrigir e salvar em PDF. É um rascunho: confira os acordes de ouvido.",
+        "alt": "Tela de partitura do Set Pronto depois de escrever os acordes de uma música"
+      }
+    ]
+  },
+  "trust": {
+    "title": "Suas músicas ficam no seu computador",
+    "body": "O Set Pronto faz tudo na sua máquina: nada é enviado para a internet e não existe limite por mês. Depois de baixar cada modelo de IA pela primeira vez, ele funciona sem internet, inclusive no local do show.",
+    "facts": [
+      ["Grátis", "Sem anúncios, período de teste ou plano pago"],
+      ["Sem internet", "Só usa a rede para modelos de IA, links do YouTube e atualizações"],
+      ["Código aberto", "Qualquer pessoa pode ler o código e ajudar a melhorar"]
+    ]
+  },
+  "download": {
+    "title": "Baixe o Set Pronto",
+    "lead": "Estes links sempre trazem a versão mais recente.",
+    "button": "Baixar para {os}",
+    "deb": "ou o pacote .deb",
+    "platforms": {
+      "mac": { "needs": "Apple Silicon (M1 ou mais novo) com macOS 14 ou mais novo. Macs com Intel não são compatíveis.", "first": "Arraste o programa para Aplicativos. Se o Mac disser que ele está danificado ou não pode ser aberto, abra o Terminal e cole:", "after": "Continua bloqueado? Vá em Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim." },
+      "windows": { "needs": "Windows de 64 bits.", "first": "Se aparecer “O Windows protegeu o computador”, clique em Mais informações e depois em Executar assim mesmo." },
+      "linux": { "needs": "Linux de 64 bits, em AppImage ou pacote .deb.", "first": "Permita que o AppImage seja executado como programa e abra o arquivo." }
+    },
+    "why": "O computador pode mostrar um aviso porque o programa ainda não tem um certificado pago da Apple ou da Microsoft. O código é público no GitHub."
+  },
+  "faq": {
+    "title": "Dúvidas comuns",
+    "items": [
+      ["O Set Pronto é grátis mesmo?", "É. Ele é um software de código aberto, com licença GPL-3.0. Não tem versão paga, anúncios nem conta."],
+      ["Como tirar a voz de uma música?", "Adicione a música, abra a aba Voz, escolha “Remover toda a voz” e clique em “Remover voz”. Na primeira vez, o programa baixa um modelo de IA de 59 MB. Depois é só ouvir o resultado e comparar com o original."],
+      ["Quanto tempo demora para tirar a voz?", "Cerca de 2 a 3 minutos para uma música de 4 minutos, em um Mac com 8 GB de memória. Você pode continuar usando o programa enquanto isso."],
+      ["Dá para mudar o tom da música sem mudar a velocidade?", "Dá. Tom e andamento são controles separados: você muda um e deixa o outro como está. Mudanças muito grandes podem soar artificiais, e o programa avisa quando isso pode acontecer."],
+      ["Funciona sem internet?", "Funciona, depois que os modelos de IA forem baixados. A internet só é necessária para baixar um modelo pela primeira vez, usar um link do YouTube ou atualizar o programa."],
+      ["Posso usar para karaokê ou para estudar um instrumento?", "Pode. Tire a voz para cantar por cima, ou separe os instrumentos e silencie o que você toca. O programa não mostra a letra da música."],
+      ["Funciona no celular ou no tablet?", "Não, só em computadores com Mac, Windows ou Linux. Você pode exportar as músicas prontas em WAV ou MP3 e tocar no celular."]
+    ]
+  },
+  "footer": { "source": "Código-fonte", "guide": "Guia de uso (em inglês)", "issues": "Relatar um problema", "license": "Licença GPL-3.0" },
+  "notFound": { "title": "Página não encontrada", "body": "Este endereço não existe. A página do Set Pronto está aqui:" }
+}
