@@ -20,7 +20,6 @@
   },
   "features": {
     "title": "Da música original até o palco",
-    "since": "Desde a versão {version}",
     "items": [
       {
         "id": "tirar-a-voz",
@@ -64,7 +63,7 @@
         "shot": "leadsheet",
         "title": "Gere uma partitura com as cifras",
         "body": "O programa ouve a música e escreve os acordes compasso por compasso, no tom que você escolheu. Abra o arquivo no MuseScore, que é grátis, para corrigir e salvar em PDF. É um rascunho: confira os acordes de ouvido.",
-        "points": ["Músicas em 4/4 e, desde a versão 1.2, em 3/4 e 6/8"],
+        "points": ["Músicas em 4/4, 3/4 e 6/8"],
         "alt": "Tela de partitura do Set Pronto depois de escrever os acordes de uma música"
       },
       {
