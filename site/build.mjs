@@ -113,6 +113,8 @@ function render(page) {
   const meta = [
     `<meta name="description" content="${esc(t.meta.description)}">`,
     '<meta name="robots" content="index, follow, max-image-preview:large">',
+    // Proves to Google Search Console that the site is ours. Google checks it again: do not remove.
+    '<meta name="google-site-verification" content="98VVBJ2p8yZAZu3KdeRcptvoNCb1dG4lmeNFiB5wafI">',
     `<link rel="canonical" href="${url}">`,
     ...alternates.map(([lang, href]) => `<link rel="alternate" hreflang="${lang}" href="${href}">`),
     '<meta property="og:type" content="website">',
