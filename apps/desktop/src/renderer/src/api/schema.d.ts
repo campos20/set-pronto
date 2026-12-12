@@ -145,6 +145,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/songs/{song_id}/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Song Info */
+        get: operations["song_info_songs__song_id__info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/songs/{song_id}/preview": {
         parameters: {
             query?: never;
@@ -155,6 +172,8 @@ export interface paths {
         /**
          * Preview
          * @description Short excerpt with pitch/tempo applied (same engine as the render) to listen first.
+         *
+         *     `original`: from the original recording whatever the song's separation mode (practice mode).
          */
         get: operations["preview_songs__song_id__preview_get"];
         put?: never;
@@ -821,6 +840,48 @@ export interface components {
             /** Low Memory Warning */
             low_memory_warning: boolean;
         };
+        /**
+         * Practice
+         * @description Practice mode: its settings and the state of the audio at that key and speed.
+         */
+        Practice: {
+            /**
+             * Pitch Semitones
+             * @default 0
+             */
+            pitch_semitones: number;
+            /**
+             * Tempo Ratio
+             * @default 1
+             */
+            tempo_ratio: number;
+            loop?: components["schemas"]["PracticeLoop"] | null;
+            audio: components["schemas"]["RenderState"];
+        };
+        /**
+         * PracticeLoop
+         * @description The part on repeat, in source seconds (so it stays in place at any speed).
+         */
+        PracticeLoop: {
+            /** Start S */
+            start_s: number;
+            /** End S */
+            end_s: number;
+        };
+        /** PracticeSettings */
+        PracticeSettings: {
+            /**
+             * Pitch Semitones
+             * @default 0
+             */
+            pitch_semitones: number;
+            /**
+             * Tempo Ratio
+             * @default 1
+             */
+            tempo_ratio: number;
+            loop?: components["schemas"]["PracticeLoop"] | null;
+        };
         /** PrepareRequest */
         PrepareRequest: {
             /**
@@ -847,7 +908,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "stretched" | "final";
+            target: "stretched" | "final" | "practice";
         };
         /** RenderRequestResult */
         RenderRequestResult: {
@@ -1134,8 +1195,51 @@ export interface components {
             stretched: components["schemas"]["RenderState"];
             final: components["schemas"]["RenderState"];
             leadsheet: components["schemas"]["LeadSheetState"];
+            practice: components["schemas"]["Practice"];
             /** Setlist Count */
             setlist_count: number;
+        };
+        /**
+         * SongInfo
+         * @description What is known about the original recording (the renderer works out the show's values).
+         */
+        SongInfo: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "pending" | "failed";
+            key?: components["schemas"]["SongKey"] | null;
+            /**
+             * Key Corrected
+             * @default false
+             */
+            key_corrected: boolean;
+            detected_key?: components["schemas"]["SongKey"] | null;
+            /** Tuning Cents */
+            tuning_cents?: number | null;
+            /** Format */
+            format: string;
+            /** Sample Rate */
+            sample_rate: number | null;
+            /** Channels */
+            channels: number | null;
+            /** Origin Url */
+            origin_url: string | null;
+            /** Added At */
+            added_at: string;
+            /** Setlists */
+            setlists: string[];
+        };
+        /** SongKey */
+        SongKey: {
+            /** Tonic */
+            tonic: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "major" | "minor";
         };
         /** SongUpdate */
         SongUpdate: {
@@ -1158,6 +1262,8 @@ export interface components {
             stem_volumes?: {
                 [key: string]: number;
             } | null;
+            practice?: components["schemas"]["PracticeSettings"] | null;
+            key?: components["schemas"]["SongKey"] | null;
         };
         /** Storage */
         Storage: {
@@ -1574,6 +1680,37 @@ export interface operations {
             };
         };
     };
+    song_info_songs__song_id__info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SongInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     preview_songs__song_id__preview_get: {
         parameters: {
             query?: {
@@ -1582,6 +1719,7 @@ export interface operations {
                 pitch?: number;
                 tempo?: number;
                 formants?: boolean;
+                original?: boolean;
             };
             header?: never;
             path: {
@@ -1614,7 +1752,7 @@ export interface operations {
     song_audio_songs__song_id__audio_get: {
         parameters: {
             query?: {
-                stem?: "original" | "instrumental" | "vocals" | "drums" | "bass" | "other" | "edit_base" | "final";
+                stem?: "original" | "instrumental" | "vocals" | "drums" | "bass" | "other" | "edit_base" | "final" | "practice";
             };
             header?: never;
             path: {
@@ -1647,7 +1785,7 @@ export interface operations {
     song_peaks_songs__song_id__peaks_get: {
         parameters: {
             query?: {
-                stem?: "original" | "instrumental" | "vocals" | "drums" | "bass" | "other" | "edit_base" | "final";
+                stem?: "original" | "instrumental" | "vocals" | "drums" | "bass" | "other" | "edit_base" | "final" | "practice";
             };
             header?: never;
             path: {

@@ -21,6 +21,9 @@ const PLATFORMS = [
 // Keys applied in the demo setlist (see apps/desktop/scripts/site-screenshots.mjs).
 const DEMO_KEYS = [null, '+2', null, '−3']
 
+// The release each feature (by screenshot) first came out in.
+const SINCE = { mixer: '1.0.0', key: '1.0.0', edit: '1.0.0', setlist: '1.0.0', live: '1.0.0', leadsheet: '1.1.0', practice: '1.3.0', info: '1.3.0' }
+
 const css = readFileSync(join(here, 'style.css'), 'utf8')
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k])
@@ -39,6 +42,7 @@ for (const page of pages) {
   const diff = [...a.filter((k) => !b.includes(k)), ...b.filter((k) => !a.includes(k))]
   if (diff.length) throw new Error(`site/locales/${page.code}.json differs from ${pages[0].code}.json: ${diff.join(', ')}`)
   for (const { shot } of page.t.features.items) {
+    if (!SINCE[shot]) throw new Error(`Add the version ${shot} came out in to SINCE (site/build.mjs)`)
     for (const w of [1120, 2240]) {
       const image = `assets/shots/${page.code}/${shot}-${w}.webp`
       if (!existsSync(join(here, image))) throw new Error(`site/${image} is missing (pnpm --filter desktop site-screenshots)`)
@@ -167,6 +171,7 @@ ${t.features.items
     (f) => `<article class="feature" id="${f.id}">
 <div>
 <h3>${esc(f.title)}</h3>
+<p class="version">${esc(fill(t.features.since, { version: SINCE[f.shot].replace(/\.0$/, '') }))}</p>
 <p>${esc(f.body)}</p>${f.points ? `\n<ul>${f.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
 </div>
 ${image(page, f.shot, f.alt, `${f.shot === 'live' ? '' : 'class="crop" '}loading="lazy" decoding="async" sizes="(max-width: 600px) 140vw, (max-width: 860px) 92vw, 680px"`)}

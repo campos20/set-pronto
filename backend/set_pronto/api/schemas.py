@@ -7,13 +7,17 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field
 
 from ..audio.edits import EditList
+from ..library.practice import PracticeSettings
 
 SeparationStatus = Literal["not_needed", "none", "queued", "running", "ready", "failed"]
 RenderStatus = Literal["none", "blocked", "queued", "running", "ready", "failed"]
 JobStatus = Literal["queued", "running", "done", "failed", "cancelled"]
 # edit_base: the audio the editor works on (after pitch/tempo); final: after the edit list too.
 # drums/bass/other: stems mode only (vocals is in every separation mode).
-Stem = Literal["original", "instrumental", "vocals", "drums", "bass", "other", "edit_base", "final"]
+# practice: the original at the practice mode's key and speed.
+Stem = Literal[
+    "original", "instrumental", "vocals", "drums", "bass", "other", "edit_base", "final", "practice"
+]
 StemName = Literal["instrumental", "vocals", "drums", "bass", "other"]
 SeparationMode = Literal["instrumental", "keep_backing_vocals", "stems", "original"]
 
@@ -38,6 +42,12 @@ class RenderState(BaseModel):
     error_code: str | None = None
     # Only a mix of already processed stems is missing (stems mode): quick, no need to ask.
     quick: bool = False
+
+
+class Practice(PracticeSettings):
+    """Practice mode: its settings and the state of the audio at that key and speed."""
+
+    audio: RenderState
 
 
 LeadSheetStatus = Literal["none", "queued", "running", "done", "failed"]
@@ -80,7 +90,13 @@ class Song(BaseModel):
     stretched: RenderState
     final: RenderState
     leadsheet: LeadSheetState
+    practice: Practice
     setlist_count: int
+
+
+class SongKey(BaseModel):
+    tonic: int = Field(ge=0, le=11)  # pitch class, C = 0
+    mode: Literal["major", "minor"]
 
 
 class SongUpdate(BaseModel):
@@ -94,10 +110,13 @@ class SongUpdate(BaseModel):
     edits: EditList | None = None
     # Stems mode: only the stems given change.
     stem_volumes: dict[StemName, Annotated[float, Field(ge=0, le=2)]] | None = None
+    practice: PracticeSettings | None = None  # replaces all of the practice settings
+    # Key of the original recording, corrected by the user; null goes back to the detected one.
+    key: SongKey | None = None
 
 
 class RenderRequest(BaseModel):
-    target: Literal["stretched", "final"]
+    target: Literal["stretched", "final", "practice"]
 
 
 class RenderRequestResult(BaseModel):
@@ -109,6 +128,22 @@ class Beats(BaseModel):
     status: Literal["ready", "pending"]
     bpm: float | None
     beats: list[float]
+
+
+class SongInfo(BaseModel):
+    """What is known about the original recording (the renderer works out the show's values)."""
+
+    status: Literal["ready", "pending", "failed"]  # of key and tuning, found by listening to it
+    key: SongKey | None = None  # the user's correction, else the detected one
+    key_corrected: bool = False
+    detected_key: SongKey | None = None
+    tuning_cents: int | None = None  # from A = 440 Hz
+    format: str  # e.g. "MP3"
+    sample_rate: int | None
+    channels: int | None
+    origin_url: str | None  # YouTube imports
+    added_at: str
+    setlists: list[str]  # names of the setlists it is in
 
 
 class ImportRequest(BaseModel):

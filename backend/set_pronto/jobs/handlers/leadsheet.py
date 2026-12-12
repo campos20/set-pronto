@@ -84,6 +84,7 @@ def run(ctx) -> dict[str, Any]:
         if edits.segments and duration
         else None
     )
+    key = p.get("key")  # corrected by the user
     lead = sheet.build(
         title=p["title"],
         artist=p.get("artist"),
@@ -93,6 +94,7 @@ def run(ctx) -> dict[str, Any]:
         tempo_ratio=float(settings.get("tempo_ratio", 1)),
         kept=kept,
         time_signature=p.get("time_signature", "auto"),
+        key=(key["tonic"], key["mode"]) if key else None,
     )
     if not lead.measures:
         raise AppError("leadsheet_no_chords")

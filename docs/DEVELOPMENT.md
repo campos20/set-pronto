@@ -21,7 +21,7 @@ pnpm dev                     # run the app (backend runs from source)
 pnpm typecheck && pnpm test                          # desktop: typecheck + vitest
 (cd backend && uv run pytest && uv run ruff check .)  # backend: pytest + ruff
 
-# Drive the real app (Playwright): import → vocals → key/tempo → editor → setlist → show mode
+# Drive the real app (Playwright): import → learn the song → vocals → key/tempo → editor → setlist → show mode
 # → YouTube (fake downloader, no network) → System. Uses its own profile/library/cache.
 pnpm --filter desktop build && pnpm --filter desktop smoke <audio-file> <work-dir>
 ```
@@ -90,6 +90,8 @@ translation by its own URL. The build also writes the `hreflang` links, structur
 if an app language has no text or screenshots. Preview it with `python3 -m http.server -d site/dist`.
 
 - **Text:** `site/locales/<code>.json`, with the same keys in every language.
+- **Versions:** each feature shows the release it first came out in (`SINCE` in `site/build.mjs`). The site is
+  published on merge, so merge a new feature's text together with its release.
 - **Screenshots:** `pnpm --filter desktop build && pnpm --filter desktop site-screenshots <work-dir> [language...]`
   drives the real app with synthesized songs (needs `cwebp` and about 5 GB free in `<work-dir>`, which can be deleted
   afterwards).

@@ -6,7 +6,7 @@ Guidance for AI coding agents (and humans) working on **Set Pronto**.
 
 A local desktop app (Electron + Python sidecar) that prepares songs for live shows:
 import → remove vocals → pitch/tempo → edit → setlists (normalized) → live player → export, plus lead sheets
-(chords → MusicXML).
+(chords → MusicXML) and a practice mode to learn a song by ear (loop, slow down, change key).
 No server, no accounts, no cloud. Architecture, data model and milestones: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 The README is the **user guide, in English**, for a non-technical reader; developer docs are in
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Keep README screenshots in `docs/screenshots/` current when the UI changes

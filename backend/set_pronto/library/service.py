@@ -3,6 +3,7 @@ requesting vocal removal (with model-download consent), and models overview."""
 
 from __future__ import annotations
 
+import contextlib
 import json
 import uuid
 from dataclasses import dataclass
@@ -20,10 +21,13 @@ from ..jobs.scheduler import Scheduler
 from ..jobs.stems import stems_key
 from ..separation.registry import ModelSpec, Registry
 from ..separation.store import ModelStore
-from . import audio, pipeline
+from . import audio, pipeline, practice
 from . import repo as library_repo
 
 ACTIVE = ("queued", "running")
+# Whole-song practice renders kept per song (~110 MB each for 4 minutes): going back to a recent
+# speed is instant, but trying many of them does not fill the disk.
+PRACTICE_RENDERS_KEPT = 4
 
 
 @dataclass
@@ -75,6 +79,11 @@ class Services:
     def _plan(self, song: Any) -> pipeline.Plan:
         return pipeline.make_plan(
             self.paths, self.registry, self.db.conn(), pipeline.Settings.from_song(song)
+        )
+
+    def _practice_plan(self, song: Any) -> pipeline.Plan:
+        return pipeline.make_plan(
+            self.paths, self.registry, self.db.conn(), practice.render_settings(song)
         )
 
     def _render_state(self, song: Any, plan: pipeline.Plan, target: str) -> dict[str, Any]:
@@ -138,6 +147,10 @@ class Services:
             "stretched": self._render_state(song, plan, "stretched"),
             "final": self._render_state(song, plan, "final"),
             "leadsheet": self._leadsheet_state(song),
+            "practice": {
+                **practice.parse_practice(song["practice_json"]).model_dump(),
+                "audio": self._render_state(song, self._practice_plan(song), "stretched"),
+            },
             "setlist_count": self._setlist_count(song["id"]),
         }
 
@@ -191,6 +204,13 @@ class Services:
             volumes.update({k: round(float(v), 3) for k, v in fields.pop("stem_volumes").items()})
             fields["stem_volumes_json"] = json.dumps(volumes, sort_keys=True)
         fields.pop("stem_volumes", None)
+        if fields.get("practice") is not None:
+            settings = practice.PracticeSettings.model_validate(fields.pop("practice"))
+            fields["practice_json"] = settings.model_dump_json()
+        fields.pop("practice", None)
+        if "key" in fields:
+            key = fields.pop("key")
+            fields["key_json"] = json.dumps(key) if key else ""
         if "preserve_formants" in fields and fields["preserve_formants"] is not None:
             fields["preserve_formants"] = int(bool(fields["preserve_formants"]))
         library_repo.update_song(self.db.conn(), song_id, fields)
@@ -212,6 +232,15 @@ class Services:
             if path is None or not path.is_file():
                 raise NotFound("stem_not_ready")
             return path
+        if stem == "practice":
+            plan = self._practice_plan(song)
+            path = plan.stretched_path
+            if path is None or not path.is_file():
+                raise NotFound("stem_not_ready")
+            if path.suffix.lower() in (".aif", ".aiff"):  # Chromium cannot play AIFF
+                decoded = self.paths.library / "decoded" / f"{plan.base_key}.wav"
+                return decoded if decoded.is_file() else audio.decode_to_wav(path, decoded)
+            return path
         if stem == "original":
             return self.paths.source_file(song["source_sha256"], song["ext"])
         model = self.registry.model_for(song["separation_mode"], song["quality"])
@@ -231,7 +260,7 @@ class Services:
             return self.paths.peaks_file(
                 plan.final_peaks if stem == "final" else plan.stretched_peaks
             )
-        if stem == "original":
+        if stem in ("original", "practice"):  # practice mode's timeline is in source time
             return self.paths.peaks_file(f"source-{song['source_sha256']}")
         model = self.registry.model_for(song["separation_mode"], song["quality"])
         if model is None:
@@ -240,7 +269,64 @@ class Services:
 
     # ---- pitch/tempo, edits and rendering -----------------------------------------------------
 
+    def request_practice_render(self, song_id: str) -> dict[str, Any]:
+        """The whole original at the practice key and speed. The musician may try several speeds in
+        a row: one still rendering that is no longer wanted gives way to the new one."""
+        conn = self.db.conn()
+        song = library_repo.get_song(conn, song_id)
+        plan = self._practice_plan(song)
+        state = self._render_state(song, plan, "stretched")
+        if state["status"] in ("ready", "queued", "running"):
+            return {"status": state["status"], "job_id": state.get("job_id")}
+        show_key = self._plan(song).stretched_key
+        for job in jobs_repo.find_jobs(conn, "render", ACTIVE, song_id=song_id, practice=True):
+            if job["payload"]["key"] != show_key:
+                self.scheduler.cancel(job["id"])
+        self._prune_practice_renders(song_id, keep={plan.stretched_key, show_key})
+        job_id = jobs_repo.create_job(
+            conn,
+            "render",
+            {
+                "song_id": song_id,
+                "target": "stretched",
+                "key": plan.stretched_key,
+                "settings": plan.settings.to_payload(),
+                "practice": True,
+                "label": song["title"],
+            },
+        )
+        self.scheduler.wake()
+        return {"status": "queued", "job_id": job_id}
+
+    def _prune_practice_renders(self, song_id: str, keep: set[str]) -> None:
+        conn = self.db.conn()
+        folder = self.paths.library / "renders" / "stretched"
+        # Any status: the audio is complete a moment before its job ends, so a job replaced right
+        # then is still running, or cancelled.
+        started = jobs_repo.find_jobs(
+            conn, "render", ("running", "done", "cancelled"), song_id=song_id, practice=True
+        )
+        keys = dict.fromkeys(job["payload"]["key"] for job in started)
+        recent = [key for key in keys if (folder / f"{key}.wav").exists()]
+        # What cancelled renders had written so far.
+        for job in jobs_repo.find_jobs(
+            conn, "render", ("cancelled",), song_id=song_id, practice=True
+        ):
+            if job["payload"]["key"] not in keep:
+                with contextlib.suppress(OSError):
+                    (folder / f"{job['payload']['key']}.tmp.wav").unlink(missing_ok=True)
+        for key in recent[PRACTICE_RENDERS_KEPT - 1 :]:  # - 1: one more is about to be made
+            if key in keep:
+                continue
+            # Windows cannot delete a file being played: it goes next time (or in "Free up space").
+            with contextlib.suppress(OSError):
+                (folder / f"{key}.wav").unlink(missing_ok=True)
+                self.paths.peaks_file(f"stretched-{key}").unlink(missing_ok=True)
+                conn.execute("DELETE FROM renders WHERE cache_key = ?", (key,))
+
     def request_render(self, song_id: str, target: str) -> dict[str, Any]:
+        if target == "practice":
+            return self.request_practice_render(song_id)
         conn = self.db.conn()
         song = library_repo.get_song(conn, song_id)
         plan = self._plan(song)
@@ -291,12 +377,76 @@ class Services:
         path = self.paths.peaks_file(f"beats-{sha}")
         if path.is_file():
             return {"status": "ready", **json.loads(path.read_text("utf-8"))}
+        self._request_analysis(song)
+        return {"status": "pending", "bpm": None, "beats": []}
+
+    def _request_analysis(self, song: Any) -> None:
+        conn = self.db.conn()
+        sha = song["source_sha256"]
         if not jobs_repo.find_jobs(conn, "analyze", ACTIVE, source_sha256=sha):
             jobs_repo.create_job(
-                conn, "analyze", {"source_sha256": sha, "song_id": song_id, "label": song["title"]}
+                conn,
+                "analyze",
+                {"source_sha256": sha, "song_id": song["id"], "label": song["title"]},
             )
             self.scheduler.wake()
-        return {"status": "pending", "bpm": None, "beats": []}
+
+    def song_info(self, song_id: str) -> dict[str, Any]:
+        """Facts about the recording. Key and tuning are found by the analysis that runs after an
+        import; songs analyzed by an older version get it the first time this is asked for."""
+        from ..jobs.handlers.analyze import key_file
+        from ..setlists.repo import names_for_song
+
+        conn = self.db.conn()
+        song = library_repo.get_song(conn, song_id)
+        sha = song["source_sha256"]
+        source = library_repo.get_source(conn, sha)
+        corrected = json.loads(song["key_json"]) if song["key_json"] else None
+        info = {
+            "key": corrected,
+            "key_corrected": corrected is not None,
+            "format": source["ext"].lstrip(".").upper(),
+            "sample_rate": source["sample_rate"],
+            "channels": source["channels"],
+            "origin_url": source["origin_url"],
+            "added_at": song["created_at"],
+            "setlists": names_for_song(conn, song_id),
+        }
+        path = key_file(self.paths, sha)
+        if path.is_file():
+            found = json.loads(path.read_text("utf-8"))
+            detected = self._key_from_chords(sha) or found["key"]
+            return {
+                **info,
+                "status": "ready",
+                "key": corrected or detected,
+                "detected_key": detected,
+                "tuning_cents": found["tuning_cents"],
+            }
+        last = jobs_repo.find_jobs(
+            conn, "analyze", (*ACTIVE, "done", "failed", "cancelled"), source_sha256=sha
+        )
+        if last and last[0]["status"] in ("failed", "cancelled"):
+            return {**info, "status": "failed"}  # asking again could fail again, forever
+        self._request_analysis(song)
+        return {**info, "status": "pending"}
+
+    def _key_from_chords(self, sha: str) -> dict[str, Any] | None:
+        """The key the lead sheet uses, when the chords were already recognized: more reliable,
+        and the two never disagree on screen."""
+        from ..jobs.handlers.leadsheet import analysis_file
+        from ..leadsheet import sheet
+
+        path = analysis_file(self.paths, sha, self.registry.chord_model())
+        if not path.is_file():
+            return None
+        analysis = json.loads(path.read_text("utf-8"))
+        segments = [tuple(s) for s in analysis["segments"]]
+        lead = sheet.build(title="", artist=None, beats=analysis["beats"], segments=segments)
+        if not lead.measures:
+            return None
+        tonic = (lead.fifths * 7 + (9 if lead.mode == "minor" else 0)) % 12
+        return {"tonic": tonic, "mode": lead.mode}
 
     def preview(
         self,
@@ -306,11 +456,15 @@ class Services:
         semitones: float,
         tempo_ratio: float,
         preserve_formants: bool,
+        original: bool = False,
     ) -> Path:
         """A short excerpt with pitch/tempo applied, for listening before rendering.
 
         Uses the same R3 engine as the final render: R2 measured 6-26 cents flat on pure tones,
         and R3 takes only ~1 s for a 20 s excerpt.
+
+        `original`: from the original recording, whatever the song's separation mode (practice mode
+        plays the part on repeat with it while the whole song renders).
 
         `start_s` is in source time. Previews are cached and pruned to the most recent few.
         """
@@ -319,10 +473,10 @@ class Services:
 
         conn = self.db.conn()
         song = library_repo.get_song(conn, song_id)
-        plan = self._plan(song)
+        plan = self._practice_plan(song) if original else self._plan(song)
         if plan.base_path is None:
             raise Conflict("separation_required")
-        duration_s = max(3.0, min(duration_s, 30.0))
+        duration_s = max(3.0, min(duration_s, 60.0))
         start_s = max(0.0, min(start_s, float(song["duration_s"] or 0) - 1.0))
         out_dir = self.paths.library / "renders" / "preview"
         key = cache_key(
@@ -490,6 +644,7 @@ class Services:
                     "tempo_ratio": settings.tempo_ratio,
                     "edits_json": settings.edits_json,
                 },
+                "key": json.loads(song["key_json"]) if song["key_json"] else None,
                 "duration_s": song["duration_s"],
                 "title": song["title"],
                 "artist": song["artist"],

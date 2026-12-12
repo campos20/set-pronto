@@ -65,6 +65,10 @@ def make_plan(services: Any) -> CleanupPlan:
         for stem in plan.stems:  # stems mode: every stem's own stretched/final
             keep_renders.update({stem.stretched_key, stem.final_key})
         keep_peaks.update({plan.stretched_peaks, plan.final_peaks, plan.base_peaks})
+        # Practice mode: the key and speed it is set to now.
+        practice = services._practice_plan(song)
+        keep_renders.add(practice.stretched_key)
+        keep_peaks.add(practice.stretched_peaks)
         for t in targets:
             keep_renders.add(pipeline.normalized_key(plan, t))
 
@@ -90,6 +94,7 @@ def make_plan(services: Any) -> CleanupPlan:
             out.files.append(paths.peaks_file(f"source-{src['sha256']}"))
             out.files.append(paths.peaks_file(f"beats-{src['sha256']}"))
             out.files.extend((lib / "peaks").glob(f"chords-{src['sha256']}-*.json"))
+            out.files.extend((lib / "peaks").glob(f"key-{src['sha256']}-*.json"))
             for row in conn.execute(
                 "SELECT stems_json FROM separations WHERE source_sha256 = ?", (src["sha256"],)
             ).fetchall():

@@ -1,4 +1,5 @@
 import hashlib
+import threading
 
 import pytest
 import yaml
@@ -153,3 +154,38 @@ def test_delete_keeps_shared_files_while_another_model_uses_them(tmp_path, serve
     assert (tmp_path / "shared.json").exists() and s.status(reg.get("b")).installed
     s.delete(reg.get("b"))
     assert not (tmp_path / "shared.json").exists()
+
+
+def test_two_models_can_download_the_shared_files_at_the_same_time(tmp_path, served, monkeypatch):
+    """Both have written the shared file before either moves it into place."""
+    reg = registry()
+    barrier = threading.Barrier(2, timeout=5)
+    fake_get = store_mod.requests.get
+
+    class Simultaneous(FakeResponse):
+        def iter_content(self, n):
+            yield from super().iter_content(n)
+            barrier.wait()
+
+    def get(url, **kwargs):
+        resp = fake_get(url, **kwargs)
+        return Simultaneous(resp.body) if url.endswith("shared.json") else resp
+
+    monkeypatch.setattr(store_mod.requests, "get", get)
+    errors = []
+
+    def install(model_id):
+        try:
+            ModelStore(tmp_path, reg).install(reg.get(model_id))
+        except Exception as exc:
+            errors.append(exc)
+
+    threads = [threading.Thread(target=install, args=(i,)) for i in ("a", "b")]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    assert all(ModelStore(tmp_path, reg).status(reg.get(i)).installed for i in ("a", "b"))
+    assert (tmp_path / "shared.json").read_bytes() == SHARED
+    assert not list(tmp_path.glob("*.part"))

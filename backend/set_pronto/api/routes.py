@@ -108,18 +108,26 @@ def beats(song_id: str, request: Request):
     return svc(request).beats(song_id)
 
 
+@router.get("/songs/{song_id}/info", response_model=schemas.SongInfo)
+def song_info(song_id: str, request: Request):
+    return svc(request).song_info(song_id)
+
+
 @router.get("/songs/{song_id}/preview")
 def preview(
     song_id: str,
     request: Request,
     start_s: Annotated[float, Query(ge=0)] = 0,
-    duration_s: Annotated[float, Query(gt=0, le=30)] = 20,
+    duration_s: Annotated[float, Query(gt=0, le=60)] = 20,
     pitch: Annotated[float, Query(ge=-12, le=12)] = 0,
     tempo: Annotated[float, Query(ge=0.5, le=1.5)] = 1,
     formants: bool = True,
+    original: bool = False,
 ):
-    """Short excerpt with pitch/tempo applied (same engine as the render) to listen first."""
-    path = svc(request).preview(song_id, start_s, duration_s, pitch, tempo, formants)
+    """Short excerpt with pitch/tempo applied (same engine as the render) to listen first.
+
+    `original`: from the original recording whatever the song's separation mode (practice mode)."""
+    path = svc(request).preview(song_id, start_s, duration_s, pitch, tempo, formants, original)
     return FileResponse(path, media_type="audio/wav")
 
 

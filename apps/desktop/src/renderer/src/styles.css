@@ -433,3 +433,53 @@ select, .btn {
 
 /* About: version and updates */
 .about-version { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-size: 1.1rem; margin: 0.5rem 0; }
+
+/* ---- practice mode (learn a song): a DAW-like window over the whole app ---- */
+:root { --track: #14161c; --loop: #f5d04a; --loop-soft: rgba(245, 208, 74, 0.13); }
+.practice {
+  position: fixed; inset: 0; z-index: 5; display: grid; grid-template-rows: auto auto minmax(160px, 1fr) auto auto;
+  gap: 0.75rem; padding: 0.9rem 1.25rem; background: var(--bg); overflow: auto;
+}
+.practice-header { display: grid; grid-template-columns: 1fr minmax(0, 2fr) 1fr; gap: 1rem; align-items: center; }
+.practice-header > .btn { justify-self: start; }
+.practice-header > :last-child { text-align: right; }
+.practice-title { display: grid; text-align: center; }
+.practice-title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.practice .loop-btn.on { color: #111318; background: var(--loop); border-color: var(--loop); }
+.loop-range { font: 600 0.85rem ui-monospace, Menlo, monospace; color: var(--loop); margin-left: 0.25rem; }
+.practice-zoom { margin-left: auto; }
+.practice-arrange {
+  display: grid; grid-template-columns: 170px minmax(0, 1fr); min-height: 0;
+  border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+}
+.track-header {
+  display: grid; align-content: start; gap: 0.4rem; padding: 3rem 0.75rem 0.75rem; min-width: 0;
+  background: var(--surface-2); border-left: 4px solid var(--accent); border-right: 1px solid var(--border);
+}
+.track-header .tiny { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-volume { display: grid; gap: 0.2rem; margin-top: 0.5rem; }
+.practice input[type='range'] { width: 100%; margin: 0; accent-color: var(--accent); }
+.practice-canvas { display: block; width: 100%; height: 100%; min-height: 0; cursor: text; touch-action: none; }
+.practice-canvas.over-edge { cursor: ew-resize; }
+.practice-controls { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.practice-panel {
+  flex: 1 1 auto; display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem;
+  background: var(--track); border: 1px solid var(--border); border-radius: 10px;
+}
+.practice-panel input[type='range'] { flex: 1 1 8rem; min-width: 7rem; }
+.practice-value { min-width: 4.4rem; text-align: center; }
+.practice-key { min-width: 13rem; }
+.practice-status { min-height: 3rem; }
+.practice-busy { display: flex; justify-content: space-between; gap: 1rem; }
+
+/* ---- song information ---- */
+.info-table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 0.25rem; }
+.info-table th, .info-table td { text-align: left; vertical-align: baseline; padding: 0.5rem 0.75rem 0.5rem 0; }
+.info-table tbody tr { border-top: 1px solid var(--border); }
+.info-table th { font-weight: 400; color: var(--muted); }
+.info-table td { white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+.info-key { font-size: 1.35rem; }
+.info-card dd { overflow-wrap: anywhere; }
+.sounding-key { color: var(--text); margin-right: 0.5rem; }
+.link-btn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0.15rem 0.25rem; cursor: pointer; text-decoration: underline; }
+.link-btn.small { font-size: 0.875rem; }

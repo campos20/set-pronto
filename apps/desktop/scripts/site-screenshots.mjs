@@ -126,6 +126,10 @@ async function capture(lang) {
     await page.waitForTimeout(1500)
     await shot('key')
 
+    await tab(ui.song_tabs.info).click()
+    await page.locator('.info-key').nth(1).waitFor({ timeout: 60_000 })
+    await shot('info')
+
     await songRow(2).click()
     await tab(ui.song_tabs.edit).click()
     const timeline = page.locator('canvas.timeline')
@@ -156,6 +160,23 @@ async function capture(lang) {
     // The file name is enough: the full path is this machine's temporary folder.
     await page.locator('.path').evaluate((el, name) => (el.textContent = name), `${demo.songs[0]}.musicxml`)
     await shot('leadsheet')
+
+    await songRow(0).click()
+    await button(ui.practice.open).click()
+    const heard = (key) => page.waitForFunction((k) => document.querySelector('.practice')?.dataset.heard === k, key, { timeout: 120_000 })
+    await heard('0:100')
+    const wave = await page.locator('.practice-canvas').boundingBox()
+    await page.mouse.move(wave.x + wave.width * 0.46, wave.y + wave.height * 0.6)
+    await page.mouse.down()
+    await page.mouse.move(wave.x + wave.width * 0.58, wave.y + wave.height * 0.6, { steps: 5 })
+    await page.mouse.up()
+    await button('75%').click()
+    await page.keyboard.press('Space')
+    await heard('0:75')
+    await page.waitForFunction(() => !document.querySelector('.practice .progress'), null, { timeout: 180_000 })
+    await page.waitForTimeout(3000)
+    await shot('practice')
+    await button(`← ${ui.practice.back}`).click()
 
     await prepare() // the third song was edited
     await button(ui.nav.setlists).click()

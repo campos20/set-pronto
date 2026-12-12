@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorCode } from '../../api/client'
 import { songsApi, useApiMutation, useSongs } from '../../api/hooks'
+import { PracticeView } from '../practice/PracticeView'
 import { DropZone } from './DropZone'
 import { YoutubeImport } from './YoutubeImport'
 import { SongDetail } from './SongDetail'
@@ -12,6 +13,7 @@ export function LibraryView() {
   const songs = useSongs()
   const importer = useApiMutation(songsApi.importPaths)
   const [selected, setSelected] = useState<string | null>(null)
+  const [practising, setPractising] = useState(false)
 
   const list = songs.data ?? []
   const current = list.find((s) => s.id === selected) ?? null
@@ -40,6 +42,9 @@ export function LibraryView() {
     )
   }
 
+  // Takes the place of the library (instead of covering it), so nothing else plays or reacts to keys.
+  if (practising && current) return <PracticeView key={current.id} song={current} onExit={() => setPractising(false)} />
+
   return (
     <div className="library">
       <aside className="library-list">
@@ -48,7 +53,7 @@ export function LibraryView() {
         <SongList songs={list} selectedId={selected} onSelect={setSelected} />
       </aside>
       <section className="library-detail">
-        {current ? <SongDetail key={current.id} song={current} onDeleted={() => setSelected(null)} /> : null}
+        {current ? <SongDetail key={current.id} song={current} onPractice={() => setPractising(true)} onDeleted={() => setSelected(null)} /> : null}
       </section>
     </div>
   )

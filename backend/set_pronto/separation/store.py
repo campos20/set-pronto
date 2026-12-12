@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -57,6 +58,7 @@ class ModelStore:
         self.dir.mkdir(parents=True, exist_ok=True)
         todo = [f for f in self.files_for(model) if not self._present(f)]
         total = sum(f.size for f in todo) or 1
+        shared = self.registry.shared_for(model)
         done_before = 0
         for f in todo:
             base = done_before
@@ -65,14 +67,31 @@ class ModelStore:
                 if progress:
                     progress(min((base + n) / total, 1.0))
 
-            self._download(f, file_progress)
+            if f in shared:
+                self._download_shared(f, file_progress)
+            else:
+                self._download(f, file_progress, self._part(f))
             done_before += f.size
         if progress:
             progress(1.0)
 
-    def _download(self, f: ModelFile, progress: Callable[[int], None]) -> None:
-        dest = self._path(f)
-        part = dest.with_name(dest.name + ".part")
+    def _part(self, f: ModelFile) -> Path:
+        return self.dir / f"{f.name}.part"
+
+    def _download_shared(self, f: ModelFile, progress: Callable[[int], None]) -> None:
+        """Files several models need. Two models may be downloading at once (one process each), so
+        each download writes its own partial file; they are small, so there is nothing to resume."""
+        part = self.dir / f"{f.name}.{uuid.uuid4().hex}.part"
+        try:
+            self._download(f, progress, part)
+        except PermissionError:
+            # Windows refuses to replace a file in use: fine if the other download finished it.
+            if not self._present(f):
+                raise
+        finally:
+            part.unlink(missing_ok=True)
+
+    def _download(self, f: ModelFile, progress: Callable[[int], None], part: Path) -> None:
         offset = part.stat().st_size if part.exists() else 0
         if offset > f.size:
             part.unlink()
@@ -106,12 +125,12 @@ class ModelStore:
         if digest.hexdigest() != f.sha256:
             part.unlink(missing_ok=True)
             raise AppError("model_checksum_mismatch", f"{f.name}: got {digest.hexdigest()}")
-        part.replace(dest)
+        part.replace(self._path(f))
 
     def delete(self, model: ModelSpec) -> None:
         for f in model.files:
             self._path(f).unlink(missing_ok=True)
-            self._path(f).with_name(f.name + ".part").unlink(missing_ok=True)
+            self._part(f).unlink(missing_ok=True)
         # Shared metadata goes too once no model of that engine is left.
         others = [
             m

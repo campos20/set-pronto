@@ -2,7 +2,7 @@
 
 Get your songs ready for the show: remove the vocals (or separate the instruments), change the key and tempo, cut
 what you don't need, build a setlist with matched volume and play it all in a mode made for the stage. It also
-writes a lead sheet with the song's chords. Everything runs on your computer, with no account and no internet (only
+helps you learn a song by ear and writes a lead sheet with its chords. Everything runs on your computer, with no account and no internet (only
 the first time, to download the AI models).
 
 Website: [campos20.github.io/set-pronto](https://campos20.github.io/set-pronto/) (Portuguese) ·
@@ -144,6 +144,37 @@ The app tells 4/4 from 3/4 (waltz) on its own. If the bars come out wrong, or th
 ("one-two-three, four-five-six"), open **Advanced** before creating it and choose the time signature: 4/4, 3/4 or 6/8.
 
 ![Lead sheet](docs/screenshots/8-partitura.png)
+
+### 9. Learn a song by ear (optional)
+
+Still learning the song? Select it and click **Learn this song**, at the top. You don't need to remove the vocals or
+prepare anything first: it plays the original recording in a screen that works like a recording program.
+
+- **Repeat a hard part:** drag over it on the waveform. It plays over and over, without a gap, so you can play along
+  until it's right. Drag the yellow edges to adjust it. You can also mark it while listening: press **A** where it
+  starts and **B** where it ends. **Repeat** (key **L**) turns the repetition on and off.
+- **Slow down:** use the **Speed** slider (50% to 120%). The key stays the same.
+- **Change the key:** use **−** and **+** in **Key** if you won't play it in the original one.
+- **Snap** makes the part start and end on the beat, so the repetition keeps the rhythm.
+- **Space** plays and pauses, **←** and **→** jump 5 seconds, and **−**, **+** and **Fit** change the zoom.
+
+When you change the speed or key, the music keeps playing as it was and switches by itself when the new version is
+ready: a few seconds for the repeated part, up to about a minute for the whole song. The app remembers the part, speed
+and key of each song. Nothing here changes how the song plays in the show.
+
+![Learn a song](docs/screenshots/9-tirar-a-musica.png)
+
+### 10. See the song's key, tempo and other information
+
+The **Information** tab shows the **key**, the chords that belong to it, the **tempo** and the length, both in the
+original recording and as the song will play in the show. It also shows the **tuning** (useful when your instrument
+sounds slightly off against an old recording), which setlists the song is in, and where it came from.
+
+The key and tempo also appear under the song's title, and the **Key and tempo** tab shows the resulting key as you
+change it ("A" instead of just "+2"). They are estimates: if the key sounds wrong, click **Correct** and choose the
+right one (it is often the **relative key**, which uses the same notes). New lead sheets use it too. When you create a lead sheet, its chords make the key more precise.
+
+![Song information](docs/screenshots/10-informacoes.png)
 
 ## Common problems
 

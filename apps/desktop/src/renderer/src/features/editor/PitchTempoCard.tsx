@@ -2,9 +2,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, errorCode, mediaUrl, type Song } from '../../api/client'
-import { keys, songsApi, useApiMutation, useConnection } from '../../api/hooks'
+import { keys, songsApi, useApiMutation, useConnection, useSongInfo } from '../../api/hooks'
 import { Eta, ProgressBar } from '../../components/Progress'
 import { formatDuration } from '../../lib/format'
+import { keyName, transposeKey } from '../../lib/music'
 
 const PITCH_MIN = -6
 const PITCH_MAX = 6
@@ -57,6 +58,7 @@ export function PitchTempoCard({ song }: { song: Song }) {
     void qc.invalidateQueries({ queryKey: keys.songs })
   }
 
+  const songKey = useSongInfo(song.id).data?.key
   const pitchLabel =
     pitch === 0 ? t('pitch.original') : pitch > 0 ? t('pitch.higher', { count: pitch }) : t('pitch.lower', { count: -pitch })
   const bpm = song.bpm ? Math.round(song.bpm * (tempo / 100)) : null
@@ -79,7 +81,10 @@ export function PitchTempoCard({ song }: { song: Song }) {
             +
           </button>
         </div>
-        <span className="muted">{pitchLabel}</span>
+        <span className="muted">
+          {songKey && <strong className="sounding-key">{keyName(transposeKey(songKey, pitch))}</strong>}
+          {pitchLabel}
+        </span>
       </div>
 
       <div className="pt-row">
