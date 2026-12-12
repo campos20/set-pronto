@@ -94,6 +94,11 @@ class Song(BaseModel):
     setlist_count: int
 
 
+class SongKey(BaseModel):
+    tonic: int = Field(ge=0, le=11)  # pitch class, C = 0
+    mode: Literal["major", "minor"]
+
+
 class SongUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     artist: str | None = Field(default=None, max_length=200)
@@ -106,6 +111,8 @@ class SongUpdate(BaseModel):
     # Stems mode: only the stems given change.
     stem_volumes: dict[StemName, Annotated[float, Field(ge=0, le=2)]] | None = None
     practice: PracticeSettings | None = None  # replaces all of the practice settings
+    # Key of the original recording, corrected by the user; null goes back to the detected one.
+    key: SongKey | None = None
 
 
 class RenderRequest(BaseModel):
@@ -123,16 +130,13 @@ class Beats(BaseModel):
     beats: list[float]
 
 
-class SongKey(BaseModel):
-    tonic: int  # pitch class, C = 0
-    mode: Literal["major", "minor"]
-
-
 class SongInfo(BaseModel):
     """What is known about the original recording (the renderer works out the show's values)."""
 
     status: Literal["ready", "pending", "failed"]  # of key and tuning, found by listening to it
-    key: SongKey | None = None
+    key: SongKey | None = None  # the user's correction, else the detected one
+    key_corrected: bool = False
+    detected_key: SongKey | None = None
     tuning_cents: int | None = None  # from A = 440 Hz
     format: str  # e.g. "MP3"
     sample_rate: int | None

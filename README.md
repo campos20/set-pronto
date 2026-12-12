@@ -171,8 +171,8 @@ original recording and as the song will play in the show. It also shows the **tu
 sounds slightly off against an old recording), which setlists the song is in, and where it came from.
 
 The key and tempo also appear under the song's title, and the **Key and tempo** tab shows the resulting key as you
-change it ("A" instead of just "+2"). They are estimates: if the key sounds wrong, try the **relative key**, which uses
-the same notes. When you create a lead sheet, its chords make the key more precise.
+change it ("A" instead of just "+2"). They are estimates: if the key sounds wrong, click **Correct** and choose the
+right one (it is often the **relative key**, which uses the same notes). New lead sheets use it too. When you create a lead sheet, its chords make the key more precise.
 
 ![Song information](docs/screenshots/10-informacoes.png)
 

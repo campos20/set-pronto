@@ -410,3 +410,19 @@ def test_build_six_eight_bpm_in_dotted_quarters():
         time_signature="6/8",
     )  # fmt: skip
     assert lead.meter == sheet.Meter(6, 8, 6) and lead.bpm == 60
+
+
+def test_corrected_key_is_written_and_transposed():
+    segments = [
+        (i * 2.0, i * 2.0 + 2, c) for i, c in enumerate(["C:maj", "F:maj", "G:maj", "C:maj"])
+    ]
+    beats = _grid(16)
+
+    def key(**kwargs):
+        lead = sheet.build(title="T", artist=None, beats=beats, segments=segments, **kwargs)
+        return sheet.key_name(lead.fifths, lead.mode), lead.fifths
+
+    assert key() == ("C", 0)
+    assert key(key=(9, "minor")) == ("Am", 0)
+    assert key(key=(9, "minor"), pitch_semitones=2) == ("Bm", 2)
+    assert key(key=(7, "major"), pitch_semitones=-2) == ("F", -1)

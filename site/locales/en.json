@@ -79,7 +79,7 @@
         "id": "song-key-and-bpm",
         "shot": "info",
         "title": "Find out the key and BPM of a song",
-        "body": "The app listens to the song and shows its key, tempo and tuning, next to the values it will have in the show. Key and tempo are estimates, so check them by ear.",
+        "body": "The app listens to the song and shows its key, tempo and tuning, next to the values it will have in the show. Key and tempo are estimates: check them by ear, and correct the key if you need to.",
         "points": ["See the chords that belong to the key", "Know the new key when you move the song up or down", "Find out if the recording is above or below standard tuning"],
         "alt": "Information screen in Set Pronto with a song's key, chords, tempo and length, in the original and in the show"
       }

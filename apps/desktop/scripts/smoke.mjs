@@ -221,6 +221,12 @@ try {
   await page.locator('.info-key').nth(1).waitFor({ timeout: 60_000 })
   console.log(`  key: ${(await page.locator('.info-key').allInnerTexts()).join(' → ')}`)
   await shot('09c-info')
+  await page.getByRole('button', { name: /^(Corrigir|Correct)$/ }).click()
+  await page.getByRole('combobox', { name: /^(Escolha o tom|Choose the key)$/ }).selectOption('0:minor')
+  await page.waitForFunction(() => [...document.querySelectorAll('.info-key')].map((e) => e.textContent).join() === 'Cm,Dm', null, { timeout: 5000 })
+  await shot('09d-key-corrected')
+  await page.getByRole('button', { name: /^(Usar o tom detectado|Use the detected key)/ }).click()
+  await page.getByRole('button', { name: /^(Usar o tom detectado|Use the detected key)/ }).waitFor({ state: 'detached' })
 
   step('setlist: create, add the song twice, auto-advance')
   await page.getByRole('button', { name: /^(Setlists)$/ }).click()

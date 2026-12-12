@@ -550,14 +550,21 @@ def build(
     tempo_ratio: float = 1.0,
     kept: Sequence[tuple[float, float]] | None = None,
     time_signature: str = "auto",
+    key: tuple[int, str] | None = None,
 ) -> LeadSheet:
+    """`key`: (tonic pitch class, mode) of the original recording when known, else detected."""
     _, chords, step = beat_grid(beats, segments)
     meter = detect_meter(chords, step, time_signature)
     bars = make_bars(beats, segments, meter)
     bars = keep_edited(bars, kept)
     bars = transpose_bars(bars, round(pitch_semitones))
     bars = trim_silence(bars)
-    fifths, mode = detect_key(bars)
+    if key is not None:
+        tonic, mode = key
+        major = tonic + (3 if mode == "minor" else 0)
+        fifths = _fifths_of_major((major + round(pitch_semitones)) % 12)
+    else:
+        fifths, mode = detect_key(bars)
     bpm = tempo_bpm(beats)
     if bpm:
         bpm *= meter.unit_eighths / meter.pulse_eighths  # tracked beats -> counted beats

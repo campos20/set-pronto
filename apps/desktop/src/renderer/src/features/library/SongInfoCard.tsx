@@ -1,17 +1,21 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorCode, type Song } from '../../api/client'
-import { useSongInfo } from '../../api/hooks'
+import { keys, songsApi, useApiMutation, useSongInfo } from '../../api/hooks'
 import { formatDuration } from '../../lib/format'
 import { keyChords, keyName, relativeKey, transposeKey, type Key } from '../../lib/music'
 
 /** Smaller differences from standard tuning are not worth retuning an instrument for. */
 const IN_TUNE_CENTS = 10
+const ALL_KEYS: Key[] = (['major', 'minor'] as const).flatMap((mode) => Array.from({ length: 12 }, (_, tonic) => ({ tonic, mode })))
+const keyId = (k: Key) => `${k.tonic}:${k.mode}`
 
 /** Facts that help to play the song: key, chords that fit it, tempo, tuning; and where it came from. */
 export function SongInfoCard({ song }: { song: Song }) {
   const { t, i18n } = useTranslation()
   const query = useSongInfo(song.id)
+  const update = useApiMutation(songsApi.update, [keys.songs, ['info']])
+  const [correcting, setCorrecting] = useState(false)
   const info = query.data
   if (query.error) return <p className="warning">{t(`errors.${errorCode(query.error)}`, { defaultValue: t('errors.internal_error') })}</p>
   if (!info) return <div className="spinner" aria-label={t('common.loading')} />
@@ -26,10 +30,43 @@ export function SongInfoCard({ song }: { song: Song }) {
       <strong className="info-key">{keyName(k)}</strong> <span className="muted">{t(`info.${k.mode}`)}</span>
     </>
   )
+  const saveKey = (k: Key | null) => {
+    setCorrecting(false)
+    update.mutate({ id: song.id, fields: { key: k } })
+  }
+  const detected = info.detected_key ?? null
+  const originalKey = correcting ? (
+    <select
+      autoFocus
+      aria-label={t('info.choose_key')}
+      value={key ? keyId(key) : ''}
+      onChange={(e) => saveKey(ALL_KEYS.find((k) => keyId(k) === e.target.value) ?? null)}
+      onBlur={() => setCorrecting(false)}
+      onKeyDown={(e) => e.key === 'Escape' && setCorrecting(false)}
+    >
+      {!key && <option value="">{t('info.choose_key')}</option>}
+      {(['major', 'minor'] as const).map((mode) => (
+        <optgroup key={mode} label={t(`info.${mode}`)}>
+          {ALL_KEYS.filter((k) => k.mode === mode).map((k) => (
+            <option key={keyId(k)} value={keyId(k)}>
+              {keyName(k)}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  ) : (
+    <>
+      {withKey(key, name)}{' '}
+      <button className="link-btn small" onClick={() => setCorrecting(true)} disabled={update.isPending} title={t('info.correct_hint')}>
+        {t('info.correct')}
+      </button>
+    </>
+  )
   const bpm = (ratio: number) => (song.bpm ? t('pitch.bpm', { bpm: Math.round(song.bpm * ratio) }) : unknown)
 
   const rows: [string, ReactNode, ReactNode][] = [
-    [t('pitch.key'), withKey(key, name), withKey(inShow, name)],
+    [t('pitch.key'), originalKey, withKey(inShow, name)],
     [t('info.relative'), withKey(key, (k) => keyName(relativeKey(k))), withKey(inShow, (k) => keyName(relativeKey(k)))],
     [t('info.chords'), withKey(key, (k) => keyChords(k).join('  ')), withKey(inShow, (k) => keyChords(k).join('  '))],
     [t('pitch.tempo'), bpm(1), bpm(song.tempo_ratio)],
@@ -67,7 +104,21 @@ export function SongInfoCard({ song }: { song: Song }) {
           ))}
         </tbody>
       </table>
-      <p className="muted small">{t('info.estimate')}</p>
+      {info.key_corrected ? (
+        <p className="muted small">
+          {t('info.corrected')}{' '}
+          <button className="link-btn" onClick={() => saveKey(null)} disabled={update.isPending}>
+            {detected ? t('info.use_detected_key', { key: keyName(detected) }) : t('info.use_detected')}
+          </button>
+        </p>
+      ) : (
+        <p className="muted small">{t('info.estimate')}</p>
+      )}
+      {update.error && (
+        <p className="warning small" role="alert">
+          {t(`errors.${errorCode(update.error)}`, { defaultValue: t('errors.internal_error') })}
+        </p>
+      )}
 
       <dl className="checks">
         <dt>{t('info.tuning')}</dt>

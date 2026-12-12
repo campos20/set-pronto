@@ -79,7 +79,7 @@
         "id": "descobrir-o-tom",
         "shot": "info",
         "title": "Descubra o tom e o BPM da música",
-        "body": "O programa ouve a música e mostra o tom, o andamento e a afinação, ao lado de como ela vai ficar no show. Tom e andamento são estimativas: confira de ouvido.",
+        "body": "O programa ouve a música e mostra o tom, o andamento e a afinação, ao lado de como ela vai ficar no show. Tom e andamento são estimativas: confira de ouvido e corrija o tom se precisar.",
         "points": ["Veja os acordes que fazem parte do tom", "Saiba o novo tom ao subir ou descer a música", "Descubra se a gravação está acima ou abaixo da afinação padrão"],
         "alt": "Tela de informações do Set Pronto com o tom, os acordes, o andamento e a duração de uma música, no original e no show"
       }

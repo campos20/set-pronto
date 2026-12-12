@@ -21,6 +21,7 @@ SONG_FIELDS = {
     "edits_json",
     "stem_volumes_json",
     "practice_json",
+    "key_json",
 }
 
 

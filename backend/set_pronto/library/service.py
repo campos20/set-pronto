@@ -208,6 +208,9 @@ class Services:
             settings = practice.PracticeSettings.model_validate(fields.pop("practice"))
             fields["practice_json"] = settings.model_dump_json()
         fields.pop("practice", None)
+        if "key" in fields:
+            key = fields.pop("key")
+            fields["key_json"] = json.dumps(key) if key else ""
         if "preserve_formants" in fields and fields["preserve_formants"] is not None:
             fields["preserve_formants"] = int(bool(fields["preserve_formants"]))
         library_repo.update_song(self.db.conn(), song_id, fields)
@@ -393,7 +396,10 @@ class Services:
         song = library_repo.get_song(conn, song_id)
         sha = song["source_sha256"]
         source = library_repo.get_source(conn, sha)
+        corrected = json.loads(song["key_json"]) if song["key_json"] else None
         info = {
+            "key": corrected,
+            "key_corrected": corrected is not None,
             "format": source["ext"].lstrip(".").upper(),
             "sample_rate": source["sample_rate"],
             "channels": source["channels"],
@@ -404,8 +410,14 @@ class Services:
         path = key_file(self.paths, sha)
         if path.is_file():
             found = json.loads(path.read_text("utf-8"))
-            key = self._key_from_chords(sha) or found["key"]
-            return {**info, "status": "ready", "key": key, "tuning_cents": found["tuning_cents"]}
+            detected = self._key_from_chords(sha) or found["key"]
+            return {
+                **info,
+                "status": "ready",
+                "key": corrected or detected,
+                "detected_key": detected,
+                "tuning_cents": found["tuning_cents"],
+            }
         last = jobs_repo.find_jobs(
             conn, "analyze", (*ACTIVE, "done", "failed", "cancelled"), source_sha256=sha
         )
@@ -627,6 +639,7 @@ class Services:
                     "tempo_ratio": settings.tempo_ratio,
                     "edits_json": settings.edits_json,
                 },
+                "key": json.loads(song["key_json"]) if song["key_json"] else None,
                 "duration_s": song["duration_s"],
                 "title": song["title"],
                 "artist": song["artist"],

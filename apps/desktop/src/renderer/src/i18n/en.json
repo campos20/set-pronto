@@ -288,7 +288,7 @@
     "duration": "Length",
     "major": "major",
     "minor": "minor",
-    "estimate": "Key and tempo are estimates made by listening to the song. If the key sounds wrong, try the relative one: both use the same notes.",
+    "estimate": "Key and tempo are estimates made by listening to the song. If the key sounds wrong, it is often the relative one: both use the same notes. Click Correct to change it.",
     "finding": "Finding out…",
     "unknown": "Not found",
     "tuning": "Tuning",
@@ -302,7 +302,13 @@
     "youtube": "Open on YouTube",
     "file": "File",
     "mono": "mono",
-    "stereo": "stereo"
+    "stereo": "stereo",
+    "correct": "Correct",
+    "correct_hint": "Choose the right key of the original recording",
+    "choose_key": "Choose the key",
+    "corrected": "You corrected the key. New lead sheets use it too.",
+    "use_detected": "Use the detected key",
+    "use_detected_key": "Use the detected key ({{key}})"
   },
   "editor": {
     "toolbar": "Editing tools",

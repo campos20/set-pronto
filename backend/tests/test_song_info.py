@@ -95,3 +95,33 @@ def test_failed_analysis_is_not_retried_forever(client, paths, tmp_path):
     assert client.get(f"/songs/{sid}/info").json()["status"] == "failed"
     jobs = [j for j in client.get("/jobs").json() if j["type"] == "analyze"]
     assert len(jobs) == 1
+
+
+def test_key_corrected_by_hand(client, paths, tmp_path):
+    sf.write(tmp_path / "a.wav", song([(0, MAJOR), (5, MAJOR), (7, MAJOR), (0, MAJOR)]), SR)
+    client.post("/songs/import", json={"paths": [str(tmp_path / "a.wav")]})
+    wait_jobs_finished(client)
+    sid = client.get("/songs").json()[0]["id"]
+    c, a_minor = {"tonic": 0, "mode": "major"}, {"tonic": 9, "mode": "minor"}
+
+    def keys_now():
+        info = client.get(f"/songs/{sid}/info").json()
+        return info["key"], info["key_corrected"], info["detected_key"]
+
+    assert keys_now() == (c, False, c)
+    assert client.patch(f"/songs/{sid}", json={"key": a_minor}).status_code == 200
+    assert keys_now() == (a_minor, True, c)
+    client.patch(f"/songs/{sid}", json={"pitch_semitones": 2})  # other changes leave it alone
+    assert keys_now() == (a_minor, True, c)
+    bad = {"key": {"tonic": 12, "mode": "major"}}
+    assert client.patch(f"/songs/{sid}", json=bad).status_code == 422
+    client.patch(f"/songs/{sid}", json={"key": None})
+    assert keys_now() == (c, False, c)
+
+    # It works even if the analysis found nothing.
+    next((paths.library / "peaks").glob("key-*.json")).write_text(
+        json.dumps({"key": None, "tuning_cents": None})
+    )
+    assert keys_now() == (None, False, None)
+    client.patch(f"/songs/{sid}", json={"key": c})
+    assert keys_now() == (c, True, None)

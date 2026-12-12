@@ -271,6 +271,8 @@ original recording. It needs no separation and ignores the song's show key/tempo
   synthesized progressions: same notes 51, exact mode 43 (the rest are ambiguous loops such as Cm–Ab–Eb–Bb), tuning
   52. Not measured on real recordings yet. Noise and drums alone give no key.
 - If the lead sheet's chords exist, the key comes from them (`leadsheet/sheet.py`), so both always agree.
+- The user can correct the key (`songs.key_json`, key of the original; empty = detected). It wins over both and is the
+  key signature of new lead sheets, transposed with the song.
 - Note names, transposition, relative key and the chords of a key are worked out in the renderer (`lib/music.ts`,
   unit-tested), spelled like the lead sheets.
 
@@ -279,7 +281,7 @@ original recording. It needs no separation and ignores the song's show key/tempo
 | Table | Key columns |
 |---|---|
 | `sources` | `sha256` PK, ext, original_filename, origin, origin_url, duration_s, sample_rate, channels, imported_at |
-| `songs` | `id`, `source_sha256`, title, artist, separation_mode, quality, pitch_semitones, tempo_ratio, preserve_formants, edits_json, stem_volumes_json, practice_json, bpm, timestamps |
+| `songs` | `id`, `source_sha256`, title, artist, separation_mode, quality, pitch_semitones, tempo_ratio, preserve_formants, edits_json, stem_volumes_json, practice_json, key_json, bpm, timestamps |
 | `separations` | UNIQUE(source_sha256, model_id, model_version), status, stems_json |
 | `renders` | `cache_key` PK, song_id, kind, path, params_json, lufs/tp before/after, gain_db, last_used_at |
 | `setlists` | `id`, name, between_songs, gap_s, target_lufs, target_tp |

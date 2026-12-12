@@ -1210,6 +1210,12 @@ export interface components {
              */
             status: "ready" | "pending" | "failed";
             key?: components["schemas"]["SongKey"] | null;
+            /**
+             * Key Corrected
+             * @default false
+             */
+            key_corrected: boolean;
+            detected_key?: components["schemas"]["SongKey"] | null;
             /** Tuning Cents */
             tuning_cents?: number | null;
             /** Format */
@@ -1257,6 +1263,7 @@ export interface components {
                 [key: string]: number;
             } | null;
             practice?: components["schemas"]["PracticeSettings"] | null;
+            key?: components["schemas"]["SongKey"] | null;
         };
         /** Storage */
         Storage: {

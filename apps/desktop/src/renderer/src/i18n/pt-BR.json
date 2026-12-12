@@ -288,7 +288,7 @@
     "duration": "Duração",
     "major": "maior",
     "minor": "menor",
-    "estimate": "O tom e o andamento são estimativas feitas ouvindo a música. Se o tom parecer errado, experimente o relativo: os dois usam as mesmas notas.",
+    "estimate": "O tom e o andamento são estimativas feitas ouvindo a música. Se o tom parecer errado, muitas vezes é o relativo: os dois usam as mesmas notas. Clique em Corrigir para mudar.",
     "finding": "Descobrindo…",
     "unknown": "Não encontrado",
     "tuning": "Afinação",
@@ -302,7 +302,13 @@
     "youtube": "Abrir no YouTube",
     "file": "Arquivo",
     "mono": "mono",
-    "stereo": "estéreo"
+    "stereo": "estéreo",
+    "correct": "Corrigir",
+    "correct_hint": "Escolher o tom certo da gravação original",
+    "choose_key": "Escolha o tom",
+    "corrected": "Você corrigiu o tom. As próximas partituras também usam esse tom.",
+    "use_detected": "Usar o tom detectado",
+    "use_detected_key": "Usar o tom detectado ({{key}})"
   },
   "editor": {
     "toolbar": "Ferramentas de edição",
