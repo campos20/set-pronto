@@ -142,3 +142,22 @@ def test_handled_separation_errors_are_not_retried(h):
     sep = h.add("fail", job_type="separate")
     job = h.wait(sep, "failed")
     assert job["error_code"] == "audio_unreadable" and job["attempts"] == 1
+
+
+def test_stop_waits_for_a_job_that_is_just_finishing(h):
+    """The database is closed right after stop(): nothing may still be using it."""
+    finishing = threading.Event()
+    watchers = []
+
+    def slow_publish(event):
+        if event["type"] == "job" and event["job"]["status"] == "done":
+            watchers.append(threading.current_thread())
+            finishing.set()
+            time.sleep(0.5)
+
+    h.scheduler.publish = slow_publish
+    h.add("ok")
+    h.scheduler.wake()
+    assert finishing.wait(15)
+    h.scheduler.stop()
+    assert not watchers[0].is_alive()
