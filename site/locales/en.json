@@ -1,0 +1,115 @@
+{
+  "hreflang": "en",
+  "ogLocale": "en_US",
+  "demo": {
+    "setlist": "Friday at the bar",
+    "songs": ["North Street", "Blue Kitchen", "Rooftop Letters", "Slow Tram"]
+  },
+  "meta": {
+    "title": "Set Pronto: free vocal remover and backing track app",
+    "description": "Free app for Mac, Windows and Linux: remove vocals, separate instruments, change key and tempo, and play your backing tracks live from a setlist."
+  },
+  "nav": { "label": "Main menu", "skip": "Skip to content", "features": "Features", "download": "Download", "faq": "Questions", "language": "Language" },
+  "hero": {
+    "title": "Make your own backing tracks and play them live",
+    "lead": "Set Pronto is a free app that removes the vocals from a song, changes its key and tempo, and plays your whole setlist on stage at an even volume.",
+    "cta": "Download for free",
+    "ctaFor": "Download for {os}",
+    "note": "Mac, Windows and Linux. No account needed.",
+    "paperKey": "key"
+  },
+  "features": {
+    "title": "From the original song to the stage",
+    "items": [
+      {
+        "id": "remove-vocals",
+        "shot": "mixer",
+        "title": "Remove the vocals or separate the instruments",
+        "body": "Take out all the vocals, or only the lead and keep the backing vocals. You can also split the song into vocals, drums, bass and other instruments, and give each part its own volume.",
+        "points": ["Mute the bass to play it yourself", "Keep the original voice low, as a guide", "Use MP3, WAV, FLAC or M4A files, or a YouTube link you have the right to use"],
+        "alt": "Set Pronto with a song split into vocals, drums, bass and other instruments, each with its own volume slider"
+      },
+      {
+        "id": "change-key-and-tempo",
+        "shot": "key",
+        "title": "Change the key and tempo to suit your voice",
+        "body": "Move the song up or down by semitones and make it slower or faster. Changing the key leaves the tempo alone, and the other way round. Hear a 20-second preview before you apply it.",
+        "alt": "Key and tempo screen in Set Pronto, with the song raised by two semitones"
+      },
+      {
+        "id": "edit-song",
+        "shot": "edit",
+        "title": "Cut the long intro and fix the ending",
+        "body": "Remove the parts you don't play, and end with a fade or a hard stop. Cuts land on the beat, and anything you remove can be brought back later.",
+        "alt": "Song editor in Set Pronto showing the waveform with cuts and a fade at the end"
+      },
+      {
+        "id": "setlist",
+        "shot": "setlist",
+        "title": "Build a setlist with matched volume",
+        "body": "Put the songs in order and choose whether the next one waits for you or starts by itself. Set Pronto matches the volume of every song, so none of them jumps out or disappears.",
+        "alt": "Setlist in Set Pronto with four songs ready for the show"
+      },
+      {
+        "id": "play-live",
+        "shot": "live",
+        "title": "Play the show from one clear screen",
+        "body": "See the current song, its time and what comes next in large type. The app asks before it changes songs or closes, and the computer's screen stays on for as long as show mode is open.",
+        "points": ["Start and pause with the space bar", "Lock the controls against stray clicks", "Export the songs as WAV or MP3 to play on another device"],
+        "alt": "Show mode in Set Pronto with the current song, its time, large playback buttons and the next song"
+      },
+      {
+        "id": "lead-sheet",
+        "shot": "leadsheet",
+        "title": "Get a lead sheet with the chords",
+        "body": "The app listens to the song and writes the chords bar by bar, in the key you chose. Open the file in MuseScore, which is free, to correct it and save a PDF. Treat it as a draft and check the chords by ear.",
+        "alt": "Lead sheet screen in Set Pronto after writing the chords of a song"
+      }
+    ]
+  },
+  "trust": {
+    "title": "Your songs stay on your computer",
+    "body": "Set Pronto does all the work on your own machine, so nothing is uploaded and there is no monthly limit. After the first download of each AI model, it works without internet, including at the venue.",
+    "facts": [
+      ["Free", "No ads, trial period or paid plan"],
+      ["Offline", "Internet only for AI models, YouTube links and updates"],
+      ["Open source", "Anyone can read the code and help improve it"]
+    ]
+  },
+  "download": {
+    "title": "Download Set Pronto",
+    "lead": "These links always give you the latest version.",
+    "button": "Download for {os}",
+    "deb": "or the .deb package",
+    "platforms": {
+      "mac": { "needs": "Apple Silicon (M1 or newer) with macOS 14 or newer. Intel Macs are not supported.", "first": "Drag the app into Applications. If the Mac says it is damaged or can't be opened, open Terminal and paste:", "after": "Still blocked? Go to System Settings → Privacy & Security → Open Anyway." },
+      "windows": { "needs": "64-bit Windows.", "first": "If you see “Windows protected your PC”, click More info, then Run anyway." },
+      "linux": { "needs": "64-bit Linux, as an AppImage or a .deb package.", "first": "Allow the AppImage to run as a program, then open it." }
+    },
+    "why": "Your computer may show a warning because the app does not have a paid signing certificate from Apple or Microsoft yet. The source code is public on GitHub."
+  },
+  "story": {
+    "title": "Why is the app free?",
+    "paragraphs": [
+      "I created this app because my wife needed something similar. So did my father, who also happens to be a musician, and some of my musician friends.",
+      "With the rise of AI, a lot of people are building things, and I find it particularly difficult to profit from them, because everything can be reproduced. Charging for the app would also take a lot of effort in ads and everything else that comes with selling.",
+      "So I decided to build it for personal use and make it available, so my friends could use it too."
+    ],
+    "sponsorText": "If Set Pronto helps you and you want to support it, you can sponsor the project on GitHub. It is optional, and the app is the same for everyone.",
+    "sponsor": "Sponsor on GitHub"
+  },
+  "faq": {
+    "title": "Common questions",
+    "items": [
+      ["Is Set Pronto really free?", "Yes. It is open source software under the GPL-3.0 license. It has no paid version, ads or account."],
+      ["How do I remove the vocals from a song?", "Add the song, open the Vocals tab, choose “Remove all vocals” and click “Remove vocals”. The first time, the app downloads a 59 MB AI model. Then you can listen to the result and compare it with the original."],
+      ["How long does it take to remove the vocals?", "About 2 to 3 minutes for a 4-minute song on a Mac with 8 GB of memory. You can keep using the app while it works."],
+      ["Can I change the key of a song without changing its speed?", "Yes. Key and tempo are separate controls, so you can change one and leave the other as it is. Very large changes can sound artificial, and the app warns you when that may happen."],
+      ["Does it work without internet?", "Yes, once the AI models are downloaded. You only need internet to download a model for the first time, use a YouTube link or update the app."],
+      ["Can I use it for karaoke or to practice an instrument?", "Yes. Remove the vocals to sing over the song, or separate the instruments and mute the one you play. The app does not show lyrics."],
+      ["Does it run on a phone or tablet?", "No, only on Mac, Windows and Linux computers. You can export the finished songs as WAV or MP3 and play them on a phone."]
+    ]
+  },
+  "footer": { "sponsor": "Sponsor", "source": "Source code", "guide": "User guide", "issues": "Report a problem", "license": "GPL-3.0 license" },
+  "notFound": { "title": "Page not found", "body": "This address does not exist. The Set Pronto page is here:" }
+}

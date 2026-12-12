@@ -22,7 +22,8 @@ semitones, sample rate, model names) are hidden behind good defaults and an "Adv
 - `apps/desktop/resources/`: bundled at build time (`backend/` from PyInstaller, `bin/` from fetch-binaries; both git-ignored)
 - `backend/`: Python 3.12 FastAPI sidecar (`set_pronto/`), tests in `backend/tests/`
 - `apps/desktop/scripts/`: build helpers (API types, bundled binaries, backend freeze)
-- `.github/workflows/`: CI (tests), create-release (manual: commit a version, tag it) and release (installers on `v*` tags)
+- `site/`: the public website (GitHub Pages), one static page per app language, built by `site/build.mjs` without dependencies
+- `.github/workflows/`: CI (tests), pages (website), create-release (manual: commit a version, tag it) and release (installers on `v*` tags)
 
 ## Commands
 
@@ -38,6 +39,7 @@ pnpm dist                          # installers for the current OS (needs the tw
 pnpm set-version 1.2.0             # SemVer app version, copied to the backend (release tags are v<version>)
 pnpm --filter desktop build && pnpm --filter desktop smoke <audio> <work-dir>
                                    # drive the real app: import → remove vocals → play (Playwright)
+pnpm build:site                    # website → site/dist (fails if an app language is not translated)
 
 cd backend
 uv sync                            # Python deps
@@ -52,6 +54,8 @@ uv run set-pronto-backend selftest # all processing modules import (also run on 
 - **User-facing text**: every string goes through i18n (`apps/desktop/src/i18n/{pt-BR,en}.json`).
   pt-BR is the default. Add keys to both files. Never show stack traces; backend errors carry an
   `error_code` that maps to an i18n message, with details going to the log file.
+- **Website**: a new app language also needs `site/locales/<code>.json` and its screenshots; keep the text true to what
+  the app does. See "Website" in docs/DEVELOPMENT.md.
 - **Licenses of native code**: anything loaded *in-process* must be GPL-3.0-compatible (GPL-2.0-only is
   not). GPL tools that are not compatible in-process (Rubber Band bindings) run as separate processes.
 - **Audio pipeline invariants** (see ARCHITECTURE §2):

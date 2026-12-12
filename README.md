@@ -5,6 +5,9 @@ what you don't need, build a setlist with matched volume and play it all in a mo
 writes a lead sheet with the song's chords. Everything runs on your computer, with no account and no internet (only
 the first time, to download the AI models).
 
+Website: [campos20.github.io/set-pronto](https://campos20.github.io/set-pronto/) (Portuguese) ·
+[English](https://campos20.github.io/set-pronto/en/)
+
 ![Show mode](docs/screenshots/5-modo-show.png)
 
 ## Installing
@@ -194,6 +197,14 @@ pnpm typecheck && pnpm test                                                     
 More in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (end-to-end smoke test, installers, releases),
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it works) and [AGENTS.md](AGENTS.md) (project rules: translations,
 licenses, audio pipeline, dependencies).
+
+## Why is it free?
+
+I created this app because my wife needed something similar, and so did my father, who is also a musician, and some of
+my musician friends. I built it for personal use and made it available so they could use it too. The full story is on
+the [website](https://campos20.github.io/set-pronto/en/#why-free).
+
+If it helps you, you can [sponsor the project on GitHub](https://github.com/sponsors/campos20). It is optional.
 
 ## License
 

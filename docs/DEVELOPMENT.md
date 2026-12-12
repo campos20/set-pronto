@@ -82,6 +82,23 @@ Signing is ready to switch on: add the `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `
 `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`, `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` secrets (see
 `apps/desktop/electron-builder.config.cjs`). Signed macOS builds can also auto-update (`SET_PRONTO_SIGNED=1`).
 
+## Website
+
+`site/` is the public page, <https://campos20.github.io/set-pronto/>. `pnpm build:site` writes `site/dist`: one static
+page per app language (the app's default at the root, the others at `/<code>/`), because search engines index each
+translation by its own URL. The build also writes the `hreflang` links, structured data and `sitemap.xml`, and fails
+if an app language has no text or screenshots. Preview it with `python3 -m http.server -d site/dist`.
+
+- **Text:** `site/locales/<code>.json`, with the same keys in every language.
+- **Screenshots:** `pnpm --filter desktop build && pnpm --filter desktop site-screenshots <work-dir> [language...]`
+  drives the real app with synthesized songs (needs `cwebp` and about 5 GB free in `<work-dir>`, which can be deleted
+  afterwards).
+- **Social preview images:** `node site/og-image.mjs` (needs Google Chrome), after changing the hero or the screenshots.
+- **Publishing:** the **Website** workflow (`pages.yml`) deploys on every push to `main` that touches the site. Once per
+  repository: **Settings → Pages → Source: GitHub Actions**. Then add the address to
+  [Google Search Console](https://search.google.com/search-console) and
+  [Bing Webmaster Tools](https://www.bing.com/webmasters) and submit `sitemap.xml`.
+
 ## Installing unsigned builds
 
 - **macOS 14 (Sonoma) or newer, Apple Silicon only.** PyTorch 2.15 and ONNX Runtime 1.32 ship macOS 14+ builds only
