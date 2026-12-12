@@ -232,7 +232,7 @@
     "status_failed": "Erro",
     "status_cancelled": "Cancelada",
     "type_render": "Preparar “{{name}}”",
-    "type_analyze": "Detectar batidas de “{{name}}”",
+    "type_analyze": "Descobrir as batidas e o tom de “{{name}}”",
     "type_export": "Exportar “{{name}}”",
     "type_youtube_import": "Baixar do YouTube",
     "type_update_downloader": "Atualizar o baixador",
@@ -250,7 +250,8 @@
     "vocals": "Voz",
     "pitch": "Tom e andamento",
     "edit": "Editar",
-    "sheet": "Partitura"
+    "sheet": "Partitura",
+    "info": "Informações"
   },
   "pitch": {
     "title": "Tom e andamento",
@@ -277,6 +278,31 @@
     "not_applied": "Ainda não aplicado.",
     "applying": "Aplicando tom e andamento…",
     "blocked": "Primeiro remova a voz na aba “Voz” (ou escolha “Manter a voz”)."
+  },
+  "info": {
+    "title": "Sobre esta música",
+    "original": "Original",
+    "in_show": "No show",
+    "relative": "Tom relativo",
+    "chords": "Acordes do tom",
+    "duration": "Duração",
+    "major": "maior",
+    "minor": "menor",
+    "estimate": "O tom e o andamento são estimativas feitas ouvindo a música. Se o tom parecer errado, experimente o relativo: os dois usam as mesmas notas.",
+    "finding": "Descobrindo…",
+    "unknown": "Não encontrado",
+    "tuning": "Afinação",
+    "tuning_standard": "Padrão (Lá = 440 Hz)",
+    "tuning_sharp": "{{cents}} cents acima do padrão (Lá ≈ {{hz}} Hz)",
+    "tuning_flat": "{{cents}} cents abaixo do padrão (Lá ≈ {{hz}} Hz)",
+    "setlists": "Nos setlists",
+    "no_setlists": "Nenhum ainda",
+    "added": "Adicionada em",
+    "source": "Origem",
+    "youtube": "Abrir no YouTube",
+    "file": "Arquivo",
+    "mono": "mono",
+    "stereo": "estéreo"
   },
   "editor": {
     "toolbar": "Ferramentas de edição",

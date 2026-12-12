@@ -232,7 +232,7 @@
     "status_failed": "Error",
     "status_cancelled": "Cancelled",
     "type_render": "Prepare “{{name}}”",
-    "type_analyze": "Detect beats in “{{name}}”",
+    "type_analyze": "Find the beat and key of “{{name}}”",
     "type_export": "Export “{{name}}”",
     "type_youtube_import": "Download from YouTube",
     "type_update_downloader": "Update the downloader",
@@ -250,7 +250,8 @@
     "vocals": "Vocals",
     "pitch": "Key and tempo",
     "edit": "Edit",
-    "sheet": "Lead sheet"
+    "sheet": "Lead sheet",
+    "info": "Information"
   },
   "pitch": {
     "title": "Key and tempo",
@@ -277,6 +278,31 @@
     "not_applied": "Not applied yet.",
     "applying": "Applying key and tempo…",
     "blocked": "First remove the vocals in the “Vocals” tab (or choose “Keep the vocals”)."
+  },
+  "info": {
+    "title": "About this song",
+    "original": "Original",
+    "in_show": "In the show",
+    "relative": "Relative key",
+    "chords": "Chords of the key",
+    "duration": "Length",
+    "major": "major",
+    "minor": "minor",
+    "estimate": "Key and tempo are estimates made by listening to the song. If the key sounds wrong, try the relative one: both use the same notes.",
+    "finding": "Finding out…",
+    "unknown": "Not found",
+    "tuning": "Tuning",
+    "tuning_standard": "Standard (A = 440 Hz)",
+    "tuning_sharp": "{{cents}} cents above standard (A ≈ {{hz}} Hz)",
+    "tuning_flat": "{{cents}} cents below standard (A ≈ {{hz}} Hz)",
+    "setlists": "In the setlists",
+    "no_setlists": "None yet",
+    "added": "Added on",
+    "source": "Source",
+    "youtube": "Open on YouTube",
+    "file": "File",
+    "mono": "mono",
+    "stereo": "stereo"
   },
   "editor": {
     "toolbar": "Editing tools",

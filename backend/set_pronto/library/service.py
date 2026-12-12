@@ -369,12 +369,67 @@ class Services:
         path = self.paths.peaks_file(f"beats-{sha}")
         if path.is_file():
             return {"status": "ready", **json.loads(path.read_text("utf-8"))}
+        self._request_analysis(song)
+        return {"status": "pending", "bpm": None, "beats": []}
+
+    def _request_analysis(self, song: Any) -> None:
+        conn = self.db.conn()
+        sha = song["source_sha256"]
         if not jobs_repo.find_jobs(conn, "analyze", ACTIVE, source_sha256=sha):
             jobs_repo.create_job(
-                conn, "analyze", {"source_sha256": sha, "song_id": song_id, "label": song["title"]}
+                conn,
+                "analyze",
+                {"source_sha256": sha, "song_id": song["id"], "label": song["title"]},
             )
             self.scheduler.wake()
-        return {"status": "pending", "bpm": None, "beats": []}
+
+    def song_info(self, song_id: str) -> dict[str, Any]:
+        """Facts about the recording. Key and tuning are found by the analysis that runs after an
+        import; songs analyzed by an older version get it the first time this is asked for."""
+        from ..jobs.handlers.analyze import key_file
+        from ..setlists.repo import names_for_song
+
+        conn = self.db.conn()
+        song = library_repo.get_song(conn, song_id)
+        sha = song["source_sha256"]
+        source = library_repo.get_source(conn, sha)
+        info = {
+            "format": source["ext"].lstrip(".").upper(),
+            "sample_rate": source["sample_rate"],
+            "channels": source["channels"],
+            "origin_url": source["origin_url"],
+            "added_at": song["created_at"],
+            "setlists": names_for_song(conn, song_id),
+        }
+        path = key_file(self.paths, sha)
+        if path.is_file():
+            found = json.loads(path.read_text("utf-8"))
+            key = self._key_from_chords(sha) or found["key"]
+            return {**info, "status": "ready", "key": key, "tuning_cents": found["tuning_cents"]}
+        last = jobs_repo.find_jobs(
+            conn, "analyze", (*ACTIVE, "done", "failed", "cancelled"), source_sha256=sha
+        )
+        if last and last[0]["status"] in ("failed", "cancelled"):
+            return {**info, "status": "failed"}  # asking again could fail again, forever
+        self._request_analysis(song)
+        return {**info, "status": "pending"}
+
+    def _key_from_chords(self, sha: str) -> dict[str, Any] | None:
+        """The key the lead sheet uses, when the chords were already recognized: more reliable,
+        and the two never disagree on screen."""
+        from ..jobs.handlers.leadsheet import analysis_file
+        from ..leadsheet import sheet
+
+        path = analysis_file(self.paths, sha, self.registry.chord_model())
+        if not path.is_file():
+            return None
+        analysis = json.loads(path.read_text("utf-8"))
+        segments = [tuple(s) for s in analysis["segments"]]
+        lead = sheet.build(title="", artist=None, beats=analysis["beats"], segments=segments)
+        if not lead.measures:
+            return None
+        tonic = (lead.fifths * 7 + (9 if lead.mode == "minor" else 0)) % 12
+        return {"tonic": tonic, "mode": lead.mode}
 
     def preview(
         self,

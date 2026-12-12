@@ -216,6 +216,12 @@ try {
     await shot('09b-leadsheet')
   }
 
+  step('song information: key and tempo, as recorded and in the show')
+  await page.getByRole('tab', { name: /^(Informações|Information)$/ }).click()
+  await page.locator('.info-key').nth(1).waitFor({ timeout: 60_000 })
+  console.log(`  key: ${(await page.locator('.info-key').allInnerTexts()).join(' → ')}`)
+  await shot('09c-info')
+
   step('setlist: create, add the song twice, auto-advance')
   await page.getByRole('button', { name: /^(Setlists)$/ }).click()
   await page.getByRole('button', { name: /^\+ (Novo setlist|New setlist)$/ }).click()

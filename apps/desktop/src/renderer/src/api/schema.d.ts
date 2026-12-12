@@ -145,6 +145,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/songs/{song_id}/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Song Info */
+        get: operations["song_info_songs__song_id__info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/songs/{song_id}/preview": {
         parameters: {
             query?: never;
@@ -1182,6 +1199,42 @@ export interface components {
             /** Setlist Count */
             setlist_count: number;
         };
+        /**
+         * SongInfo
+         * @description What is known about the original recording (the renderer works out the show's values).
+         */
+        SongInfo: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "pending" | "failed";
+            key?: components["schemas"]["SongKey"] | null;
+            /** Tuning Cents */
+            tuning_cents?: number | null;
+            /** Format */
+            format: string;
+            /** Sample Rate */
+            sample_rate: number | null;
+            /** Channels */
+            channels: number | null;
+            /** Origin Url */
+            origin_url: string | null;
+            /** Added At */
+            added_at: string;
+            /** Setlists */
+            setlists: string[];
+        };
+        /** SongKey */
+        SongKey: {
+            /** Tonic */
+            tonic: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "major" | "minor";
+        };
         /** SongUpdate */
         SongUpdate: {
             /** Title */
@@ -1607,6 +1660,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Beats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    song_info_songs__song_id__info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SongInfo"];
                 };
             };
             /** @description Validation Error */

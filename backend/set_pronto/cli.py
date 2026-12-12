@@ -142,6 +142,17 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         librosa.beat.beat_track(y=clicks.astype(np.float32), sr=22050, units="time")
     except Exception as exc:
         failed["librosa.beat"] = f"{type(exc).__name__}: {exc}"
+    # Key and tuning detection (librosa's CQT and pitch tracking).
+    try:
+        import numpy as np
+
+        from .audio import key
+
+        notes = 2 * np.pi * np.outer([261.63, 329.63, 392.0], np.arange(22050 * 2) / 22050)
+        if key.analyze(np.sin(notes).mean(axis=0).astype(np.float32), 22050)[0] is None:
+            raise RuntimeError("no key found for a C major chord")
+    except Exception as exc:
+        failed["audio.key"] = f"{type(exc).__name__}: {exc}"
     # Lead sheets: librosa's hybrid CQT and the chord network (random weights) on a short signal.
     try:
         import numpy as np

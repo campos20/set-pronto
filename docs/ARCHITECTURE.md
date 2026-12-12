@@ -260,7 +260,21 @@ original recording. It needs no separation and ignores the song's show key/tempo
   leads into it. Not yet measured on 8 GB: a song at 50 % decodes to twice its length (~170 MB for 4 minutes), and
   both versions are in memory during a swap.
 
-## 10. Data model
+## 10. Song information
+
+`GET /songs/{id}/info` (the "Information" tab, also the key under the title and next to the pitch controls).
+
+- **Key and tuning** (`audio/key.py`, librosa, no model): part of the light `analyze` job that also finds the beats,
+  cached in `peaks/key-<sha>-v<N>.json`; about 1 s on top of decoding. Songs analyzed by an older version get it when
+  first asked for. Tuning-corrected CQT chroma, averaged over the song, is matched first against Temperley's profiles
+  (which notes) and then, between that key and its relative, against Albrecht & Shanahan's (which tonic). On 52
+  synthesized progressions: same notes 51, exact mode 43 (the rest are ambiguous loops such as Cm–Ab–Eb–Bb), tuning
+  52. Not measured on real recordings yet. Noise and drums alone give no key.
+- If the lead sheet's chords exist, the key comes from them (`leadsheet/sheet.py`), so both always agree.
+- Note names, transposition, relative key and the chords of a key are worked out in the renderer (`lib/music.ts`,
+  unit-tested), spelled like the lead sheets.
+
+## 11. Data model
 
 | Table | Key columns |
 |---|---|
@@ -285,7 +299,7 @@ source, so importing the same file twice reuses it.
 Edit list: `{version: 1, segments: [{src_start, src_end, fade_in_s, fade_out_s}]}`. Undo/redo is a command stack
 in the renderer. On startup, `running` jobs go back to `queued`.
 
-## 11. Milestones
+## 12. Milestones
 
 1. **Skeleton and distribution.** Electron, sidecar lifecycle, i18n, logging, migrations, PyInstaller build that
    includes torch, bundled ffmpeg/yt-dlp, CI plus tag releases for all OSes. Done when: the .dmg runs on the M1 and

@@ -11,6 +11,7 @@ import {
   type SetlistSummary,
   type SetlistUpdate,
   type Song,
+  type SongInfo,
   type SongUpdate,
   type TimeSignature
 } from './client'
@@ -27,6 +28,7 @@ export const keys = {
   songs: ['songs'] as const,
   models: ['models'] as const,
   jobs: ['jobs'] as const,
+  info: (id: string) => ['info', id] as const,
   setlists: ['setlists'] as const,
   setlist: (id: string) => ['setlist', id] as const
 }
@@ -34,6 +36,16 @@ export const keys = {
 export function useSongs() {
   const conn = useConnection()
   return useQuery({ queryKey: keys.songs, queryFn: () => apiGet<Song[]>(conn, '/songs') })
+}
+
+/** Key, tuning and other facts about a song (asking for them starts the analysis if needed). */
+export function useSongInfo(songId: string) {
+  const conn = useConnection()
+  return useQuery({
+    queryKey: keys.info(songId),
+    queryFn: () => apiGet<SongInfo>(conn, `/songs/${songId}/info`),
+    refetchInterval: (q) => (q.state.data?.status === 'pending' ? 3000 : false)
+  })
 }
 
 export function useModels() {
@@ -153,6 +165,8 @@ function applyEvent(qc: QueryClient, event: BackendEvent): void {
       void qc.invalidateQueries({ queryKey: ['setlist'] })
     }
     if (job.type === 'analyze' && job.status === 'done') void qc.invalidateQueries({ queryKey: ['beats'] })
+    // The lead sheet's chords tell the key better than the first analysis.
+    if (['analyze', 'leadsheet'].includes(job.type) && job.status !== 'running') void qc.invalidateQueries({ queryKey: ['info'] })
     if (job.type === 'model_download') {
       void qc.invalidateQueries({ queryKey: keys.models })
       void qc.invalidateQueries({ queryKey: keys.songs })

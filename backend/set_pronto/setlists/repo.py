@@ -118,3 +118,12 @@ def count_for_song(conn: sqlite3.Connection, song_id: str) -> int:
         "SELECT COUNT(DISTINCT setlist_id) AS n FROM setlist_items WHERE song_id = ?", (song_id,)
     ).fetchone()
     return int(row["n"])
+
+
+def names_for_song(conn: sqlite3.Connection, song_id: str) -> list[str]:
+    rows = conn.execute(
+        "SELECT name FROM setlists WHERE id IN "
+        "(SELECT setlist_id FROM setlist_items WHERE song_id = ?) ORDER BY name",
+        (song_id,),
+    ).fetchall()
+    return [r["name"] for r in rows]

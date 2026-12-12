@@ -94,6 +94,7 @@ def make_plan(services: Any) -> CleanupPlan:
             out.files.append(paths.peaks_file(f"source-{src['sha256']}"))
             out.files.append(paths.peaks_file(f"beats-{src['sha256']}"))
             out.files.extend((lib / "peaks").glob(f"chords-{src['sha256']}-*.json"))
+            out.files.extend((lib / "peaks").glob(f"key-{src['sha256']}-*.json"))
             for row in conn.execute(
                 "SELECT stems_json FROM separations WHERE source_sha256 = ?", (src["sha256"],)
             ).fetchall():

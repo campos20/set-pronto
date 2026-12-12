@@ -108,6 +108,11 @@ def beats(song_id: str, request: Request):
     return svc(request).beats(song_id)
 
 
+@router.get("/songs/{song_id}/info", response_model=schemas.SongInfo)
+def song_info(song_id: str, request: Request):
+    return svc(request).song_info(song_id)
+
+
 @router.get("/songs/{song_id}/preview")
 def preview(
     song_id: str,

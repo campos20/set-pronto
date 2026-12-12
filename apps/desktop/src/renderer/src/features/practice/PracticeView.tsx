@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, apiGet, errorCode, mediaUrl, type PracticeSettings, type Song } from '../../api/client'
-import { songsApi, useApiMutation, useConnection } from '../../api/hooks'
+import { songsApi, useApiMutation, useConnection, useSongInfo } from '../../api/hooks'
 import { Eta, ProgressBar } from '../../components/Progress'
 import { formatDuration } from '../../lib/format'
+import { keyName, transposeKey } from '../../lib/music'
 import { snap } from '../editor/editlist'
 import { fitView, zoomView, type Peaks, type View } from '../editor/Timeline'
 import { PracticeEngine } from './engine'
@@ -271,6 +272,7 @@ export function PracticeView({ song, onExit }: { song: Song; onExit: () => void 
     return () => window.removeEventListener('keydown', listener)
   }, [])
 
+  const songKey = useSongInfo(song.id).data?.key
   const pitchText = pitch > 0 ? `+${pitch}` : pitch < 0 ? `−${-pitch}` : '0'
   const heardSpeed = heard?.split(':')[1]
 
@@ -406,6 +408,7 @@ export function PracticeView({ song, onExit }: { song: Song; onExit: () => void 
             +
           </button>
           <span className="muted small practice-key">
+            {songKey && <strong className="sounding-key">{keyName(transposeKey(songKey, pitch))}</strong>}
             {pitch === 0 ? t('pitch.original') : pitch > 0 ? t('pitch.higher', { count: pitch }) : t('pitch.lower', { count: -pitch })}
           </span>
         </section>

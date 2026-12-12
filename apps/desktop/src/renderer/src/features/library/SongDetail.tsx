@@ -1,25 +1,28 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Song, Stem } from '../../api/client'
-import { songsApi, useApiMutation } from '../../api/hooks'
+import { songsApi, useApiMutation, useSongInfo } from '../../api/hooks'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { StemPlayer } from '../../components/StemPlayer'
 import { formatDuration } from '../../lib/format'
+import { keyName } from '../../lib/music'
 import { Editor } from '../editor/Editor'
 import { PitchTempoCard } from '../editor/PitchTempoCard'
 import { EditorGate } from '../editor/EditorGate'
 import { LeadSheetCard } from '../leadsheet/LeadSheetCard'
 import { SeparationCard } from './SeparationCard'
+import { SongInfoCard } from './SongInfoCard'
 import { StemMixer } from './StemMixer'
 
-type Tab = 'vocals' | 'pitch' | 'edit' | 'sheet'
+type Tab = 'vocals' | 'pitch' | 'edit' | 'sheet' | 'info'
 
 export function SongDetail({ song, onPractice, onDeleted }: { song: Song; onPractice: () => void; onDeleted: () => void }) {
   const { t } = useTranslation()
   const remove = useApiMutation(songsApi.remove)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [tab, setTab] = useState<Tab>('vocals')
-  const tabs: Tab[] = ['vocals', 'pitch', 'edit', 'sheet']
+  const tabs: Tab[] = ['vocals', 'pitch', 'edit', 'sheet', 'info']
+  const songKey = useSongInfo(song.id).data?.key
   const ready = song.separation.status === 'ready'
   const available: Stem[] = ready ? ['original', 'instrumental', 'vocals'] : ['original']
   const stemsMixer = ready && song.separation_mode === 'stems'
@@ -31,7 +34,7 @@ export function SongDetail({ song, onPractice, onDeleted }: { song: Song; onPrac
           <h2 id="song-title">{song.title}</h2>
           <p className="muted">
             {song.artist ? `${song.artist} · ` : ''}
-            {formatDuration(song.duration_s)} · {song.original_filename}
+            {[formatDuration(song.duration_s), songKey && keyName(songKey), song.bpm && `${Math.round(song.bpm)} BPM`, song.original_filename].filter(Boolean).join(' · ')}
           </p>
         </div>
         <div className="row-inline">
@@ -78,6 +81,7 @@ export function SongDetail({ song, onPractice, onDeleted }: { song: Song; onPrac
           </EditorGate>
         )}
         {tab === 'sheet' && <LeadSheetCard song={song} />}
+        {tab === 'info' && <SongInfoCard song={song} />}
       </div>
 
       <ConfirmDialog

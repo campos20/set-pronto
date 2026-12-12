@@ -123,6 +123,25 @@ class Beats(BaseModel):
     beats: list[float]
 
 
+class SongKey(BaseModel):
+    tonic: int  # pitch class, C = 0
+    mode: Literal["major", "minor"]
+
+
+class SongInfo(BaseModel):
+    """What is known about the original recording (the renderer works out the show's values)."""
+
+    status: Literal["ready", "pending", "failed"]  # of key and tuning, found by listening to it
+    key: SongKey | None = None
+    tuning_cents: int | None = None  # from A = 440 Hz
+    format: str  # e.g. "MP3"
+    sample_rate: int | None
+    channels: int | None
+    origin_url: str | None  # YouTube imports
+    added_at: str
+    setlists: list[str]  # names of the setlists it is in
+
+
 class ImportRequest(BaseModel):
     paths: list[str] = Field(min_length=1, max_length=500)
 

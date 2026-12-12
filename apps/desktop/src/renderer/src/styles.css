@@ -471,3 +471,13 @@ select, .btn {
 .practice-key { min-width: 13rem; }
 .practice-status { min-height: 3rem; }
 .practice-busy { display: flex; justify-content: space-between; gap: 1rem; }
+
+/* ---- song information ---- */
+.info-table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 0.25rem; }
+.info-table th, .info-table td { text-align: left; vertical-align: baseline; padding: 0.5rem 0.75rem 0.5rem 0; }
+.info-table tbody tr { border-top: 1px solid var(--border); }
+.info-table th { font-weight: 400; color: var(--muted); }
+.info-table td { white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+.info-key { font-size: 1.35rem; }
+.info-card dd { overflow-wrap: anywhere; }
+.sounding-key { color: var(--text); margin-right: 0.5rem; }
