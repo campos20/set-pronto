@@ -30,7 +30,11 @@ export function SongList({ songs, selectedId, onSelect }: Props) {
     <ul className="song-list" aria-label={t('library.songs')}>
       {songs.map((song) => (
         <li key={song.id}>
-          <button className={`song-row ${song.id === selectedId ? 'selected' : ''}`} onClick={() => onSelect(song.id)}>
+          <button
+            className={`song-row ${song.id === selectedId ? 'selected' : ''}`}
+            title={song.artist ? `${song.title}\n${song.artist}` : song.title}
+            onClick={() => onSelect(song.id)}
+          >
             <span className="song-title">{song.title}</span>
             <span className="song-meta muted">
               {song.artist ? `${song.artist} · ` : ''}
