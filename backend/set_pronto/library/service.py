@@ -300,9 +300,14 @@ class Services:
 
     def _prune_practice_renders(self, song_id: str, keep: set[str]) -> None:
         conn = self.db.conn()
-        done = jobs_repo.find_jobs(conn, "render", ("done",), song_id=song_id, practice=True)
-        recent = list(dict.fromkeys(job["payload"]["key"] for job in done))
         folder = self.paths.library / "renders" / "stretched"
+        # Any status: the audio is complete a moment before its job ends, so a job replaced right
+        # then is still running, or cancelled.
+        started = jobs_repo.find_jobs(
+            conn, "render", ("running", "done", "cancelled"), song_id=song_id, practice=True
+        )
+        keys = dict.fromkeys(job["payload"]["key"] for job in started)
+        recent = [key for key in keys if (folder / f"{key}.wav").exists()]
         # What cancelled renders had written so far.
         for job in jobs_repo.find_jobs(
             conn, "render", ("cancelled",), song_id=song_id, practice=True

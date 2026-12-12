@@ -1,5 +1,6 @@
 """Practice mode: the original at its own key and speed, without preparing the song for a show."""
 
+import sqlite3
 import time
 
 import pytest
@@ -103,6 +104,21 @@ def test_only_recent_speeds_are_kept(client, paths, tmp_path, monkeypatch):
     assert client.get(f"/songs/{sid}").json()["stretched"]["status"] == "ready"
     set_practice(client, sid, tempo_ratio=0.7)  # the previous speed is still there
     assert client.get(f"/songs/{sid}").json()["practice"]["audio"]["status"] == "ready"
+
+
+@needs_rubberband
+def test_speeds_finished_while_being_replaced_are_removed_too(client, paths, tmp_path, monkeypatch):
+    """The file is ready a moment before its job ends: a new speed asked right then marks the job
+    as cancelled, but its audio is complete and must still count as one of the recent speeds."""
+    monkeypatch.setattr(service, "PRACTICE_RENDERS_KEPT", 2)
+    sid = import_song(client, tmp_path)["id"]
+    for tempo in (0.9, 0.8, 0.7):
+        set_practice(client, sid, tempo_ratio=tempo)
+        assert render_practice(client, sid)["status"] == "ready"
+        wait_jobs_finished(client)
+        with sqlite3.connect(paths.database) as db:
+            db.execute("UPDATE jobs SET status = 'cancelled' WHERE type = 'render'")
+    assert len(list((paths.library / "renders" / "stretched").glob("*.wav"))) == 2
 
 
 @needs_rubberband
