@@ -71,8 +71,13 @@ header a:hover { text-decoration: underline; }
 code { display: block; margin-top: 0.75rem; padding: 0.75rem 0.9rem; background: var(--tint); border-radius: 8px; font-size: 0.875rem; overflow-wrap: anywhere; user-select: all; }
 .why { color: var(--soft); margin-top: 2.25rem; }
 
+.story { background: var(--green); }
+.story p:first-child { margin-top: 0; }
+.story .ask { font-weight: 700; }
+.story .btn { margin-top: 1.5rem; background: var(--ink); }
+.story .btn:hover { background: var(--deep); }
 .faq { background: var(--tint); }
-.faq .wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 2rem 4rem; padding-block: clamp(3.5rem, 6vw, 5.5rem); }
+.story .wrap, .faq .wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 2rem 4rem; padding-block: clamp(3.5rem, 6vw, 5.5rem); }
 details { border-top: 1px solid #bfc3ea; }
 details:last-child { border-bottom: 1px solid #bfc3ea; }
 summary { cursor: pointer; padding: 1rem 0; font-weight: 700; font-size: 1.1rem; }
@@ -85,7 +90,7 @@ footer a { color: #fff; display: inline-flex; min-height: 44px; align-items: cen
 footer strong { margin-right: auto; }
 
 @media (max-width: 860px) {
-  .hero-grid, .feature, .feature:nth-of-type(even), .platforms, .faq .wrap { grid-template-columns: minmax(0, 1fr); }
+  .hero-grid, .feature, .feature:nth-of-type(even), .platforms, .story .wrap, .faq .wrap { grid-template-columns: minmax(0, 1fr); }
   .feature:nth-of-type(even) > div { order: 0; }
   .paper { left: 0.5rem; }
 }

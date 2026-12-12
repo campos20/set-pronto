@@ -88,6 +88,16 @@
     },
     "why": "Your computer may show a warning because the app does not have a paid signing certificate from Apple or Microsoft yet. The source code is public on GitHub."
   },
+  "story": {
+    "title": "Why is the app free?",
+    "paragraphs": [
+      "I created this app because my wife needed something similar. So did my father, who also happens to be a musician, and some of my musician friends.",
+      "With the rise of AI, a lot of people are building things, and I find it particularly difficult to profit from them, because everything can be reproduced. Charging for the app would also take a lot of effort in ads and everything else that comes with selling.",
+      "So I decided to build it for personal use and make it available, so my friends could use it too."
+    ],
+    "sponsorText": "If Set Pronto helps you and you want to support it, you can sponsor the project on GitHub. It is optional, and the app is the same for everyone.",
+    "sponsor": "Sponsor on GitHub"
+  },
   "faq": {
     "title": "Common questions",
     "items": [
@@ -100,6 +110,6 @@
       ["Does it run on a phone or tablet?", "No, only on Mac, Windows and Linux computers. You can export the finished songs as WAV or MP3 and play them on a phone."]
     ]
   },
-  "footer": { "source": "Source code", "guide": "User guide", "issues": "Report a problem", "license": "GPL-3.0 license" },
+  "footer": { "sponsor": "Sponsor", "source": "Source code", "guide": "User guide", "issues": "Report a problem", "license": "GPL-3.0 license" },
   "notFound": { "title": "Page not found", "body": "This address does not exist. The Set Pronto page is here:" }
 }

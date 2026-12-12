@@ -11,6 +11,7 @@ const here = import.meta.dirname
 const dist = join(here, 'dist')
 const SITE = (process.env.SITE_URL ?? 'https://campos20.github.io/set-pronto').replace(/\/*$/, '/')
 const REPO = 'https://github.com/campos20/set-pronto'
+const SPONSOR = 'https://github.com/sponsors/campos20' // same account as .github/FUNDING.yml
 const latest = (file) => `${REPO}/releases/latest/download/${file}`
 const PLATFORMS = [
   { id: 'mac', os: 'Mac', file: 'Set-Pronto-mac.dmg', code: 'xattr -cr "/Applications/Set Pronto.app"' },
@@ -192,6 +193,14 @@ ${PLATFORMS.map(({ id, os, file, code: cmd, deb }) => {
 </div>
 <p class="why">${esc(t.download.why)}</p>
 </section>
+<section class="story" id="why-free"><div class="wrap">
+<h2>${esc(t.story.title)}</h2>
+<div>
+${t.story.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('\n')}
+<p class="ask">${esc(t.story.sponsorText)}</p>
+<a class="btn" href="${SPONSOR}">${esc(t.story.sponsor)}</a>
+</div>
+</div></section>
 <section class="faq" id="faq"><div class="wrap">
 <h2>${esc(t.faq.title)}</h2>
 <div>
@@ -201,6 +210,7 @@ ${t.faq.items.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary><h3
 </main>
 <footer><div class="wrap">
 <strong>Set Pronto</strong>
+<a href="${SPONSOR}">${esc(t.footer.sponsor)}</a>
 <a href="${REPO}">${esc(t.footer.source)}</a>
 <a href="${REPO}#using-it">${esc(t.footer.guide)}</a>
 <a href="${REPO}/issues">${esc(t.footer.issues)}</a>

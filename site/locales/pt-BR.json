@@ -88,6 +88,16 @@
     },
     "why": "O computador pode mostrar um aviso porque o programa ainda não tem um certificado pago da Apple ou da Microsoft. O código é público no GitHub."
   },
+  "story": {
+    "title": "Por que o programa é grátis?",
+    "paragraphs": [
+      "Criei este programa porque minha esposa precisava de algo parecido. Meu pai, que por acaso também é músico, e alguns amigos músicos também precisavam.",
+      "Com o avanço da IA, muita gente está criando coisas, e eu acho particularmente difícil lucrar com elas, porque tudo pode ser reproduzido. Cobrar pelo programa também exigiria muito esforço com anúncios e tudo o mais que envolve vender.",
+      "Então decidi fazer para uso pessoal e deixar disponível, para que meus amigos também pudessem usar."
+    ],
+    "sponsorText": "Se o Set Pronto ajuda você e você quer apoiar, dá para patrocinar o projeto no GitHub. É opcional, e o programa é o mesmo para todo mundo.",
+    "sponsor": "Patrocinar no GitHub"
+  },
   "faq": {
     "title": "Dúvidas comuns",
     "items": [
@@ -100,6 +110,6 @@
       ["Funciona no celular ou no tablet?", "Não, só em computadores com Mac, Windows ou Linux. Você pode exportar as músicas prontas em WAV ou MP3 e tocar no celular."]
     ]
   },
-  "footer": { "source": "Código-fonte", "guide": "Guia de uso (em inglês)", "issues": "Relatar um problema", "license": "Licença GPL-3.0" },
+  "footer": { "sponsor": "Patrocinar", "source": "Código-fonte", "guide": "Guia de uso (em inglês)", "issues": "Relatar um problema", "license": "Licença GPL-3.0" },
   "notFound": { "title": "Página não encontrada", "body": "Este endereço não existe. A página do Set Pronto está aqui:" }
 }
