@@ -21,7 +21,6 @@
   "features": {
     "title": "Da música original até o palco",
     "since": "Desde a versão {version}",
-    "upcoming": "Chega na versão {version}",
     "items": [
       {
         "id": "tirar-a-voz",
@@ -75,6 +74,14 @@
         "body": "Toque junto com a gravação original em uma tela que funciona como um programa de gravação. Não precisa preparar nada antes, e o que você muda ali não afeta o show.",
         "points": ["Repita um trecho difícil até acertar", "Diminua a velocidade até 50% sem mudar o tom", "Mude o tom se não for tocar no original"],
         "alt": "Tela de tirar a música do Set Pronto com a onda da música, um trecho em repetição marcado em amarelo e os controles de velocidade e tom"
+      },
+      {
+        "id": "descobrir-o-tom",
+        "shot": "info",
+        "title": "Descubra o tom e o BPM da música",
+        "body": "O programa ouve a música e mostra o tom, o andamento e a afinação, ao lado de como ela vai ficar no show. Tom e andamento são estimativas: confira de ouvido.",
+        "points": ["Veja os acordes que fazem parte do tom", "Saiba o novo tom ao subir ou descer a música", "Descubra se a gravação está acima ou abaixo da afinação padrão"],
+        "alt": "Tela de informações do Set Pronto com o tom, os acordes, o andamento e a duração de uma música, no original e no show"
       }
     ]
   },

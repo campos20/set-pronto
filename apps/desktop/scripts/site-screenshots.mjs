@@ -126,6 +126,10 @@ async function capture(lang) {
     await page.waitForTimeout(1500)
     await shot('key')
 
+    await tab(ui.song_tabs.info).click()
+    await page.locator('.info-key').nth(1).waitFor({ timeout: 60_000 })
+    await shot('info')
+
     await songRow(2).click()
     await tab(ui.song_tabs.edit).click()
     const timeline = page.locator('canvas.timeline')

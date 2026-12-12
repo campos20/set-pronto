@@ -54,7 +54,6 @@ header a:hover { text-decoration: underline; }
 .feature:nth-of-type(even) { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 .feature:nth-of-type(even) > div { order: 2; }
 .version { color: var(--soft); font-size: 0.95rem; margin-top: 0.5rem; }
-.version.upcoming { color: var(--blue); font-weight: 700; }
 .feature img { border-radius: 12px; width: 100%; }
 .feature ul { margin: 1.1rem 0 0; padding: 0; list-style: none; }
 .feature li { padding: 0.6rem 0; border-top: 1px solid var(--line); }

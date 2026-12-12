@@ -21,7 +21,6 @@
   "features": {
     "title": "From the original song to the stage",
     "since": "Since version {version}",
-    "upcoming": "Coming in version {version}",
     "items": [
       {
         "id": "remove-vocals",
@@ -75,6 +74,14 @@
         "body": "Play along with the original recording on a screen that works like a recording program. Nothing needs to be prepared first, and what you change there does not affect the show.",
         "points": ["Repeat a hard part until you get it right", "Slow down to 50% without changing the key", "Change the key if you won't play it in the original one"],
         "alt": "Song learning screen in Set Pronto with the waveform, a part on repeat marked in yellow, and the speed and key controls"
+      },
+      {
+        "id": "song-key-and-bpm",
+        "shot": "info",
+        "title": "Find out the key and BPM of a song",
+        "body": "The app listens to the song and shows its key, tempo and tuning, next to the values it will have in the show. Key and tempo are estimates, so check them by ear.",
+        "points": ["See the chords that belong to the key", "Know the new key when you move the song up or down", "Find out if the recording is above or below standard tuning"],
+        "alt": "Information screen in Set Pronto with a song's key, chords, tempo and length, in the original and in the show"
       }
     ]
   },

@@ -5,7 +5,6 @@
 //   node site/build.mjs      (SITE_URL overrides the public address, e.g. for a custom domain)
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { compareSemver } from '../apps/desktop/src/shared/semver.ts'
 import { languages } from './languages.mjs'
 
 const here = import.meta.dirname
@@ -22,11 +21,8 @@ const PLATFORMS = [
 // Keys applied in the demo setlist (see apps/desktop/scripts/site-screenshots.mjs).
 const DEMO_KEYS = [null, '+2', null, '−3']
 
-// The release each feature (by screenshot) first came out in. One newer than the app's current version
-// is shown as "coming", so it can be announced before the release.
-const SINCE = { mixer: '1.0.0', key: '1.0.0', edit: '1.0.0', setlist: '1.0.0', live: '1.0.0', leadsheet: '1.1.0', practice: '1.3.0' }
-const APP_VERSION = JSON.parse(readFileSync(join(here, '../apps/desktop/package.json'), 'utf8')).version
-const upcoming = (f) => compareSemver(SINCE[f.shot], APP_VERSION) > 0
+// The release each feature (by screenshot) first came out in.
+const SINCE = { mixer: '1.0.0', key: '1.0.0', edit: '1.0.0', setlist: '1.0.0', live: '1.0.0', leadsheet: '1.1.0', practice: '1.3.0', info: '1.3.0' }
 
 const css = readFileSync(join(here, 'style.css'), 'utf8')
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -81,7 +77,7 @@ function structuredData({ t, url, code }) {
         downloadUrl: `${url}#download`,
         sameAs: REPO,
         inLanguage: pages.map((p) => p.code),
-        featureList: t.features.items.filter((f) => !upcoming(f)).map((f) => f.title),
+        featureList: t.features.items.map((f) => f.title),
         image: `${SITE}assets/icon-512.png`,
         screenshot: t.features.items.map((f) => `${SITE}assets/shots/${code}/${f.shot}-2240.webp`)
       },
@@ -175,7 +171,7 @@ ${t.features.items
     (f) => `<article class="feature" id="${f.id}">
 <div>
 <h3>${esc(f.title)}</h3>
-<p class="version${upcoming(f) ? ' upcoming' : ''}">${esc(fill(upcoming(f) ? t.features.upcoming : t.features.since, { version: SINCE[f.shot].replace(/\.0$/, '') }))}</p>
+<p class="version">${esc(fill(t.features.since, { version: SINCE[f.shot].replace(/\.0$/, '') }))}</p>
 <p>${esc(f.body)}</p>${f.points ? `\n<ul>${f.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
 </div>
 ${image(page, f.shot, f.alt, `${f.shot === 'live' ? '' : 'class="crop" '}loading="lazy" decoding="async" sizes="(max-width: 600px) 140vw, (max-width: 860px) 92vw, 680px"`)}
