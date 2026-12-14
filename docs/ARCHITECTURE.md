@@ -18,7 +18,7 @@ Status: approved v1 plan. Update this file when structure or behavior changes.
 | Practice mode | Learn a song by ear with the original recording: own key (−6…+6 st), speed (50–120 %) and loop, saved per song and never mixed with the show settings (§9). |
 | Between songs | Stop and wait (default) or auto-advance with a gap (default 3 s). Per setlist, per-song override. |
 | Storage | Library + DB in the app-data folder (`~/Library/Application Support/Set Pronto/library` on macOS), reachable via "Open songs folder" and movable in Settings. Not `~/Documents`: it is privacy-protected on macOS, so first access blocks on a permission prompt, repeated after every ad-hoc signed update. Models in the OS cache dir. Logs in the OS log dir. |
-| Distribution | Developer-installed, unsigned (macOS ad-hoc signed). Auto-update on Windows/Linux; "new version" notice on macOS. Signing hooks env-gated in CI. |
+| Distribution | Developer-installed, unsigned (macOS ad-hoc signed). Auto-update on Windows/Linux; "new version" notice on macOS. Signing hooks env-gated in CI. Installers carry GitHub build provenance attestations. |
 | License | GPL-3.0 (bundled ffmpeg/Rubber Band are GPL). |
 | Telemetry | None. Local logs, "Help → Open logs", "Copy diagnostic info". |
 

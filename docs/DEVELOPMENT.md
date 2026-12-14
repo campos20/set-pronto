@@ -69,6 +69,18 @@ platform has built (if one fails, the release stays a draft for you to inspect):
 Each release has the versioned files electron-updater needs (`Set-Pronto-1.0.0-mac-arm64.dmg`, `latest-mac.yml`, …)
 plus those fixed-name copies.
 
+Every installer (`.dmg`, mac `.zip`, `.exe`, `.AppImage`, `.deb`) gets a
+[build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations):
+a Sigstore-signed record that it was built by `release.yml` in this repository, from a given commit. The fixed-name
+copies have the same bytes, so the same attestation covers them. Anyone can check a download:
+
+```bash
+gh attestation verify Set-Pronto-mac.dmg --repo campos20/set-pronto
+```
+
+The attestations are listed under the repository's **Actions → Attestations**. They prove where a file came from, not
+who published it: they don't replace code signing and don't silence the macOS or Windows warnings.
+
 Updates in the app:
 
 - Windows and Linux update themselves: they download in the background and install when the user chooses
