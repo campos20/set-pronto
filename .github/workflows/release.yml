@@ -53,12 +53,21 @@ jobs:
         include:
           - os: macos-15 # Apple Silicon (primary target)
             args: --mac --arm64
+            installers: apps/desktop/release/*.dmg,apps/desktop/release/*.zip
           # No Intel macOS build: PyTorch stopped publishing x86_64 macOS wheels after 2.2.
           - os: windows-latest
             args: --win --x64
+            installers: apps/desktop/release/*.exe
           - os: ubuntu-22.04 # older glibc = wider Linux compatibility
             args: --linux --x64
+            installers: apps/desktop/release/*.AppImage,apps/desktop/release/*.deb
     runs-on: ${{ matrix.os }}
+    # Job-level permissions replace the workflow's, so contents: write is repeated here.
+    # id-token + attestations: sign the build provenance (Sigstore) and store it on GitHub.
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
@@ -121,6 +130,14 @@ jobs:
         run: |
           pnpm exec electron-vite build
           pnpm exec electron-builder --config electron-builder.config.cjs ${{ matrix.args }} --publish always
+
+      # Build provenance: anyone can check that an installer was built here, from which commit, with
+      #   gh attestation verify <file> --repo campos20/set-pronto
+      # The fixed-name copies below have the same bytes, so the same attestation covers them.
+      - name: Attest installers
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ matrix.installers }}
 
       # Fixed-name copies for an easy download link (the versioned files stay for the updater).
       - name: Upload fixed-name installers

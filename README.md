@@ -36,6 +36,17 @@ Settings → General → Software Update**. Macs with Intel processors are not s
 
 **Linux.** Use the `.AppImage` or the `.deb`.
 
+**Check your download (optional).** Every installer is built by GitHub from the public source code, and GitHub keeps
+a signed record of it. To confirm that the file you downloaded is the original one, install the
+[GitHub command line tool](https://cli.github.com/) and run:
+
+```bash
+gh attestation verify Set-Pronto-mac.dmg --repo campos20/set-pronto
+```
+
+(Use the name of the file you downloaded.) If it says the verification succeeded, the file came from this project and
+was not changed.
+
 ## Using it
 
 ### 1. Add songs
