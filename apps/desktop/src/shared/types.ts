@@ -36,6 +36,8 @@ export type SetProntoBridge = {
   /** Native folder picker (export destination); null if cancelled. */
   pickFolder(): Promise<string | null>
   showInFolder(path: string): Promise<void>
+  /** Native save dialog for a copy of a song's original file (`extension` without dot); null if cancelled. */
+  pickAudioDestination(name: string, extension: string, title: string): Promise<string | null>
   /** Native save dialog for a lead sheet (.musicxml), starting in Documents; null if cancelled. */
   pickMusicXmlDestination(name: string, title: string): Promise<string | null>
   /** Open a .musicxml file in its default app; false if no app could open it. */

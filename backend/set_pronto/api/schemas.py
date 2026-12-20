@@ -170,6 +170,15 @@ class SeparationRequestResult(BaseModel):
     job_id: str | None = None
 
 
+class SaveOriginalRequest(BaseModel):
+    # Absolute path of the file to write (chosen by the user in a save dialog).
+    dest_path: str = Field(min_length=1, max_length=4096)
+
+
+class SavedFile(BaseModel):
+    path: str
+
+
 class LeadSheetRequest(BaseModel):
     # Absolute path of the .musicxml file to write (chosen by the user in a save dialog).
     dest_path: str = Field(min_length=1, max_length=4096)

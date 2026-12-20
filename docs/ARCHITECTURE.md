@@ -172,6 +172,8 @@ means patching library internals; not done.
   every stems-mode song also gets `01 - Title/01 - Title - <Stem>.ext`, each stem at its show volume (ffmpeg
   `volume` filter, before dithering) so the files sum to the song; muted stems are left out. Stem file names come
   from the renderer, in the user's language.
+- **Save original**: `POST /songs/{id}/save-original` copies a song's source file, byte for byte, to a path from a save
+  dialog. It is a plain file copy, so it is not a job; the extension must stay the same and the library is off limits.
 
 ## 6. YouTube, updates and maintenance
 

@@ -83,6 +83,16 @@ def separate(song_id: str, body: schemas.SeparationRequest, request: Request):
 
 
 @router.post(
+    "/songs/{song_id}/save-original",
+    response_model=schemas.SavedFile,
+    responses={400: {"model": schemas.ErrorBody}, 404: {"model": schemas.ErrorBody}},
+)
+def save_original(song_id: str, body: schemas.SaveOriginalRequest, request: Request):
+    """Copy the imported or downloaded file, untouched, to a file the user chose."""
+    return {"path": str(svc(request).save_original(song_id, body.dest_path))}
+
+
+@router.post(
     "/songs/{song_id}/leadsheet",
     response_model=schemas.LeadSheetRequestResult,
     responses={400: {"model": schemas.ErrorBody}, 409: {"model": schemas.ErrorBody}},

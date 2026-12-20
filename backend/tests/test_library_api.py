@@ -72,6 +72,34 @@ def test_import_play_and_separation_consent(client, tmp_path):
     assert client.get("/songs").json() == []
 
 
+def test_save_original(client, paths, tmp_path):
+    """The exact source file is copied, whatever the song's settings and without any processing."""
+    wav = make_wav(tmp_path / "Song.wav")
+    client.post("/songs/import", json={"paths": [str(wav)]})
+    wait_jobs_finished(client)
+    song = client.get("/songs").json()[0]
+    client.patch(f"/songs/{song['id']}", json={"pitch_semitones": 2})
+    url = f"/songs/{song['id']}/save-original"
+    out = tmp_path / "out"
+
+    def error(dest):
+        r = client.post(url, json={"dest_path": str(dest)})
+        assert r.status_code == 400
+        return r.json()["error_code"]
+
+    assert error(out / "Copy.wav") == "export_folder_missing"
+    out.mkdir()
+    assert error(out / "Copy.mp3") == "export_failed"  # a copy, not a conversion
+    assert error(paths.library / "Copy.wav") == "export_folder_unwritable"
+
+    dest = out / "Copy.wav"
+    dest.write_bytes(b"old")  # the save dialog already asked about replacing it
+    r = client.post(url, json={"dest_path": str(dest)})
+    assert r.status_code == 200 and r.json() == {"path": str(dest)}
+    assert dest.read_bytes() == wav.read_bytes()
+    assert list(out.iterdir()) == [dest]
+
+
 def test_models_listing(client):
     models = client.get("/models").json()
     assert {(m["mode"], m["tier"]) for m in models} == {

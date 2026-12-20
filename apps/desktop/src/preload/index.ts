@@ -17,6 +17,7 @@ const bridge: SetProntoBridge = {
   setLanguage: (language) => ipcRenderer.send('app:set-language', language),
   pickFolder: () => ipcRenderer.invoke('dialog:pick-folder'),
   showInFolder: (path) => ipcRenderer.invoke('app:show-in-folder', path),
+  pickAudioDestination: (name, extension, title) => ipcRenderer.invoke('dialog:save-audio', name, extension, title),
   pickMusicXmlDestination: (name, title) => ipcRenderer.invoke('dialog:save-musicxml', name, title),
   openMusicXml: (path) => ipcRenderer.invoke('app:open-musicxml', path),
   setShowMode: (active) => ipcRenderer.invoke('player:show-mode', active),

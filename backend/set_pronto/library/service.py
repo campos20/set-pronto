@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import shutil
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -252,6 +253,30 @@ class Services:
         if not stems or stem not in stems:
             raise NotFound("stem_not_ready")
         return self.paths.library / stems[stem]
+
+    def save_original(self, song_id: str, dest_path: str) -> Path:
+        """Copy the source file as it was imported: no processing and no re-encoding."""
+        song = library_repo.get_song(self.db.conn(), song_id)
+        src = self.paths.source_file(song["source_sha256"], song["ext"])
+        if not src.is_file():
+            raise NotFound("file_not_found")
+        dest = Path(dest_path)
+        if not dest.is_absolute() or dest.suffix.lower() != song["ext"].lower():
+            raise AppError("export_failed")
+        if not dest.parent.is_dir():
+            raise AppError("export_folder_missing")
+        # Never write inside the library: its files are found by content hash.
+        if dest.resolve().is_relative_to(self.paths.library.resolve()):
+            raise AppError("export_folder_unwritable")
+        tmp = dest.with_name(f".{uuid.uuid4().hex}.part")
+        try:
+            shutil.copyfile(src, tmp)
+            tmp.replace(dest)
+        except OSError as exc:
+            with contextlib.suppress(OSError):
+                tmp.unlink(missing_ok=True)
+            raise AppError("export_folder_unwritable", str(exc)) from exc
+        return dest
 
     def peaks_path(self, song_id: str, stem: str) -> Path:
         song = library_repo.get_song(self.db.conn(), song_id)

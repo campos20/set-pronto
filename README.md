@@ -55,6 +55,9 @@ In **Songs**, drag files (MP3, WAV, FLAC, M4A…) onto the dashed area, click **
 link and click **Download**. The first time you use YouTube, the app reminds you that you are responsible for
 having the right to use the content.
 
+Just want the song file? Open the song and click **Save original…** to save a copy anywhere you like. It's the same
+file you added or downloaded, with nothing changed, and you don't need to remove the vocals first.
+
 ### 2. Remove the vocals
 
 In the **Vocals** tab, choose **Remove all vocals** (only the instrumental is left) or **Remove the lead vocal
