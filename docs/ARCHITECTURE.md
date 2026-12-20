@@ -168,10 +168,13 @@ means patching library internals; not done.
   with four stems), so a deck releases its buffers as soon as its song is no longer current or next. While open,
   Electron prevents display sleep.
 - **Export**: job writing `<folder>/<setlist>/01 - Title.ext` as WAV 24-bit 44.1 kHz (default), WAV 16-bit
-  (triangular dither), WAV 24-bit 48 kHz, or MP3 320; never overwrites an existing non-empty folder. Optionally,
+  (triangular dither), WAV 24-bit 48 kHz, or MP3 320; never overwrites an existing non-empty folder. `item_ids`
+  limits it to some songs, which keep their number in the show. Optionally,
   every stems-mode song also gets `01 - Title/01 - Title - <Stem>.ext`, each stem at its show volume (ffmpeg
   `volume` filter, before dithering) so the files sum to the song; muted stems are left out. Stem file names come
   from the renderer, in the user's language.
+- **Save original**: `POST /songs/{id}/save-original` copies a song's source file, byte for byte, to a path from a save
+  dialog. It is a plain file copy, so it is not a job; the extension must stay the same and the library is off limits.
 
 ## 6. YouTube, updates and maintenance
 

@@ -44,6 +44,7 @@ for (const page of pages) {
       if (!existsSync(join(here, image))) throw new Error(`site/${image} is missing (pnpm --filter desktop site-screenshots)`)
     }
   }
+  if (!existsSync(join(here, `assets/flags/${page.code}.svg`))) throw new Error(`site/assets/flags/${page.code}.svg is missing`)
   if (!existsSync(join(here, `assets/og-${page.code}.jpg`))) throw new Error(`site/assets/og-${page.code}.jpg is missing (node site/og-image.mjs)`)
 }
 // Visitors whose language has no page get English.
@@ -101,9 +102,12 @@ ${extra}
 <style>${css.replaceAll('{{base}}', base)}</style>
 </head>`
 
+// Flags are images: Windows has no flag emoji.
+const langName = ({ base }, { code, label }) => `<img src="${base}assets/flags/${code}.svg" width="24" height="17" alt=""><span>${esc(label)}</span>`
+
 const langLinks = (page) =>
   pages
-    .map((p) => `<li><a href="${page.base}${p.path}" hreflang="${p.t.hreflang}" lang="${p.code}"${p === page ? ' aria-current="page"' : ''}>${esc(p.label)}</a></li>`)
+    .map((p) => `<li><a href="${page.base}${p.path}" hreflang="${p.t.hreflang}" lang="${p.code}"${p === page ? ' aria-current="page"' : ''}>${langName(page, p)}</a></li>`)
     .join('')
 
 function render(page) {
@@ -143,7 +147,7 @@ function render(page) {
 <a href="#download">${esc(t.nav.download)}</a>
 <a href="#faq">${esc(t.nav.faq)}</a>
 </nav>
-<nav aria-label="${esc(t.nav.language)}"><ul class="langs">${langLinks(page)}</ul></nav>
+<nav aria-label="${esc(t.nav.language)}"><details class="langs"><summary><span class="sr-only">${esc(t.nav.language)}: </span>${langName(page, page)}</summary><ul>${langLinks(page)}</ul></details></nav>
 </header></div>
 <main id="main">
 <div class="hero"><div class="wrap hero-grid">
@@ -219,6 +223,18 @@ ${t.faq.items.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary><h3
 <a href="${REPO}/blob/main/LICENSE">${esc(t.footer.license)}</a>
 </div></footer>
 <script>
+// The language menu opens without JavaScript; this closes it on Escape or when the visitor moves elsewhere.
+{
+  const langs = document.querySelector('.langs')
+  const closeOutside = (e) => { if (!langs.contains(e.target)) langs.open = false }
+  document.addEventListener('click', closeOutside)
+  document.addEventListener('focusin', closeOutside)
+  langs.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !langs.open) return
+    langs.open = false
+    langs.querySelector('summary').focus()
+  })
+}
 // Point the main button at the visitor's system. Phones and tablets keep the link to all downloads.
 {
   const ua = navigator.userAgent

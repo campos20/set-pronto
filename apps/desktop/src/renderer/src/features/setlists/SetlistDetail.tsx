@@ -287,7 +287,7 @@ export function SetlistDetail({ setlist, onPlay, onDeleted, onDuplicated }: Prop
           })
         }}
       />
-      <ExportDialog open={exporting} setlistId={setlist.id} hasStems={setlist.items.some((i) => i.stems.length > 0)} onClose={() => setExporting(false)} />
+      <ExportDialog open={exporting} setlistId={setlist.id} items={setlist.items} onClose={() => setExporting(false)} />
       <ConfirmDialog
         open={consent !== null}
         title={t('separation.consent_title')}

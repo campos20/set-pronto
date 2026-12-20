@@ -2,6 +2,8 @@
 
 With stems, every stems-mode song also gets a folder ("01 - Title/01 - Title - Drums.wav") with each
 stem at its volume in the show mix, so the stems sum to the song.
+
+Songs the user left out are not in the payload; the others keep their number in the show.
 """
 
 from __future__ import annotations
@@ -80,9 +82,11 @@ def run(ctx) -> dict[str, Any]:
     steps = sum(1 + len(f.get("stems") or []) for f in files) or 1
     done = 0
     written = []
+    total = ctx.payload.get("total", len(files))
     for i, f in enumerate(files, start=1):
-        name = f"{i:02d} - {safe_filename(f['title'])}"
-        track = f"{i}/{len(files)}"
+        number = f.get("number", i)  # jobs queued by an older version carry no numbers
+        name = f"{number:02d} - {safe_filename(f['title'])}"
+        track = f"{number}/{total}"
         _encode(ffmpeg, fmt, f["path"], folder / f"{name}{ext}", f["title"], track)
         written.append(f"{name}{ext}")
         done += 1

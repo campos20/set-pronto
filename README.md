@@ -55,6 +55,9 @@ In **Songs**, drag files (MP3, WAV, FLAC, M4A…) onto the dashed area, click **
 link and click **Download**. The first time you use YouTube, the app reminds you that you are responsible for
 having the right to use the content.
 
+Just want the song file? Open the song and click **Save original…** to save a copy anywhere you like. It's the same
+file you added or downloaded, with nothing changed, and you don't need to remove the vocals first.
+
 ### 2. Remove the vocals
 
 In the **Vocals** tab, choose **Remove all vocals** (only the instrumental is left) or **Remove the lead vocal
@@ -132,6 +135,8 @@ what's next.
 
 On a ready setlist, **Export files…** creates a folder with the numbered songs (`01 - Song.wav`, …) in WAV or MP3,
 to use on another device.
+
+All the songs are included. To leave some out, uncheck them in the list; the others keep their number in the show.
 
 If the setlist has songs with separated instruments, check **Also export each instrument separately**: each of those
 songs gets a folder with one file per part (`01 - Song/01 - Song - Drums.wav`, …), at the show's volume. Muted

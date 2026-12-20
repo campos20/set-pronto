@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Song, Stem } from '../../api/client'
+import { errorCode, type Song, type Stem } from '../../api/client'
 import { songsApi, useApiMutation, useSongInfo } from '../../api/hooks'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { StemPlayer } from '../../components/StemPlayer'
@@ -19,6 +19,7 @@ type Tab = 'vocals' | 'pitch' | 'edit' | 'sheet' | 'info'
 export function SongDetail({ song, onPractice, onDeleted }: { song: Song; onPractice: () => void; onDeleted: () => void }) {
   const { t } = useTranslation()
   const remove = useApiMutation(songsApi.remove)
+  const saveOriginal = useApiMutation(songsApi.saveOriginal, [])
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [tab, setTab] = useState<Tab>('vocals')
   const tabs: Tab[] = ['vocals', 'pitch', 'edit', 'sheet', 'info']
@@ -26,6 +27,12 @@ export function SongDetail({ song, onPractice, onDeleted }: { song: Song; onPrac
   const ready = song.separation.status === 'ready'
   const available: Stem[] = ready ? ['original', 'instrumental', 'vocals'] : ['original']
   const stemsMixer = ready && song.separation_mode === 'stems'
+
+  const startSaveOriginal = async () => {
+    const extension = song.original_filename.split('.').pop()?.toLowerCase() ?? ''
+    const destPath = await window.setPronto.pickAudioDestination(song.title, extension, t('library.save_original_title'))
+    if (destPath) saveOriginal.mutate({ id: song.id, destPath })
+  }
 
   return (
     <article className="song-detail" aria-labelledby="song-title">
@@ -41,11 +48,32 @@ export function SongDetail({ song, onPractice, onDeleted }: { song: Song; onPrac
           <button className="btn btn-small btn-primary" onClick={onPractice} title={t('practice.open_hint')}>
             {t('practice.open')}
           </button>
+          <button
+            className="btn btn-small"
+            onClick={() => void startSaveOriginal()}
+            disabled={saveOriginal.isPending}
+            title={t('library.save_original_hint')}
+          >
+            {t('library.save_original')}
+          </button>
           <button className="btn btn-small" onClick={() => setConfirmDelete(true)}>
             {t('library.delete')}
           </button>
         </div>
       </header>
+      {saveOriginal.data && (
+        <p className="ok row-inline" role="status">
+          ✓ {t('library.save_original_done')}
+          <button className="btn btn-small" onClick={() => void window.setPronto.showInFolder(saveOriginal.data.path)}>
+            {t('export.open_folder')}
+          </button>
+        </p>
+      )}
+      {saveOriginal.error && (
+        <p className="warning small" role="alert">
+          {t(`errors.${errorCode(saveOriginal.error)}`, { defaultValue: t('errors.internal_error') })}
+        </p>
+      )}
 
       <div className="tabs" role="tablist" aria-label={t('song_tabs.label')}>
         {tabs.map((id) => (

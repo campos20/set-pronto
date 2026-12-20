@@ -170,6 +170,15 @@ class SeparationRequestResult(BaseModel):
     job_id: str | None = None
 
 
+class SaveOriginalRequest(BaseModel):
+    # Absolute path of the file to write (chosen by the user in a save dialog).
+    dest_path: str = Field(min_length=1, max_length=4096)
+
+
+class SavedFile(BaseModel):
+    path: str
+
+
 class LeadSheetRequest(BaseModel):
     # Absolute path of the .musicxml file to write (chosen by the user in a save dialog).
     dest_path: str = Field(min_length=1, max_length=4096)
@@ -329,6 +338,8 @@ class PrepareResult(BaseModel):
 class ExportRequest(BaseModel):
     dest_dir: str = Field(min_length=1)
     format: Literal["wav24", "wav16", "wav48", "mp3"] = "wav24"
+    # Setlist items to export (default: all of them). Files keep their number in the show.
+    item_ids: Annotated[list[str], Field(min_length=1)] | None = None
     # Also write every stem of stems-mode songs, in a folder per song.
     stems: bool = False
     # File names for the stems, in the user's language (defaults: English names).

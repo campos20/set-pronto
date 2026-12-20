@@ -304,6 +304,7 @@ select, .btn {
 .pick { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.75rem; align-items: center; padding: 0.5rem 0.6rem; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
 .pick.checked { border-color: var(--accent); background: var(--accent-soft); }
 .pick-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.export-songs { margin: 0; max-height: 34vh; }
 .path { font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
 
 /* ---- live player (show mode) ---- */

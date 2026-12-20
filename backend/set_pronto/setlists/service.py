@@ -238,6 +238,7 @@ class SetlistService:
         fmt: str,
         stems: bool = False,
         stem_labels: dict[str, str] | None = None,
+        item_ids: list[str] | None = None,
     ) -> dict[str, Any]:
         if fmt not in EXPORT_FORMATS:
             raise AppError("export_format_unknown")
@@ -247,12 +248,18 @@ class SetlistService:
         view = self.view(setlist_id)
         if not view["items"]:
             raise Conflict("setlist_empty")
-        if view["ready_count"] < view["item_count"]:
+        chosen = {i["id"] for i in view["items"]} if item_ids is None else set(item_ids)
+        if chosen - {i["id"] for i in view["items"]}:
+            raise NotFound("setlist_item_not_found")
+        if any(i["status"] != "ready" for i in view["items"] if i["id"] in chosen):
             raise Conflict("setlist_not_ready")
         labels = stem_labels or {}
         files = []
-        for i in view["items"]:
+        for number, i in enumerate(view["items"], start=1):
+            if i["id"] not in chosen:
+                continue
             entry: dict[str, Any] = {
+                "number": number,
                 "path": str(self.item_audio(setlist_id, i["id"])),
                 "title": i["song"]["title"],
             }
@@ -278,6 +285,7 @@ class SetlistService:
                 "dest_dir": str(dest),
                 "format": fmt,
                 "files": files,
+                "total": view["item_count"],
                 "label": view["name"],
             },
         )
