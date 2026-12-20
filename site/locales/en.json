@@ -55,7 +55,7 @@
         "shot": "live",
         "title": "Play the show from one clear screen",
         "body": "See the current song, its time and what comes next in large type. The app asks before it changes songs or closes, and the computer's screen stays on for as long as show mode is open.",
-        "points": ["Start and pause with the space bar", "Lock the controls against stray clicks", "Export the songs as WAV or MP3 to play on another device"],
+        "points": ["Start and pause with the space bar", "Lock the controls against stray clicks", "Export the whole show, or only some songs, as WAV or MP3 to play on another device"],
         "alt": "Show mode in Set Pronto with the current song, its time, large playback buttons and the next song"
       },
       {
@@ -124,6 +124,7 @@
       ["Can I change the key of a song without changing its speed?", "Yes. Key and tempo are separate controls, so you can change one and leave the other as it is. Very large changes can sound artificial, and the app warns you when that may happen."],
       ["Does it work without internet?", "Yes, once the AI models are downloaded. You only need internet to download a model for the first time, use a YouTube link or update the app."],
       ["Can I use it for karaoke or to practice an instrument?", "Yes. Remove the vocals to sing over the song, or separate the instruments and mute the one you play. The app does not show lyrics."],
+      ["Can I save the original song too?", "Yes. Open the song and click “Save original…” to save a copy of the file you added, with nothing changed. You don't need to remove the vocals first."],
       ["Does it run on a phone or tablet?", "No, only on Mac, Windows and Linux computers. You can export the finished songs as WAV or MP3 and play them on a phone."]
     ]
   },

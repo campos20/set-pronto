@@ -55,7 +55,7 @@
         "shot": "live",
         "title": "Toque o show em uma tela fácil de ler",
         "body": "Veja em letras grandes a música atual, o tempo e o que vem depois. O programa pergunta antes de trocar de música ou sair, e a tela do computador não apaga enquanto o modo show estiver aberto.",
-        "points": ["Toque e pause com a barra de espaço", "Trave os controles contra cliques sem querer", "Exporte as músicas em WAV ou MP3 para tocar em outro aparelho"],
+        "points": ["Toque e pause com a barra de espaço", "Trave os controles contra cliques sem querer", "Exporte o show inteiro, ou só algumas músicas, em WAV ou MP3 para tocar em outro aparelho"],
         "alt": "Modo show do Set Pronto com a música atual, o tempo, botões grandes e a próxima música"
       },
       {
@@ -124,6 +124,7 @@
       ["Dá para mudar o tom da música sem mudar a velocidade?", "Dá. Tom e andamento são controles separados: você muda um e deixa o outro como está. Mudanças muito grandes podem soar artificiais, e o programa avisa quando isso pode acontecer."],
       ["Funciona sem internet?", "Funciona, depois que os modelos de IA forem baixados. A internet só é necessária para baixar um modelo pela primeira vez, usar um link do YouTube ou atualizar o programa."],
       ["Posso usar para karaokê ou para estudar um instrumento?", "Pode. Tire a voz para cantar por cima, ou separe os instrumentos e silencie o que você toca. O programa não mostra a letra da música."],
+      ["Posso salvar a música original também?", "Pode. Abra a música e clique em “Salvar original…” para salvar uma cópia do arquivo que você adicionou, sem nenhuma mudança. Não precisa tirar a voz antes."],
       ["Funciona no celular ou no tablet?", "Não, só em computadores com Mac, Windows ou Linux. Você pode exportar as músicas prontas em WAV ou MP3 e tocar no celular."]
     ]
   },
