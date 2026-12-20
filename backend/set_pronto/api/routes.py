@@ -218,7 +218,12 @@ def prepare_setlist(setlist_id: str, body: schemas.PrepareRequest, request: Requ
 )
 def export_setlist(setlist_id: str, body: schemas.ExportRequest, request: Request):
     return setlists(request).export(
-        setlist_id, body.dest_dir, body.format, body.stems, dict(body.stem_labels)
+        setlist_id,
+        body.dest_dir,
+        body.format,
+        body.stems,
+        dict(body.stem_labels),
+        body.item_ids,
     )
 
 

@@ -114,6 +114,17 @@ def test_setlist_lifecycle(client, tmp_path):
         info = sf.info(str(next((out / "Show de sábado").glob("01*.wav"))))
         assert info.subtype == "PCM_24" and info.samplerate == 44100
 
+        # Only some songs: they keep their number in the show.
+        url = f"/setlists/{sid}/export"
+        body = {"dest_dir": str(out), "item_ids": [ids[0]]}
+        job = client.post(url, json=body).json()
+        done = next(j for j in wait_jobs_finished(client) if j["id"] == job["job_id"])
+        assert done["status"] == "done", done
+        assert done["result"]["files"] == ["02 - Quiet.wav"]
+        r = client.post(url, json={**body, "item_ids": ["nope"]})
+        assert r.status_code == 404 and r.json()["error_code"] == "setlist_item_not_found"
+        assert client.post(url, json={**body, "item_ids": []}).status_code == 422
+
     # Deleting a song removes it from setlists.
     client.delete(f"/songs/{songs['Quiet']['id']}")
     assert [i["song"]["title"] for i in client.get(f"/setlists/{sid}").json()["items"]] == ["Loud"]

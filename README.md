@@ -136,6 +136,8 @@ what's next.
 On a ready setlist, **Export files…** creates a folder with the numbered songs (`01 - Song.wav`, …) in WAV or MP3,
 to use on another device.
 
+All the songs are included. To leave some out, uncheck them in the list; the others keep their number in the show.
+
 If the setlist has songs with separated instruments, check **Also export each instrument separately**: each of those
 songs gets a folder with one file per part (`01 - Song/01 - Song - Drums.wav`, …), at the show's volume. Muted
 parts are left out.

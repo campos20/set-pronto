@@ -82,10 +82,11 @@ export const setlistsApi = {
   setItems: (conn: Connection, v: { id: string; items: SetlistItemIn[] }) => api<Setlist>(conn, 'PUT', `/setlists/${v.id}/items`, { items: v.items }),
   prepare: (conn: Connection, v: { id: string; allowDownload: boolean }) =>
     api<{ queued: number }>(conn, 'POST', `/setlists/${v.id}/prepare`, { allow_download: v.allowDownload }),
-  exportTo: (conn: Connection, v: { id: string; destDir: string; format: string; stems?: boolean; stemLabels?: Record<string, string> }) =>
+  exportTo: (conn: Connection, v: { id: string; destDir: string; format: string; itemIds?: string[]; stems?: boolean; stemLabels?: Record<string, string> }) =>
     api<{ job_id: string }>(conn, 'POST', `/setlists/${v.id}/export`, {
       dest_dir: v.destDir,
       format: v.format,
+      item_ids: v.itemIds,
       stems: v.stems ?? false,
       stem_labels: v.stemLabels ?? {}
     })

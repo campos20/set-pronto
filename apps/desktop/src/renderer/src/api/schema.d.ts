@@ -666,6 +666,8 @@ export interface components {
              * @enum {string}
              */
             format: "wav24" | "wav16" | "wav48" | "mp3";
+            /** Item Ids */
+            item_ids?: string[] | null;
             /**
              * Stems
              * @default false
